@@ -1,30 +1,18 @@
 import type { Viewport } from 'next'
-import { getTenantSettings } from '@/lib/admin-api'
-import { normalizeThemeColorHex } from '@/lib/theme-color'
+import type { ReactNode } from 'react'
+import { TENANT_APP_SHELL_THEME_COLOR } from '@/lib/theme-color'
 import { InstallPWABanner } from '@/components/InstallPWABanner'
 
-export async function generateViewport({
-  params,
-}: {
-  params: { tenant: string }
-}): Promise<Viewport> {
-  let themeColor = '#ffffff'
-  try {
-    const settings = await getTenantSettings(params.tenant)
-    themeColor = normalizeThemeColorHex(settings?.primary_color)
-  } catch {
-    /* negeren → wit */
-  }
-
+export async function generateViewport(): Promise<Viewport> {
   return {
     width: 'device-width',
     initialScale: 1,
     maximumScale: 1,
-    themeColor,
+    themeColor: TENANT_APP_SHELL_THEME_COLOR,
   }
 }
 
-export default function ShopTenantLayout({ children }: { children: React.ReactNode }) {
+export default function ShopTenantLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <InstallPWABanner />
