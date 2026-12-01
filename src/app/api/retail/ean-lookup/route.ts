@@ -30,7 +30,7 @@ function parsePrice(value: unknown): number | null {
 async function lookupOpenFoodFacts(code: string): Promise<{ name: string; price: number | null } | null> {
   const res = await fetch(`${OFF_API}/${code}.json`, {
     headers: { 'User-Agent': `VysionKassa-Retail/1.0 (contact: ${VYSION_INFO_EMAIL})`},
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(3500),
     next: { revalidate: 3600 },
   })
   if (!res.ok) return null
@@ -63,7 +63,7 @@ async function lookupOpenFoodFacts(code: string): Promise<{ name: string; price:
 
 async function lookupUpcItemDb(code: string): Promise<{ name: string; price: number | null } | null> {
   const res = await fetch(`${UPC_TRIAL}?upc=${encodeURIComponent(code)}`, {
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(3500),
     next: { revalidate: 3600 },
   })
   if (!res.ok) return null

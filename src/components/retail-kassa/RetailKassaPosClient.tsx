@@ -328,6 +328,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [selectedListLineKey, setSelectedListLineKey] = useState<string | null>(null)
   const priceFixNameInputRef = useRef<HTMLInputElement>(null)
   const priceFixInputRef = useRef<HTMLInputElement>(null)
+  const priceFixOpenRef = useRef(false)
+  const priceFixSkuRef = useRef<RetailPosSku | null>(null)
+  const priceFixNameRef = useRef('')
   const skusRef = useRef<RetailPosSku[]>([])
   const payLockRef = useRef(false)
   const stockSyncChainRef = useRef(Promise.resolve())
@@ -471,7 +474,17 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     }
   }, [appearanceDark, kassaLayout])
 
+  useEffect(() => {
+    priceFixOpenRef.current = priceFixSku != null
+    priceFixSkuRef.current = priceFixSku
+  }, [priceFixSku])
+
+  useEffect(() => {
+    priceFixNameRef.current = priceFixName
+  }, [priceFixName])
+
   const focusBarcodeCapture = useCallback(() => {
+    if (priceFixOpenRef.current) return
     if (priceFixNameInputRef.current && document.activeElement === priceFixNameInputRef.current) return
     if (priceFixInputRef.current && document.activeElement === priceFixInputRef.current) return
     const el = barcodeCaptureRef.current
@@ -506,6 +519,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const releaseScanFocus = useCallback(() => {
     setScanValue('')
     if (barcodeCaptureRef.current) barcodeCaptureRef.current.value = ''
+    if (priceFixOpenRef.current) return
     if (articleSearchActiveRef.current) {
       closeArticleSearchKeyboard()
     } else {
@@ -1243,34 +1257,52 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     setSkus((prev) => patchSkuInList(prev, next))
   }
 
-  /** Onbekende EAN: opzoeken, artikel aanmaken, daarna normale scan. */
+  /** Onbekende EAN: snel aanmaken (prijs 0), naam via API op achtergrond. */
   async function importSkuFromBarcode(code: string): Promise<RetailPosSku | null> {
     const trimmed = code.trim()
     if (!trimmed) return null
 
-    let lookup: { ok?: boolean; name?: string; price?: number | null } = {}
-    try {
-      const r = await fetch(`/api/retail/ean-lookup?ean=${encodeURIComponent(trimmed)}`)
-      lookup = (await r.json()) as typeof lookup
-    } catch {
-      lookup = {}
-    }
-
     const digits = trimmed.replace(/\D/g, '')
-    const name =
-      lookup.name?.trim() || (digits.length >= 8 ? `EAN ${digits}`: trimmed)
-    const price =
-      lookup.price != null && Number.isFinite(Number(lookup.price))
-        ? Math.round(Number(lookup.price) * 100) / 100
-        : 0
+    const fallbackName = digits.length >= 8 ? `EAN ${digits}` : trimmed
 
-    const res = await createRetailSkuFromScan(tenant, { barcode: trimmed, name, price })
+    const res = await createRetailSkuFromScan(tenant, {
+      barcode: trimmed,
+      name: fallbackName,
+      price: 0,
+    })
     if (!res.ok) return null
 
     const list = await fetchRetailPosSkus(tenant, { fresh: true })
     setSkus(list)
     skusRef.current = list
-    return resolveRetailSkuLookup(list, trimmed) ?? res.sku ?? null
+    const sku = resolveRetailSkuLookup(list, trimmed) ?? res.sku ?? null
+
+    const storeBarcode = sku?.barcode ?? digits
+    void prefetchEanNameForPriceFix(trimmed, storeBarcode)
+
+    return sku
+  }
+
+  function prefetchEanNameForPriceFix(scanned: string, storeBarcode: string | null) {
+    void (async () => {
+      try {
+        const r = await fetch(`/api/retail/ean-lookup?ean=${encodeURIComponent(scanned)}`, {
+          signal: AbortSignal.timeout(4000),
+        })
+        if (!r.ok) return
+        const lookup = (await r.json()) as { name?: string; price?: number | null }
+        const better = lookup.name?.trim()
+        if (!better || /^EAN\s+\d+$/i.test(better)) return
+        if (priceFixOpenRef.current && priceFixSkuRef.current?.barcode === storeBarcode) {
+          const cur = priceFixNameRef.current.trim()
+          if (!cur || /^EAN\s+\d+$/i.test(cur)) {
+            setPriceFixName(better)
+          }
+        }
+      } catch {
+        /* lookup optioneel */
+      }
+    })()
   }
 
   async function resolveOrImportSku(code: string): Promise<RetailPosSku | null> {
@@ -1635,7 +1667,15 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     setPriceFixSku(sku)
     setPriceFixValue('')
     setPriceFixName(/^EAN\s+/i.test(sku.name.trim()) ? '' : sku.name.trim())
-    requestAnimationFrame(() => priceFixNameInputRef.current?.focus())
+    priceFixOpenRef.current = true
+    priceFixSkuRef.current = sku
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const nameEmpty = /^EAN\s+/i.test(sku.name.trim()) || !sku.name.trim()
+        if (nameEmpty) priceFixNameInputRef.current?.focus({ preventScroll: true })
+        else priceFixInputRef.current?.focus({ preventScroll: true })
+      })
+    })
   }
 
   async function savePriceFix() {
@@ -1666,6 +1706,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       setPriceFixSku(null)
       setPriceFixName('')
       setPriceFixValue('')
+      priceFixOpenRef.current = false
+      priceFixSkuRef.current = null
       releaseScanFocus()
     } finally {
       setPriceFixSaving(false)
@@ -1679,6 +1721,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     setPriceFixSku(null)
     setPriceFixName('')
     setPriceFixValue('')
+    priceFixOpenRef.current = false
+    priceFixSkuRef.current = null
     if (sku) {
       setCart((prev) =>
         prev.filter((l) => !(l.sku.lineKey === sku.lineKey && l.sku.price <= 0)),
@@ -1970,6 +2014,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (articleSearchActiveRef.current) return
+      if (priceFixOpenRef.current) return
       const target = e.target
       if (target instanceof HTMLElement && target !== barcodeCaptureRef.current) {
         const typing =
