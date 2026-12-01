@@ -74,7 +74,11 @@ import {
   type RetailPosSku,
 } from '@/lib/retail-kassa-pos'
 import { patchSkuInList, planRetailSaleStockWrites } from '@/lib/retail-pos-catalog'
-import { createRetailWedgeSession, normalizeRetailWedgeCode } from '@/lib/retail-barcode-wedge'
+import {
+  createRetailWedgeSession,
+  isPlausibleRetailScanCode,
+  normalizeRetailWedgeCode,
+} from '@/lib/retail-barcode-wedge'
 import {
   allocateRetailPromoCharges,
   formatRetailPromoReceiptNote,
@@ -1530,6 +1534,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   async function processBarcode(code: string) {
     const trimmed = normalizeRetailWedgeCode(code)
     if (!trimmed) return
+    if (!isPlausibleRetailScanCode(trimmed)) {
+      alert(t('retailKassaPage.barcodeScanUnreadable'))
+      return
+    }
     if (stockBusyRef.current) {
       const queued = scanQueueRef.current
       if (queued[queued.length - 1] !== trimmed) queued.push(trimmed)
@@ -2014,7 +2022,18 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (articleSearchActiveRef.current) return
-      if (priceFixOpenRef.current) return
+      if (priceFixOpenRef.current) {
+        if (e.key === 'Enter' || e.key === 'Tab' || e.key === 'NumpadEnter') {
+          e.preventDefault()
+          e.stopPropagation()
+          return
+        }
+        if (session.pushKeyboardEvent(e) !== 'ignore') {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+        return
+      }
       const target = e.target
       if (target instanceof HTMLElement && target !== barcodeCaptureRef.current) {
         const typing =
@@ -2028,7 +2047,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             ))
         if (typing) return
       }
-      const result = session.pushKey(e.key)
+      const result = session.pushKeyboardEvent(e)
       if (result === 'ignore') return
       e.preventDefault()
       e.stopPropagation()
