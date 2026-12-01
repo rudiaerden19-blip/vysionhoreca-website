@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLanguage } from '@/i18n'
 import { StaffClockPinPortal } from '@/components/staff-clock/StaffClockPinPortal'
 import {
@@ -201,19 +203,29 @@ export function KassaStaffClockModal({
   )
 }
 
+/** The Lagoon: boven Verkoop-popup (z-800) en personeelsklok (z-700). */
+export const KASSA_STAFF_SALES_SUMMARY_Z = 850
+
 export function KassaStaffSalesSummaryModal({
   summary,
   onPrint,
   onClose,
+  /** Alleen The Lagoon: portal + hogere laag boven avond-naamkeuze. */
+  lagoonStack = false,
 }: {
   summary: KassaStaffSummaryState
   onPrint: () => void
   onClose: () => void
+  lagoonStack?: boolean
 }) {
   const { t } = useLanguage()
+  const [hostReady, setHostReady] = useState(false)
 
-  return (
-    <div className="fixed inset-0 bg-black/60 z-[710] flex items-center justify-center p-4">
+  useEffect(() => {
+    setHostReady(true)
+  }, [])
+
+  const panel = (
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 flex flex-col gap-4 max-h-[85vh] overflow-hidden">
         <h2 className="font-bold text-xl text-gray-900">{t('staffClock.summaryTitle')}</h2>
         <p className="text-gray-600 text-sm">{t('staffClock.summaryIntro').replace('{name}', summary.staffName)}</p>
@@ -264,7 +276,27 @@ export function KassaStaffSalesSummaryModal({
           </button>
         </div>
       </div>
-    </div>
+  )
+
+  if (!lagoonStack) {
+    return (
+      <div className="fixed inset-0 bg-black/60 z-[710] flex items-center justify-center p-4" data-testid="kassa-staff-sales-summary">
+        {panel}
+      </div>
+    )
+  }
+
+  if (!hostReady) return null
+
+  return createPortal(
+    <div
+      className="fixed inset-0 flex items-center justify-center bg-black/60 p-4"
+      style={{ zIndex: KASSA_STAFF_SALES_SUMMARY_Z }}
+      data-testid="kassa-staff-sales-summary"
+    >
+      {panel}
+    </div>,
+    document.body,
   )
 }
 

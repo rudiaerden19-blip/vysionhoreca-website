@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
 import { getBelgiumDateString, getDateBoundsForBelgium } from '@/lib/belgium-date-bounds'
+import {
+  emptyStaffClockOutSummary,
+  staffClockOutSalesBounds,
+} from '@/lib/kassa-staff-clock-out-summary'
 import { resolveStaffSalesWindow } from '@/lib/kassa-staff-sales-day'
 import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { fetchOpeningHoursForTenant } from '@/lib/tenant-business-day'
@@ -250,14 +254,31 @@ export async function POST(request: NextRequest) {
 
   const now = new Date()
   const lagoon = isTheLagoonTenant(tenant_slug)
-  const hours = lagoon ? await fetchOpeningHoursForTenant(supabase, tenant_slug) : []
-  const salesWindow = resolveStaffSalesWindow({
-    requestedYmd: getBelgiumDateString(now),
-    now,
-    lagoon,
-    hours,
-  })
-  const { startUTC, endUTC } = salesWindow ?? getDateBoundsForBelgium(getBelgiumDateString(now))
+  let startUTC: string
+  let endUTC: string
+
+  if (lagoon) {
+    const clockInAt = String(session.clock_in_at ?? '').trim()
+    try {
+      ;({ startUTC, endUTC } = staffClockOutSalesBounds(clockInAt, nowIso))
+    } catch {
+      console.error('staff-clock out bounds', { clockInAt, nowIso })
+      return NextResponse.json({
+        ok: true,
+        staffName: staffRow.name,
+        clock_out: normalizeHmFromTs(nowIso),
+        summary: emptyStaffClockOutSummary(),
+      })
+    }
+  } else {
+    const salesWindow = resolveStaffSalesWindow({
+      requestedYmd: getBelgiumDateString(now),
+      now,
+      lagoon: false,
+      hours: [],
+    })
+    ;({ startUTC, endUTC } = salesWindow ?? getDateBoundsForBelgium(getBelgiumDateString(now)))
+  }
 
   const { data: orderRows, error: ordErr } = await supabase
     .from('orders')
@@ -271,11 +292,14 @@ export async function POST(request: NextRequest) {
 
   if (ordErr) {
     console.error('staff-clock sales query', ordErr)
+    const emptySummary = lagoon
+      ? emptyStaffClockOutSummary()
+      : { total: 0, order_count: 0, orders: [] as { order_number: number; total: number }[] }
     return NextResponse.json({
       ok: true,
       staffName: staffRow.name,
       clock_out: normalizeHmFromTs(nowIso),
-      summary: { total: 0, order_count: 0, orders: [] as { order_number: number; total: number }[] },
+      summary: emptySummary,
     })
   }
 
