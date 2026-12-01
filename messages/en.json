@@ -6541,6 +6541,7 @@
     "nameCol": "Product",
     "removeLine": "Remove line",
     "barcodeNotFound": "Article not found",
+    "barcodeScanUnreadable": "Barcode unreadable (AZERTY keyboard vs. scanner). Scan again or set the scanner to Belgian/US keyboard layout.",
     "unknownScanTitle": "New barcode",
     "unknownScanHint": "First time for this item: check the name, enter the price. Next scans work automatically.",
     "unknownScanBarcode": "Barcode",

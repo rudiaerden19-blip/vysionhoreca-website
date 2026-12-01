@@ -6582,6 +6582,7 @@
     "nameCol": "商品",
     "removeLine": "删除行",
     "barcodeNotFound": "Article not found",
+    "barcodeScanUnreadable": "条码无法识别（AZERTY 键盘与扫描枪不匹配）。请重新扫描或将扫描枪设为比利时/美国键盘模式。",
     "unknownScanTitle": "新条码",
     "unknownScanHint": "首次扫描：核对名称并输入价格。之后扫描将自动识别。",
     "unknownScanBarcode": "条码",

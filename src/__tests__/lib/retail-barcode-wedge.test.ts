@@ -1,4 +1,9 @@
-import { createRetailWedgeSession, normalizeRetailWedgeCode } from '@/lib/retail-barcode-wedge'
+import {
+  createRetailWedgeSession,
+  isPlausibleRetailScanCode,
+  normalizeRetailWedgeCode,
+  wedgeCharFromKeyboardEvent,
+} from '@/lib/retail-barcode-wedge'
 
 describe('retail-barcode-wedge', () => {
   it('neemt een snelle burst met Enter als één scan', () => {
@@ -57,5 +62,35 @@ describe('retail-barcode-wedge', () => {
 
   it('haalt stuurtekens uit de code', () => {
     expect(normalizeRetailWedgeCode('\u000254123\r')).toBe('54123')
+  })
+
+  it('leest Digit1 als 1 ook als event.key AZERTY & is', () => {
+    expect(
+      wedgeCharFromKeyboardEvent({
+        code: 'Digit1',
+        key: '&',
+        shiftKey: false,
+        altKey: false,
+      }),
+    ).toBe('1')
+  })
+
+  it('bouwt EAN via pushKeyboardEvent met AZERTY event.key', () => {
+    const scans: string[] = []
+    const session = createRetailWedgeSession({ onScan: (code) => scans.push(code) })
+    const digits = ['Digit5', 'Digit4', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit1']
+    let t = 100
+    for (const code of digits) {
+      session.pushKeyboardEvent({ code, key: '&', shiftKey: false, altKey: false }, t)
+      t += 12
+    }
+    session.pushKeyboardEvent({ code: 'Enter', key: 'Enter', shiftKey: false, altKey: false }, t)
+    expect(scans).toEqual(['5412345678901'])
+    session.dispose()
+  })
+
+  it('weigert garbled AZERTY-mismatch string', () => {
+    expect(isPlausibleRetailScanCode('("&&é§"!è§ç')).toBe(false)
+    expect(isPlausibleRetailScanCode('5412345678901')).toBe(true)
   })
 })

@@ -6582,6 +6582,7 @@
     "nameCol": "Artículo",
     "removeLine": "Quitar línea",
     "barcodeNotFound": "Artículo no encontrado",
+    "barcodeScanUnreadable": "Código ilegible (teclado AZERTY vs. escáner). Vuelva a escanear o configure el escáner en teclado belga/EE. UU.",
     "unknownScanTitle": "Nuevo código",
     "unknownScanHint": "Primera vez: revise el nombre e introduzca el precio. Los siguientes escaneos son automáticos.",
     "unknownScanBarcode": "Código",

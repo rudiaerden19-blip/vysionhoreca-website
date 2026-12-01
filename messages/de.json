@@ -6605,6 +6605,7 @@
     "nameCol": "Artikel",
     "removeLine": "Zeile entfernen",
     "barcodeNotFound": "Artikel nicht gefunden",
+    "barcodeScanUnreadable": "Barcode nicht lesbar (AZERTY-Tastatur vs. Scanner). Erneut scannen oder Scanner auf belgisch/US-Tastatur stellen.",
     "unknownScanTitle": "Neuer Barcode",
     "unknownScanHint": "Erstes Mal: Name prüfen, Preis eingeben. Weitere Scans gehen automatisch.",
     "unknownScanBarcode": "Barcode",

@@ -6474,6 +6474,7 @@
     "nameCol": "Artikel",
     "removeLine": "Regel verwijderen",
     "barcodeNotFound": "Geen artikel gevonden",
+    "barcodeScanUnreadable": "Barcode onleesbaar (toetsenbord AZERTY vs. scanner). Scan opnieuw of zet de scanner op Belgisch/US-toetsenbord.",
     "unknownScanTitle": "Nieuwe barcode",
     "unknownScanHint": "Eerste keer dit artikel: controleer de naam, vul de prijs in. Volgende scans gaan vanzelf.",
     "unknownScanBarcode": "Barcode",

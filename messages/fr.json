@@ -6605,6 +6605,7 @@
     "nameCol": "Article",
     "removeLine": "Supprimer la ligne",
     "barcodeNotFound": "Article introuvable",
+    "barcodeScanUnreadable": "Code-barres illisible (clavier AZERTY vs. scanneur). Rescannez ou réglez le scanneur sur clavier belge/US.",
     "unknownScanTitle": "Nouveau code-barres",
     "unknownScanHint": "Première fois : vérifiez le nom, saisissez le prix. Les scans suivants sont automatiques.",
     "unknownScanBarcode": "Code-barres",
