@@ -743,12 +743,6 @@ export default function CheckoutPageClient({
                 </div>
               </div>
 
-              {/* Info message when today is not available */}
-              {shopStatus && !shopStatus.canOrder && (
-                <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded-xl text-orange-800 text-sm">
-                   {t('checkoutPage.todayNotAvailable')}
-                </div>
-              )}
               {scheduledDate && isDateInExceptionalClosing(scheduledDate, exceptionalClosings) && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
                    {t('checkoutPage.dateInClosingPeriod')}
@@ -1071,21 +1065,6 @@ export default function CheckoutPageClient({
               {getSubmitError() && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm text-center">
                    {getSubmitError()}
-                </div>
-              )}
-
-              {/* Shop Closed Warning */}
-              {shopStatus && !shopStatus.isOpen && (
-                <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl text-yellow-800 text-sm text-center">
-                   {shopStatus.message || t('checkoutPage.currentlyClosed')} - {t('checkoutPage.canStillOrder')}
-                </div>
-              )}
-
-              {/* Order Cutoff Warning - Shop is open but can't order anymore */}
-              {shopStatus && shopStatus.isOpen && shopStatus.canOrder === false && (
-                <div className="mt-4 p-4 bg-orange-50 border border-orange-300 rounded-xl text-orange-800 text-center">
-                  <div className="text-lg font-semibold mb-1"> Bestellen niet meer mogelijk</div>
-                  <p>{shopStatus.orderCutoffMessage || 'U kunt vandaag niet meer bestellen.'}</p>
                 </div>
               )}
 
