@@ -5673,6 +5673,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   }, [tenant, demoViewOnly, loadStaffClockList])
 
   const openStaffSalesPickModal = useCallback(() => {
+    if (staffClockSummary && isTheLagoonTenant(tenant)) return
     playClick()
     staffClockPinReqGen.current += 1
     setStaffClockBusy(false)
@@ -5683,10 +5684,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     setStaffClockPinError(null)
     setStaffSalesPickOpen(true)
     void loadStaffClockList({ background: staffClockList.length > 0 })
-  }, [loadStaffClockList, staffClockList.length])
+  }, [loadStaffClockList, staffClockList.length, staffClockSummary, tenant])
 
   lagoonNameGateRef.current = () => {
     if (!isTheLagoonTenant(tenant) || demoViewOnly || !kassaStaffClockEnabled) return false
+    if (staffClockSummary) return true
     const clockedInIds = staffClockList.filter((s) => s.hasOpenSession).map((s) => s.id)
     if (
       staffClockListHydrated &&
@@ -5750,18 +5752,54 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       if (staffClockPinReqGen.current !== reqGen) return
       if (data.ok) {
         playSuccess()
-        setStaffClockPinModal(null)
-        setStaffClockPinInput('')
-        if (modal.action === 'out' && activeKassaStaff?.id === modal.staffId) {
-          setActiveKassaStaff(null)
-        }
-        if (modal.action === 'out' && data.summary !== undefined) {
-          setStaffClockSummary({
-            staffName: data.staffName || modal.staffName,
-            total: data.summary.total,
-            orderCount: data.summary.order_count,
-            orders: data.summary.orders || [],
-          })
+        if (isTheLagoonTenant(tenant)) {
+          if (modal.action === 'in') {
+            flushSync(() => {
+              setStaffClockPinModal(null)
+              setStaffClockPinInput('')
+              setActiveKassaStaff({ id: modal.staffId, name: modal.staffName })
+              writeLagoonEveningStaffPick(tenant, modal.staffId)
+            })
+          } else if (modal.action === 'out') {
+            const summaryPayload = data.summary ?? {
+              total: 0,
+              order_count: 0,
+              orders: [] as { order_number: number; total: number }[],
+            }
+            flushSync(() => {
+              setStaffClockPinModal(null)
+              setStaffClockPinInput('')
+              setStaffClockOpen(false)
+              setStaffClockQuickFocus(null)
+              setStaffSalesPickOpen(false)
+              if (activeKassaStaff?.id === modal.staffId) {
+                setActiveKassaStaff(null)
+              }
+              setStaffClockSummary({
+                staffName: data.staffName || modal.staffName,
+                total: summaryPayload.total,
+                orderCount: summaryPayload.order_count,
+                orders: summaryPayload.orders || [],
+              })
+            })
+          } else {
+            setStaffClockPinModal(null)
+            setStaffClockPinInput('')
+          }
+        } else {
+          setStaffClockPinModal(null)
+          setStaffClockPinInput('')
+          if (modal.action === 'out' && activeKassaStaff?.id === modal.staffId) {
+            setActiveKassaStaff(null)
+          }
+          if (modal.action === 'out' && data.summary !== undefined) {
+            setStaffClockSummary({
+              staffName: data.staffName || modal.staffName,
+              total: data.summary.total,
+              orderCount: data.summary.order_count,
+              orders: data.summary.orders || [],
+            })
+          }
         }
         void loadStaffClockList({ background: true })
       } else {
@@ -8463,6 +8501,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
 
       {staffClockSummary ? (
         <KassaStaffSalesSummaryModal
+          lagoonStack={isTheLagoonTenant(tenant)}
           summary={staffClockSummary}
           onPrint={() => void printStaffClockSalesSummary()}
           onClose={() => {

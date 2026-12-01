@@ -11,6 +11,7 @@ import {
   printStaffSalesSummaryReceipt,
   type StaffSalesSummaryReceiptBusiness,
 } from '@/lib/print-receipt-html'
+import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 
 type StaffRow = { id: string; name: string; hasOpenSession: boolean }
 
@@ -116,7 +117,15 @@ export function AdminStaffClockPanel({
       if (data.ok) {
         setPinModal(null)
         setPinInput('')
-        if (modal.action === 'out' && data.summary !== undefined) {
+        if (modal.action === 'out' && isTheLagoonTenant(tenantSlug)) {
+          const summaryPayload = data.summary ?? { total: 0, order_count: 0, orders: [] as { order_number: number; total: number }[] }
+          setSummary({
+            staffName: data.staffName || modal.staffName,
+            total: summaryPayload.total,
+            orderCount: summaryPayload.order_count,
+            orders: summaryPayload.orders || [],
+          })
+        } else if (modal.action === 'out' && data.summary !== undefined) {
           setSummary({
             staffName: data.staffName || modal.staffName,
             total: data.summary.total,
