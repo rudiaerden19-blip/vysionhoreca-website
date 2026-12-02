@@ -221,16 +221,22 @@ export function useKassaKlantschermBroadcast(opts: {
   }, [klantschermEnabled, tenant, tenantReady, openKlantschermWindow])
 
   useEffect(() => {
-    const bc = customerDisplayBcRef.current
-    if (!bc || !customerDisplayToken || !klantschermEnabled) return
-    const tmr = window.setTimeout(() => {
+    if (!customerDisplayToken || !klantschermEnabled) return
+    const push = () => {
+      const bc = customerDisplayBcRef.current
+      if (!bc) return
       try {
         bc.postMessage(messageRef.current())
       } catch {
         /* ignore */
       }
-    }, 60)
-    return () => window.clearTimeout(tmr)
+    }
+    const tmr = window.setTimeout(push, 60)
+    const heartbeat = window.setInterval(push, 2_000)
+    return () => {
+      window.clearTimeout(tmr)
+      window.clearInterval(heartbeat)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- syncDeps supplied by caller
   }, [
     tenant,
