@@ -13,10 +13,11 @@ import { mapKlantschermSlidesPlaybackUrls } from '@/lib/klantscherm-slideshow-pl
 import { getServerSupabaseClient } from '@/lib/supabase-server'
 
 const PROMO_SETTINGS_SELECT =
-  'tenant_slug,klantscherm_enabled,klantscherm_slideshow_enabled,klantscherm_custom_promos,klantscherm_slideshow_uploads,klantscherm_bank_iban,klantscherm_bank_account_name'
+  'tenant_slug,business_name,klantscherm_enabled,klantscherm_slideshow_enabled,klantscherm_custom_promos,klantscherm_slideshow_uploads,klantscherm_bank_iban,klantscherm_bank_account_name'
 
 export type KlantschermPromoSettingsRecord = {
   tenant_slug?: string
+  business_name?: string | null
   klantscherm_enabled?: boolean
   klantscherm_slideshow_enabled?: boolean
   klantscherm_custom_promos?: unknown

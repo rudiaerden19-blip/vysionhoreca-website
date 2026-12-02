@@ -18,6 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const settings = await readKlantschermPromoSettingsRow(tenantSlug)
   const menuSlideshowEnabled = settings?.klantscherm_slideshow_enabled === true
   const klantschermEnabled = settings?.klantscherm_enabled === true
+  const businessName = String(settings?.business_name ?? '').trim()
   const slides = klantschermEnabled
     ? await loadKlantschermSlideshowSlidesForTenant(tenantSlug)
     : []
@@ -27,6 +28,7 @@ export async function GET(_request: Request, context: RouteContext) {
       ok: true,
       slideshowEnabled: menuSlideshowEnabled,
       klantschermEnabled,
+      businessName: businessName || null,
       slides,
       slideCount: slides.length,
     },
