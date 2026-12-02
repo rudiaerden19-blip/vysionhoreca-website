@@ -342,6 +342,13 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           labelKey: itemLabelKey('sm_retail_purchase_orders'),
           href: `${baseUrl}/retail-bestelbonnen`,
         },
+        {
+          id: 'sm_inst_klantscherm',
+          icon: '',
+          label: 'Klantscherm',
+          labelKey: itemLabelKey('sm_inst_klantscherm'),
+          href: `${baseUrl}/klantscherm`,
+        },
       ],
     },
     {
@@ -745,7 +752,9 @@ export function buildSubToggleStateFromDb(
       if (subs[it.id] !== undefined) continue
       if (typeof p?.[it.id] === 'boolean') subs[it.id] = p[it.id]
       else if (it.id === 'sm_rpt_jetons' && isTheLagoonTenant(tenantSlug)) subs[it.id] = true
-      else if (it.id === 'sm_inst_klantscherm') subs[it.id] = !!moduleToggles.instellingen
+      else if (it.id === 'sm_inst_klantscherm') {
+        subs[it.id] = !!moduleToggles.instellingen || !!moduleToggles['retail-kassa']
+      }
       else if (explicit) subs[it.id] = false
       else subs[it.id] = !!moduleToggles[m.key]
     }
