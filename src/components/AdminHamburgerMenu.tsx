@@ -9,6 +9,9 @@ import {
   filterHamburgerModulesForAccess,
 } from '@/lib/admin-hamburger-modules'
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
+import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
+import { isRetailKassaPosHref, openKlantschermBeforeRetailKassaNav } from '@/lib/open-klantscherm-popup'
+import { isRetailKassaPosScreenEnabled } from '@/lib/tenant-modules'
 import { KassaOwnerPinOverlay } from '@/components/kassa/KassaOwnerPinOverlay'
 import { isSuperAdminLoggedIn } from '@/lib/auth-headers'
 
@@ -51,6 +54,18 @@ export function AdminHamburgerMenu({
   const closeAll = () => {
     setOpen(false)
     setSubOpen(null)
+  }
+
+  const retailKlantschermOn =
+    !loading &&
+    retailKlantschermBroadcastEnabled(
+      isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson),
+      enabledModulesJson,
+    )
+
+  const onRetailKassaNav = (href: string) => {
+    openKlantschermBeforeRetailKassaNav(href, tenantSlug, retailKlantschermOn)
+    closeAll()
   }
 
   const activeMod = filteredModules.find((m) => m.rowKey === subOpen)
@@ -114,7 +129,11 @@ export function AdminHamburgerMenu({
                     <Link
                       href={mod.entryHref}
                       prefetch={false}
-                      onClick={closeAll}
+                      onClick={() =>
+                        mod.entryHref && isRetailKassaPosHref(mod.entryHref, tenantSlug)
+                          ? onRetailKassaNav(mod.entryHref)
+                          : closeAll()
+                      }
                       className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 no-underline"
                     >
                       <span className="text-sm font-semibold text-gray-700">
@@ -161,7 +180,11 @@ export function AdminHamburgerMenu({
                   key={item.id}
                   href={item.href}
                   prefetch={item.href === baseUrl ? false : undefined}
-                  onClick={closeAll}
+                  onClick={() =>
+                    isRetailKassaPosHref(item.href, tenantSlug)
+                      ? onRetailKassaNav(item.href)
+                      : closeAll()
+                  }
                   className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 text-sm text-gray-700 transition-colors hover:bg-blue-50"
                 >
                   <span>{item.labelKey ? t(item.labelKey) : item.label}</span>

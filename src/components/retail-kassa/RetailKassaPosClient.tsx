@@ -148,6 +148,8 @@ import { buildRetailCustomerDisplayLines } from '@/lib/kassa-customer-display-re
 import type { KlantschermBankPayPending } from '@/lib/kassa-klantscherm-bank-pay'
 import { useKassaKlantschermBroadcast } from '@/hooks/useKassaKlantschermBroadcast'
 import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
+import { syncOpenKlantschermPopup } from '@/lib/open-klantscherm-popup'
+import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
 
 const KASSA_HEADER_QUICK_LINK_LABEL = 'text-[11px] leading-snug sm:text-xs'
 
@@ -802,7 +804,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const klantschermEnabled = retailKlantschermBroadcastEnabled(
     !!moduleAccess['retail-kassa'],
     enabledModulesJson,
-    tenantInfo?.klantscherm_enabled,
   )
 
   const klantschermMessageRef = useRef<() => KassaCustomerDisplayMessage>(() => ({
@@ -839,6 +840,12 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     ],
     listenQrPayStatus: true,
   })
+
+  useLayoutEffect(() => {
+    if (!klantschermEnabled) return
+    void prefetchCustomerDisplayBounds(window)
+    syncOpenKlantschermPopup(tenant)
+  }, [klantschermEnabled, tenant])
 
   useLayoutEffect(() => {
     klantschermMessageRef.current = (): KassaCustomerDisplayMessage => {
