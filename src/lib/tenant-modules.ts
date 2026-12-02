@@ -303,25 +303,18 @@ export function isTenantSubmenuEffectiveOn(
  * Digitaal kasboek volgt Rapporten. Ontbrekende key bij bestaande zaken = aan
  * zodra rapporten of het Z-rapport aan staat. Expliciet uit blijft uit.
  */
+/** Klantscherm-submenu: alleen onder Kassa / Winkelkassa (niet Instellingen). */
 export function klantschermInstellingenSubmenuVisible(
   enabledJson: Record<string, boolean> | null | undefined,
 ): boolean {
   if (!enabledJson) return false
+  if (enabledJson.sm_inst_klantscherm === false) return false
   if (enabledJson.sm_inst_klantscherm === true) return true
-  if (enabledJson.sm_inst_klantscherm === false) {
-    /** Retail-preset had dit submenu vaak impliciet uit; wél tonen zolang Instellingen + winkelkassa aan. */
-    if (
-      enabledJson.instellingen === true &&
-      (enabledJson['retail-kassa'] === true || enabledJson.sm_retail_kassa_pos === true)
-    ) {
-      return true
-    }
-    return false
-  }
-  if (enabledJson.instellingen === true) return true
-  if (enabledJson.kassa === true) return true
-  if (enabledJson['retail-kassa'] === true || enabledJson.sm_retail_kassa_pos === true) return true
-  return false
+  return (
+    enabledJson.kassa === true ||
+    enabledJson['retail-kassa'] === true ||
+    enabledJson.sm_retail_kassa_pos === true
+  )
 }
 
 export function boekhoudingSubmenuVisible(
