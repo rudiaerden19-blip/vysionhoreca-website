@@ -109,11 +109,16 @@ export function useKassaKlantschermBroadcast(opts: {
       }
     }
     customerDisplayBcRef.current = bc
+    try {
+      bc.postMessage(messageRef.current())
+    } catch {
+      /* ignore */
+    }
     return () => {
       customerDisplayBcRef.current?.close()
       customerDisplayBcRef.current = null
     }
-  }, [tenant, customerDisplayToken, klantschermEnabled, listenQrPayStatus])
+  }, [tenant, customerDisplayToken, klantschermEnabled, listenQrPayStatus, messageRef])
 
   useEffect(() => {
     if (!customerDisplayThankYou) return
