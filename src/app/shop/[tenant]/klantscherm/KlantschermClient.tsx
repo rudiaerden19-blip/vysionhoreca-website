@@ -235,7 +235,11 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
           if (!json.ok || !json.qr_payload) {
             setQrState('failed')
             if (json.error === 'iban_missing' || json.error === 'invalid_iban') {
-              setQrFailureMessage(KLANTSCHERM_NL.qrIbanMissing)
+              setQrFailureMessage(
+                json.error === 'invalid_iban'
+                  ? 'Ongeldig IBAN-formaat. Gebruik BE + 14 cijfers (bv. BE68 5390 0754 7034), niet alleen een oud rekeningnummer.'
+                  : KLANTSCHERM_NL.qrIbanMissing,
+              )
             } else if (json.error === 'klantscherm_disabled') {
               setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
             } else if (status === 403 || json.error === 'unauthorized') {
