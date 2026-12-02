@@ -62,10 +62,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: false, error: 'settings_load_failed' }, { status: 500 })
   }
 
-  if (settings?.klantscherm_enabled !== true) {
-    return NextResponse.json({ ok: false, error: 'klantscherm_disabled' }, { status: 403 })
-  }
-
   const amountCents = eurosToCents(Number(body.amount))
   if (amountCents < 1) {
     return NextResponse.json({ ok: false, error: 'invalid_amount' }, { status: 400 })
