@@ -148,8 +148,8 @@ import { buildRetailCustomerDisplayLines } from '@/lib/kassa-customer-display-re
 import type { KlantschermBankPayPending } from '@/lib/kassa-klantscherm-bank-pay'
 import { useKassaKlantschermBroadcast } from '@/hooks/useKassaKlantschermBroadcast'
 import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
-import { syncOpenKlantschermPopup } from '@/lib/open-klantscherm-popup'
-import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
+import { ensureKlantschermPopupOpen } from '@/lib/open-klantscherm-popup'
+import { useRetailKlantschermGuard } from '@/hooks/useRetailKlantschermGuard'
 
 const KASSA_HEADER_QUICK_LINK_LABEL = 'text-[11px] leading-snug sm:text-xs'
 
@@ -841,11 +841,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     listenQrPayStatus: true,
   })
 
-  useLayoutEffect(() => {
-    if (!klantschermEnabled) return
-    void prefetchCustomerDisplayBounds(window)
-    syncOpenKlantschermPopup(tenant)
-  }, [klantschermEnabled, tenant])
+  useRetailKlantschermGuard(tenant, klantschermEnabled)
 
   useLayoutEffect(() => {
     klantschermMessageRef.current = (): KassaCustomerDisplayMessage => {
@@ -2767,12 +2763,14 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           if (method === 'CASH') {
             setCustomerDisplayShowQr(false)
           } else if (klantschermEnabled) {
+            ensureKlantschermPopupOpen(tenant)
             setCustomerDisplayShowQr(true)
           }
           if (
             klantschermEnabled &&
             (method === 'CARD' || method === 'BANCONTACT')
           ) {
+            ensureKlantschermPopupOpen(tenant)
             setKlantschermBankPayPending({ kind: 'single', method })
             setShowPaymentModal(false)
             return
@@ -2783,7 +2781,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           if (payLockRef.current) return
           setSplitCash(0)
           setSplitCard(payTotal)
-          if (klantschermEnabled) setCustomerDisplayShowQr(payTotal > 0)
+          if (klantschermEnabled) {
+            ensureKlantschermPopupOpen(tenant)
+            setCustomerDisplayShowQr(payTotal > 0)
+          }
           setShowSplitModal(true)
           setShowPaymentModal(false)
         }}

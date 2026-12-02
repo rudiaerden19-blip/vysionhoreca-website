@@ -14,12 +14,33 @@ import {
   writeCachedSecondaryBounds,
 } from '@/lib/kassa-customer-display-window'
 
+export function klantschermPopupWindowName(tenantSlug: string): string {
+  return `vysion_klantscherm_${tenantSlug.trim()}`
+}
+
+/** Bestaat de klantscherm-popup nog (zelfde browser-sessie)? */
+export function probeKlantschermPopup(tenantSlug: string): Window | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const w = window.open('', klantschermPopupWindowName(tenantSlug))
+    if (!w || w.closed) return null
+    return w
+  } catch {
+    return null
+  }
+}
+
+/** Opent opnieuw tot het venster er is — idempotent. */
+export function ensureKlantschermPopupOpen(tenantSlug: string): boolean {
+  return syncOpenKlantschermPopup(tenantSlug) != null || probeKlantschermPopup(tenantSlug) != null
+}
+
 /** Opent of hergebruikt klantscherm-popup (sync — geldt als user-gesture bij menu-klik). */
 export function syncOpenKlantschermPopup(tenantSlug: string): Window | null {
   if (typeof window === 'undefined') return null
   const tok = getOrCreateKlantschermSessionToken(tenantSlug)
   const url = klantschermPublicUrl(tenantSlug, tok, window.location.origin)
-  const winName = `vysion_klantscherm_${tenantSlug}`
+  const winName = klantschermPopupWindowName(tenantSlug)
 
   const cached = readCachedSecondaryBounds()
   const heuristic = heuristicSecondaryBoundsSync(window.screen)

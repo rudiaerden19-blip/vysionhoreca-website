@@ -217,25 +217,42 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     setQrState('loading')
     setQrFailureMessage(undefined)
     let cancelled = false
-    void fetch(`/api/shop/${encodeURIComponent(tenant)}/klantscherm/qr/create`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount }),
-    })
-      .then(async (r) => {
-        const json = (await r.json()) as {
-          ok?: boolean
-          error?: string
-          qr_payload?: string
-          iban?: string
-          beneficiary_name?: string
-        }
-        return { status: r.status, json }
-      })
-      .then(({ status, json }) => {
+    const runQrCreate = async () => {
+      const delays = [0, 800, 2_000]
+      for (let attempt = 0; attempt < delays.length; attempt++) {
+        if (cancelled) return
+        if (delays[attempt] > 0) await new Promise((r) => setTimeout(r, delays[attempt]))
+        if (cancelled) return
+        try {
+          const r = await fetch(`/api/shop/${encodeURIComponent(tenant)}/klantscherm/qr/create`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount }),
+          })
+          const json = (await r.json()) as {
+            ok?: boolean
+            error?: string
+            qr_payload?: string
+            iban?: string
+            beneficiary_name?: string
+          }
           if (cancelled) return
-          if (!json.ok || !json.qr_payload) {
+          if (json.ok && json.qr_payload) {
+            setQrSession({
+              qrPayload: json.qr_payload,
+              amount,
+              iban: json.iban,
+              beneficiaryName: json.beneficiary_name,
+            })
+            setQrState('ready')
+            return
+          }
+          const hardFail =
+            json.error === 'iban_missing' ||
+            json.error === 'invalid_iban' ||
+            json.error === 'invalid_amount'
+          if (hardFail) {
             setQrState('failed')
             if (json.error === 'iban_missing' || json.error === 'invalid_iban') {
               setQrFailureMessage(
@@ -243,29 +260,21 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
                   ? 'Ongeldig IBAN-formaat. Gebruik BE + 14 cijfers (bv. BE68 5390 0754 7034), niet alleen een oud rekeningnummer.'
                   : KLANTSCHERM_NL.qrIbanMissing,
               )
-            } else if (json.error === 'klantscherm_disabled') {
-              setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
-            } else if (status === 403 || json.error === 'unauthorized') {
-              setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
             } else {
               setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
             }
             return
           }
-          setQrSession({
-            qrPayload: json.qr_payload,
-            amount,
-            iban: json.iban,
-            beneficiaryName: json.beneficiary_name,
-          })
-          setQrState('ready')
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setQrState('failed')
-          setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
+        } catch {
+          /* retry */
         }
-      })
+      }
+      if (!cancelled) {
+        setQrState('failed')
+        setQrFailureMessage(KLANTSCHERM_NL.qrCreateFailed)
+      }
+    }
+    void runQrCreate()
     return () => {
       cancelled = true
     }
