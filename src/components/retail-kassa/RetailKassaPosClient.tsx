@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useLanguage } from '@/i18n'
 import { getTenantSettings, type TenantSettings } from '@/lib/admin-api'
+import { cache, cacheKey } from '@/lib/cache'
 import {
   buildHamburgerModules,
   filterHamburgerModulesForAccess,
@@ -447,9 +448,14 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     }
   }, [])
 
+  const refreshTenantInfo = useCallback(() => {
+    cache.invalidate(cacheKey('tenant_settings', tenant))
+    return getTenantSettings(tenant).then(setTenantInfo)
+  }, [tenant])
+
   useEffect(() => {
     void reload()
-    void getTenantSettings(tenant).then(setTenantInfo)
+    void refreshTenantInfo()
     void authFetch(`/api/retail/loyalty/settings?tenant=${encodeURIComponent(tenant)}`)
       .then((r) => r.json())
       .then(
@@ -467,7 +473,16 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         },
       )
       .catch(() => {})
-  }, [reload, tenant])
+  }, [reload, tenant, refreshTenantInfo])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      void refreshTenantInfo()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refreshTenantInfo])
 
   useEffect(() => {
     if (mode === 'sales' && cart.length > 0) setNumpadPanelVisible(false)
