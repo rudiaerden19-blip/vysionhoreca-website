@@ -320,6 +320,7 @@ export function klantschermInstellingenSubmenuVisible(
   }
   if (enabledJson.instellingen === true) return true
   if (enabledJson.kassa === true) return true
+  if (enabledJson['retail-kassa'] === true || enabledJson.sm_retail_kassa_pos === true) return true
   return false
 }
 
