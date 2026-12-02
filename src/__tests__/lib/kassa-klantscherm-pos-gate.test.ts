@@ -1,13 +1,20 @@
-import { kassaKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
+import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
 
-describe('kassaKlantschermBroadcastEnabled', () => {
-  it('uit zonder submenu', () => {
-    expect(kassaKlantschermBroadcastEnabled(false, true)).toBe(false)
+describe('retailKlantschermBroadcastEnabled', () => {
+  it('uit zonder winkelkassa-module', () => {
+    expect(retailKlantschermBroadcastEnabled(false, {}, true)).toBe(false)
   })
 
-  it('aan bij submenu en DB niet expliciet uit', () => {
-    expect(kassaKlantschermBroadcastEnabled(true, false)).toBe(false)
-    expect(kassaKlantschermBroadcastEnabled(true, undefined)).toBe(true)
-    expect(kassaKlantschermBroadcastEnabled(true, true)).toBe(true)
+  it('aan op retail-kassa tenzij expliciet uit', () => {
+    expect(retailKlantschermBroadcastEnabled(true, null, false)).toBe(false)
+    expect(retailKlantschermBroadcastEnabled(true, null, undefined)).toBe(true)
+    expect(
+      retailKlantschermBroadcastEnabled(
+        true,
+        { sm_inst_klantscherm: false, 'retail-kassa': true },
+        undefined,
+      ),
+    ).toBe(false)
+    expect(retailKlantschermBroadcastEnabled(true, { 'retail-kassa': true }, undefined)).toBe(true)
   })
 })
