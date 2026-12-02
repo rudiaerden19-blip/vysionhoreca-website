@@ -10,25 +10,13 @@ import {
   type KassaCustomerDisplayMessage,
 } from '@/lib/kassa-customer-display'
 import {
-  createKlantschermSessionToken,
   getOrCreateKlantschermSessionToken,
   klantschermAutoOpenSessionKey,
-  klantschermPublicUrl,
   klantschermStorageKey,
   readKlantschermSessionToken,
-  writeKlantschermSessionToken,
 } from '@/lib/klantscherm-session-token'
-import {
-  applyCustomerDisplayWindowBounds,
-  buildCustomerDisplayPopupFeatures,
-  heuristicSecondaryBoundsSync,
-  prefetchCustomerDisplayBounds,
-  positionCustomerDisplayWindow,
-  pulseApplyCustomerDisplayBounds,
-  readCachedSecondaryBounds,
-  resolveSecondaryBoundsViaApi,
-  writeCachedSecondaryBounds,
-} from '@/lib/kassa-customer-display-window'
+import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
+import { syncOpenKlantschermPopup } from '@/lib/open-klantscherm-popup'
 
 export type KlantschermQrPayAlertStatus = 'paid' | 'failed' | 'canceled'
 
@@ -163,50 +151,16 @@ export function useKassaKlantschermBroadcast(opts: {
     [klantschermEnabled, customerDisplayToken, tenant, businessName],
   )
 
-  const openKlantschermWindow = useCallback(() => {
-    if (typeof window === 'undefined' || !klantschermEnabled) return
-    let tok = customerDisplayToken ?? readKlantschermSessionToken(tenant)
-    if (!tok) {
-      tok = createKlantschermSessionToken()
-      writeKlantschermSessionToken(tenant, tok)
-      setCustomerDisplayToken(tok)
-    }
-    const url = klantschermPublicUrl(tenant, tok, window.location.origin)
-    const winName = `vysion_klantscherm_${tenant}`
-
-    const cached = readCachedSecondaryBounds()
-    const heuristic = heuristicSecondaryBoundsSync(window.screen)
-    const syncBounds = cached ?? heuristic
-
-    let features =
-      'popup=yes,width=520,height=380,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes'
-    if (syncBounds) {
-      features = buildCustomerDisplayPopupFeatures(syncBounds)
-    }
-
-    const w = window.open(url, winName, features)
+  const openKlantschermWindow = useCallback((): boolean => {
+    if (typeof window === 'undefined' || !klantschermEnabled) return false
+    const w = syncOpenKlantschermPopup(tenant)
     if (!w) {
       window.alert(t('kassaApp.customerDisplayOpenFailed'))
-      return
+      return false
     }
-
-    if (syncBounds) {
-      applyCustomerDisplayWindowBounds(w, syncBounds)
-      pulseApplyCustomerDisplayBounds(w, syncBounds, 12_000)
-    }
-
-    const reposition = async () => {
-      const fresh = await resolveSecondaryBoundsViaApi(window)
-      const bounds = fresh ?? syncBounds
-      if (fresh) writeCachedSecondaryBounds(fresh)
-      if (bounds && !w.closed) {
-        pulseApplyCustomerDisplayBounds(w, bounds, 12_000)
-        await positionCustomerDisplayWindow(w)
-        await new Promise((r) => setTimeout(r, 120))
-        await positionCustomerDisplayWindow(w)
-      }
-    }
-    void reposition()
+    const tok = readKlantschermSessionToken(tenant)
+    if (tok && tok !== customerDisplayToken) setCustomerDisplayToken(tok)
+    return true
   }, [tenant, customerDisplayToken, klantschermEnabled, t])
 
   useEffect(() => {
@@ -218,7 +172,8 @@ export function useKassaKlantschermBroadcast(opts: {
       return
     }
     const id = window.setTimeout(() => {
-      openKlantschermWindow()
+      const opened = openKlantschermWindow()
+      if (!opened) return
       try {
         sessionStorage.setItem(sk, '1')
       } catch {

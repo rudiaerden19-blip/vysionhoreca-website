@@ -27,6 +27,8 @@ import {
   isAdminSubmenuEnabled,
   isSubmenuForcedOn,
 } from '@/lib/admin-hamburger-modules'
+import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
+import { openKlantschermBeforeRetailKassaNav } from '@/lib/open-klantscherm-popup'
 import {
   TenantModuleFlagsProvider,
   useTenantModuleFlagsContext,
@@ -614,6 +616,16 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
                 <a
                   href={`${baseUrl}/retail-kassa`}
                   className="touch-manipulation [-webkit-tap-highlight-color:transparent] flex shrink-0 items-center gap-2 rounded-xl bg-emerald-400 px-3 py-2 text-sm font-bold text-[#063042] shadow-md transition-colors hover:bg-emerald-300 no-underline"
+                  onClick={() =>
+                    openKlantschermBeforeRetailKassaNav(
+                      `${baseUrl}/retail-kassa`,
+                      params.tenant,
+                      retailKlantschermBroadcastEnabled(
+                        isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson),
+                        enabledModulesJson,
+                      ),
+                    )
+                  }
                 >
                   <span>{t('adminLayout.retailPos')}</span>
                 </a>
