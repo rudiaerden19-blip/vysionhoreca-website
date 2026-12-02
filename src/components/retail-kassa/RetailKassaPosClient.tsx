@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useLanguage } from '@/i18n'
 import { getTenantSettings, type TenantSettings } from '@/lib/admin-api'
@@ -44,6 +45,8 @@ const RETAIL_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3
 import type { KassaPayOption } from '@/components/kassa/KassaPaymentModal'
 import { KassaPaymentModal } from '@/components/kassa/KassaPaymentModal'
 import { KassaSplitPaymentModal } from '@/components/kassa/KassaSplitPaymentModal'
+import { KassaKlantschermBankPayWaitModal } from '@/components/kassa/KassaKlantschermBankPayWaitModal'
+import { KassaKlantschermQrResultModal } from '@/components/kassa/KassaKlantschermQrResultModal'
 import { KassaSuccessReceiptModal } from '@/components/kassa/KassaSuccessReceiptModal'
 import { KassaAnalogClock } from '@/components/kassa/KassaAnalogClock'
 import { KassaStaffClockModal } from '@/components/kassa/KassaStaffClockUi'
@@ -139,6 +142,10 @@ import {
 } from '@/components/kassa/KassaSoundActivationGate'
 import { retailCustomerInvoiceFromLoyaltyMember } from '@/lib/retail-kassa/customer-invoice-receipt'
 import { useKassaStaffClockPos } from '@/lib/use-kassa-staff-clock-pos'
+import type { KassaCustomerDisplayMessage } from '@/lib/kassa-customer-display'
+import { buildRetailCustomerDisplayLines } from '@/lib/kassa-customer-display-retail'
+import type { KlantschermBankPayPending } from '@/lib/kassa-klantscherm-bank-pay'
+import { useKassaKlantschermBroadcast } from '@/hooks/useKassaKlantschermBroadcast'
 
 const KASSA_HEADER_QUICK_LINK_LABEL = 'text-[11px] leading-snug sm:text-xs'
 
@@ -314,6 +321,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [showSplitModal, setShowSplitModal] = useState(false)
   const [splitCash, setSplitCash] = useState(0)
   const [splitCard, setSplitCard] = useState(0)
+  const [klantschermBankPayPending, setKlantschermBankPayPending] =
+    useState<KlantschermBankPayPending | null>(null)
+  const paymentModalOpenRef = useRef(false)
   const [mode, setMode] = useState<RetailKassaMode>('sales')
   const [stockActivity, setStockActivity] = useState<StockActivityLine[]>([])
   const [stockBusy, setStockBusy] = useState(false)
@@ -772,6 +782,141 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const businessTitle =
     tenantInfo?.business_name ||
     tenant.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+
+  const klantschermEnabled = tenantInfo?.klantscherm_enabled === true
+
+  const klantschermMessageRef = useRef<() => KassaCustomerDisplayMessage>(() => ({
+    v: 1,
+    phase: 'idle',
+    tenantSlug: tenant,
+    businessName: businessTitle,
+  }))
+
+  const {
+    customerDisplayShowQr,
+    setCustomerDisplayShowQr,
+    customerDisplayThankYou,
+    showKlantschermThankYou,
+    openKlantschermWindow,
+    klantschermQrPayAlert,
+    setKlantschermQrPayAlert,
+  } = useKassaKlantschermBroadcast({
+    tenant,
+    klantschermEnabled,
+    tenantReady: tenantInfo != null,
+    businessName: businessTitle,
+    t,
+    messageRef: klantschermMessageRef,
+    syncDeps: [
+      cart,
+      salePrice,
+      payTotal,
+      showPaymentModal,
+      showSplitModal,
+      klantschermBankPayPending,
+      tenantInfo?.btw_percentage,
+      splitCard,
+    ],
+    listenQrPayStatus: true,
+  })
+
+  useLayoutEffect(() => {
+    klantschermMessageRef.current = (): KassaCustomerDisplayMessage => {
+      const totalInclVat = Math.round(payTotal * 100) / 100
+      const lines = buildRetailCustomerDisplayLines(cart, salePrice)
+      const thankYouActive =
+        customerDisplayThankYou !== null && Date.now() < customerDisplayThankYou.until
+
+      if (thankYouActive && customerDisplayThankYou) {
+        return {
+          v: 1,
+          phase: 'thankYou',
+          tenantSlug: tenant,
+          businessName: businessTitle,
+          totalInclVat: customerDisplayThankYou.total,
+        }
+      }
+      if (
+        cart.length === 0 &&
+        !showPaymentModal &&
+        !showSplitModal &&
+        !klantschermBankPayPending
+      ) {
+        return { v: 1, phase: 'idle', tenantSlug: tenant, businessName: businessTitle }
+      }
+      if (
+        (showPaymentModal || showSplitModal || klantschermBankPayPending) &&
+        cart.length > 0
+      ) {
+        const fallbackVat = tenantInfo?.btw_percentage ?? 21
+        const vatLines =
+          salePrice.vatSplit.length > 1
+            ? salePrice.vatSplit.map((v) => ({ rate: v.rate, amount: v.tax }))
+            : undefined
+        const vatRate = salePrice.vatSplit.length === 1 ? salePrice.vatSplit[0].rate : fallbackVat
+        const qrPayAmount =
+          klantschermBankPayPending?.kind === 'split'
+            ? Math.round(klantschermBankPayPending.card * 100) / 100
+            : showSplitModal && splitCard > 0
+              ? Math.round(splitCard * 100) / 100
+              : totalInclVat
+        const showKlantschermQr =
+          customerDisplayShowQr &&
+          (klantschermBankPayPending != null ||
+            (showSplitModal ? splitCard > 0 : showPaymentModal))
+        return {
+          v: 1,
+          phase: 'checkout',
+          tenantSlug: tenant,
+          businessName: businessTitle,
+          lines,
+          subtotalExVat: salePrice.subtotalExcl,
+          vatRate,
+          vatAmount: salePrice.totalTax,
+          ...(vatLines ? { vatLines } : {}),
+          totalInclVat,
+          showKlantschermQr,
+          qrPayAmount,
+        }
+      }
+      if (cart.length > 0) {
+        return {
+          v: 1,
+          phase: 'cart',
+          tenantSlug: tenant,
+          businessName: businessTitle,
+          lines,
+          totalInclVat,
+        }
+      }
+      return { v: 1, phase: 'idle', tenantSlug: tenant, businessName: businessTitle }
+    }
+  }, [
+    tenant,
+    businessTitle,
+    cart,
+    salePrice,
+    payTotal,
+    showPaymentModal,
+    showSplitModal,
+    klantschermBankPayPending,
+    customerDisplayShowQr,
+    customerDisplayThankYou,
+    tenantInfo?.btw_percentage,
+    splitCard,
+  ])
+
+  useEffect(() => {
+    if (showPaymentModal && !paymentModalOpenRef.current) {
+      setCustomerDisplayShowQr(false)
+    }
+    paymentModalOpenRef.current = showPaymentModal
+  }, [showPaymentModal, setCustomerDisplayShowQr])
+
+  useEffect(() => {
+    if (!showSplitModal) return
+    setCustomerDisplayShowQr(splitCard > 0)
+  }, [showSplitModal, splitCard, setCustomerDisplayShowQr])
 
   const headerFileBtnClass = (active: boolean) =>
     `inline-flex shrink-0 items-center gap-1.5 px-2 py-1.5 transition-colors sm:gap-2 sm:px-3 sm:py-1.5 font-bold text-[11px] leading-tight sm:text-xs ${kassaLayoutChromeBtnClass(kassaLayout, active)}`
@@ -2258,6 +2403,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       })
       setShowPaymentModal(false)
       setShowSplitModal(false)
+      setKlantschermBankPayPending(null)
+      setCustomerDisplayShowQr(false)
       if (!res.ok) {
         alert(t('retailKassaPage.payError'))
         return
@@ -2307,6 +2454,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       setWantInvoice(false)
       setCart([])
       paid = true
+      if (klantschermEnabled) showKlantschermThankYou(orderTotal)
       setSelectedListLineKey(null)
       setLastScannedSku(null)
       setShowSuccessModal(true)
@@ -2581,15 +2729,73 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         open={showPaymentModal}
         total={payTotal}
         options={paymentMethodOptions}
-        onClose={() => !paying && setShowPaymentModal(false)}
-        onPay={(method) => void completePayment(method)}
+        payBusy={paying}
+        onClose={() => {
+          if (paying) return
+          setCustomerDisplayShowQr(false)
+          setShowPaymentModal(false)
+        }}
+        onPay={(method) => {
+          if (payLockRef.current) return
+          if (method === 'CASH') {
+            setCustomerDisplayShowQr(false)
+          } else if (klantschermEnabled) {
+            setCustomerDisplayShowQr(true)
+          }
+          if (
+            klantschermEnabled &&
+            (method === 'CARD' || method === 'BANCONTACT')
+          ) {
+            setKlantschermBankPayPending({ kind: 'single', method })
+            setShowPaymentModal(false)
+            return
+          }
+          void completePayment(method)
+        }}
         onOpenSplit={() => {
+          if (payLockRef.current) return
           setSplitCash(0)
           setSplitCard(payTotal)
+          if (klantschermEnabled) setCustomerDisplayShowQr(payTotal > 0)
           setShowSplitModal(true)
           setShowPaymentModal(false)
         }}
         appearance={appearanceDark ? 'dark': 'light'}
+      />
+
+      <KassaKlantschermQrResultModal
+        open={klantschermQrPayAlert != null}
+        status={klantschermQrPayAlert}
+        onClose={() => setKlantschermQrPayAlert(null)}
+        appearance={appearanceDark ? 'dark' : 'light'}
+      />
+
+      <KassaKlantschermBankPayWaitModal
+        open={klantschermBankPayPending != null}
+        appearance={appearanceDark ? 'dark' : 'light'}
+        onCancel={() => {
+          const wasSplit = klantschermBankPayPending?.kind === 'split'
+          setKlantschermBankPayPending(null)
+          setCustomerDisplayShowQr(false)
+          if (wasSplit) setShowSplitModal(true)
+          else setShowPaymentModal(true)
+        }}
+        onConfirm={() => {
+          const pending = klantschermBankPayPending
+          if (!pending || payLockRef.current) return
+          const paidTotal =
+            pending.kind === 'split' ? pending.cash + pending.card : payTotal
+          flushSync(() => {
+            setKlantschermBankPayPending(null)
+            setCustomerDisplayShowQr(false)
+            showKlantschermThankYou(paidTotal)
+          })
+          if (pending.kind === 'split') {
+            void completePayment('SPLIT', { cash: pending.cash, card: pending.card })
+          } else {
+            void completePayment(pending.method)
+          }
+        }}
       />
 
       <KassaSplitPaymentModal
@@ -2599,11 +2805,27 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         splitCard={splitCard}
         setSplitCash={setSplitCash}
         setSplitCard={setSplitCard}
+        payBusy={paying}
         onCloseBack={() => {
+          if (paying) return
+          setCustomerDisplayShowQr(false)
           setShowSplitModal(false)
           setShowPaymentModal(true)
         }}
-        onConfirm={() => void completePayment('SPLIT', { cash: splitCash, card: splitCard })}
+        onConfirm={() => {
+          if (payLockRef.current) return
+          if (klantschermEnabled && splitCard > 0) {
+            setCustomerDisplayShowQr(true)
+            setKlantschermBankPayPending({
+              kind: 'split',
+              cash: splitCash,
+              card: splitCard,
+            })
+            setShowSplitModal(false)
+            return
+          }
+          void completePayment('SPLIT', { cash: splitCash, card: splitCard })
+        }}
         appearance={appearanceDark ? 'dark': 'light'}
       />
 
@@ -3191,6 +3413,17 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               rowActiveClassName={ui.langRowActive}
               rowInactiveClassName={ui.langRowInactive}
             />
+          ) : null}
+
+          {klantschermEnabled ? (
+            <button
+              type="button"
+              onClick={openKlantschermWindow}
+              title={t('kassaApp.customerDisplayHint')}
+              className={`relative z-20 ${headerQuickLinkBtnClass}`}
+            >
+              <span className={KASSA_HEADER_QUICK_LINK_LABEL}>{t('kassaApp.openCustomerDisplay')}</span>
+            </button>
           ) : null}
 
           <button
