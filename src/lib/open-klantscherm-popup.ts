@@ -18,21 +18,45 @@ export function klantschermPopupWindowName(tenantSlug: string): string {
   return `vysion_klantscherm_${tenantSlug.trim()}`
 }
 
+/** Vensters die wij via syncOpen hebben geopend — géén window.open('') (maakt in Electron lege «vysion-print-agent»-vensters). */
+const klantschermPopupRefByTenant = new Map<string, Window>()
+
+function rememberKlantschermPopupRef(tenantSlug: string, w: Window | null): void {
+  const key = tenantSlug.trim()
+  if (!w) {
+    klantschermPopupRefByTenant.delete(key)
+    return
+  }
+  klantschermPopupRefByTenant.set(key, w)
+}
+
+/** Alleen voor tests / tegengestelde pagina-reset. */
+export function clearKlantschermPopupRef(tenantSlug: string): void {
+  rememberKlantschermPopupRef(tenantSlug, null)
+}
+
 /** Bestaat de klantscherm-popup nog (zelfde browser-sessie)? */
 export function probeKlantschermPopup(tenantSlug: string): Window | null {
   if (typeof window === 'undefined') return null
+  const key = tenantSlug.trim()
+  const w = klantschermPopupRefByTenant.get(key)
+  if (!w) return null
   try {
-    const w = window.open('', klantschermPopupWindowName(tenantSlug))
-    if (!w || w.closed) return null
+    if (w.closed) {
+      klantschermPopupRefByTenant.delete(key)
+      return null
+    }
     return w
   } catch {
+    klantschermPopupRefByTenant.delete(key)
     return null
   }
 }
 
 /** Opent opnieuw tot het venster er is — idempotent. */
 export function ensureKlantschermPopupOpen(tenantSlug: string): boolean {
-  return syncOpenKlantschermPopup(tenantSlug) != null || probeKlantschermPopup(tenantSlug) != null
+  if (probeKlantschermPopup(tenantSlug)) return true
+  return syncOpenKlantschermPopup(tenantSlug) != null
 }
 
 /** Opent of hergebruikt klantscherm-popup (sync — geldt als user-gesture bij menu-klik). */
@@ -54,6 +78,8 @@ export function syncOpenKlantschermPopup(tenantSlug: string): Window | null {
 
   const w = window.open(url, winName, features)
   if (!w) return null
+  rememberKlantschermPopupRef(tenantSlug, w)
+  w.addEventListener('beforeunload', () => rememberKlantschermPopupRef(tenantSlug, null), { once: true })
 
   if (syncBounds) {
     applyCustomerDisplayWindowBounds(w, syncBounds)
