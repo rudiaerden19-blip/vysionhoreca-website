@@ -4499,22 +4499,20 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const clearTableAfterPayment = (zone: FloorPlanZone, tblNr: string) => {
     const slotKey = tableOrderMapKey(zone, tblNr)
     cancelPersistTimer(slotKey)
+    // Na betaling geen pending-merge meer: anders komt tafelmand terug bij focus/realtime (commitCartRoundToTable zet deze ref).
+    delete pendingTableOrderLinesRef.current[slotKey]
     removeBarBonWatermarkSlot(tenant, slotKey)
     setTableOrderLinesInSidebar(true)
     setTableOrders((prev) => {
       const next = { ...prev }
       delete next[slotKey]
+      tableOrdersRef.current = next
       queueMicrotask(() => syncFloorPlanStatusesFromOpenOrders(next))
       return next
     })
     updateTableStatus(tblNr, false, zone)
     void clearStoolStatusOnFloorDecor(tenant, zone, tblNr)
-    const prevChain = openOrderPersistChainRef.current[slotKey] ?? Promise.resolve()
-    openOrderPersistChainRef.current[slotKey] = prevChain
-      .then(() => persistOpenOrderRowToSupabaseImpl(zone, tblNr, []))
-      .catch((err) => {
-        console.warn('[kassa] clear table open-order persist:', err)
-      })
+    void persistOpenOrderRowToSupabase(zone, tblNr, [])
   }
 
   /** Kar leegmaken; bij tafel ook open mand + DB-order (na gele bon of bij fout). */
