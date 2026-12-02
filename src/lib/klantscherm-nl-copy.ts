@@ -5,6 +5,7 @@ export const KLANTSCHERM_NL = {
   disabledInSettings:
     'Klantscherm staat uit. Ga in het adminmenu naar Winkelkassa → Klantscherm, zet «Gebruik klantscherm» aan en sla op.',
   waitingForKassa: 'Verbonden. Wacht op bestelling aan de kassa…',
+  welcomePrefix: 'Welkom bij',
   yourOrder: 'Uw bestelling',
   checkoutTitle: 'Afrekenen',
   totalInclVat: 'Totaal incl. btw',

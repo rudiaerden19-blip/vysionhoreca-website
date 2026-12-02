@@ -60,7 +60,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     tokenFromUrl || (typeof window !== 'undefined' ? readKlantschermSessionToken(tenant) : '')
 
   const [msg, setMsg] = useState<KassaCustomerDisplayMessage | null>(null)
-  const [klantschermActive, setKlantschermActive] = useState(false)
+  const [tenantBusinessName, setTenantBusinessName] = useState('')
   const [slideshowSlides, setSlideshowSlides] = useState<KlantschermPromoSlide[]>([])
   const [qrSession, setQrSession] = useState<QrSession | null>(null)
   const [qrState, setQrState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
@@ -117,9 +117,11 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     const applySlideshowJson = (json: {
       slides?: KlantschermPromoSlide[]
       klantschermEnabled?: boolean
+      businessName?: string | null
     }) => {
       if (cancelled) return
-      setKlantschermActive(json.klantschermEnabled === true)
+      const bn = String(json.businessName ?? '').trim()
+      if (bn) setTenantBusinessName(bn)
       if (!Array.isArray(json.slides)) return
       const next = json.slides.filter((s) => s?.url && s.type === 'image')
       setSlideshowSlides((prev) => {
@@ -143,6 +145,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
             ok?: boolean
             slides?: KlantschermPromoSlide[]
             klantschermEnabled?: boolean
+            businessName?: string | null
           }
           if (!r.ok || json.ok === false) return
           applySlideshowJson(json)
@@ -271,6 +274,26 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const formatMoney = (n: number) =>
     new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(n)
 
+  const slugDisplayName = tenant
+    .split('-')
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+
+  const welcomeBusinessName =
+    msg?.businessName?.trim() || tenantBusinessName.trim() || slugDisplayName
+
+  const welcomeIdleView = (
+    <KlantschermDisplayShell className="items-center justify-center gap-4 px-6 py-8 text-center">
+      <p className="max-w-[96vw] text-[clamp(1.5rem,4vw,2.25rem)] font-semibold text-white/90">
+        {KLANTSCHERM_NL.welcomePrefix}
+      </p>
+      <p className="max-w-[96vw] text-[clamp(2rem,7vw,4.5rem)] font-black leading-tight text-white">
+        {welcomeBusinessName}
+      </p>
+    </KlantschermDisplayShell>
+  )
+
   const shellCart =
     'box-border flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-black px-3 py-4 text-white sm:px-5 sm:py-6 md:px-8 md:py-8'
   const shellFill = 'flex min-h-0 w-full flex-1 flex-col bg-black'
@@ -307,20 +330,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
         </div>
       )
     }
-    if (klantschermActive) {
-      return (
-        <div className={`${shellFill} items-center justify-center px-6 text-center text-white/70`}>
-          <p className="max-w-lg text-lg font-medium sm:text-xl">{KLANTSCHERM_NL.waitingForKassa}</p>
-        </div>
-      )
-    }
-    return (
-      <div className={`${shellFill} items-center justify-center px-6 text-center text-white/80`}>
-        <p className="max-w-lg text-lg font-medium leading-relaxed sm:text-xl">
-          {KLANTSCHERM_NL.disabledInSettings}
-        </p>
-      </div>
-    )
+    return welcomeIdleView
   }
 
   if (msg.phase !== 'cart' && msg.phase !== 'checkout') {
@@ -360,7 +370,14 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
           </header>
 
           {lines.length === 0 ? (
-            <p className="text-center text-lg text-white/75">{KLANTSCHERM_NL.emptyCartHint}</p>
+            <div className="py-6 text-center">
+              <p className="text-[clamp(1.25rem,3vw,1.75rem)] font-semibold text-white/90">
+                {KLANTSCHERM_NL.welcomePrefix}
+              </p>
+              <p className="mt-2 text-[clamp(1.5rem,4vw,2.5rem)] font-black text-white">
+                {msg.businessName?.trim() || welcomeBusinessName}
+              </p>
+            </div>
           ) : (
             <ul className={`flex min-h-0 flex-1 flex-col ${d.listGap} overflow-y-auto`}>
               {lines.map((line, idx) => (
