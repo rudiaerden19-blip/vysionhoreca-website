@@ -255,7 +255,6 @@ export default function KlantschermAdminPage({ params }: { params: { tenant: str
                 <input
                   type="text"
                   value={bankIban}
-                  disabled={!enabled}
                   onChange={(e) => setBankIban(e.target.value)}
                   placeholder="BE68 5390 0754 7034"
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-40"
@@ -269,7 +268,6 @@ export default function KlantschermAdminPage({ params }: { params: { tenant: str
                 <input
                   type="text"
                   value={bankAccountName}
-                  disabled={!enabled}
                   onChange={(e) => setBankAccountName(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-40"
                   autoComplete="organization"
