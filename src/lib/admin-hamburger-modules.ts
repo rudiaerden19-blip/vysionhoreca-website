@@ -270,6 +270,13 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           labelKey: itemLabelKey('sm_kassa_muziek'),
           href: `${baseUrl}/music`,
         },
+        {
+          id: 'sm_inst_klantscherm',
+          icon: '',
+          label: 'Klantscherm',
+          labelKey: itemLabelKey('sm_inst_klantscherm'),
+          href: `${baseUrl}/klantscherm`,
+        },
       ],
     },
     {
@@ -685,13 +692,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           href: `${baseUrl}/betaling`,
         },
         {
-          id: 'sm_inst_klantscherm',
-          icon: '',
-          label: 'Klantscherm',
-          labelKey: itemLabelKey('sm_inst_klantscherm'),
-          href: `${baseUrl}/klantscherm`,
-        },
-        {
           id: 'sm_inst_boekhouding',
           icon: '',
           label: 'Boekhouding',
@@ -747,14 +747,16 @@ export function buildSubToggleStateFromDb(
   const baseUrl = `/shop/${tenantSlug}/admin`
   const hmods = buildHamburgerModules(baseUrl, tenantSlug)
   const subs: Record<string, boolean> = {}
+  if (typeof p?.sm_inst_klantscherm === 'boolean') {
+    subs.sm_inst_klantscherm = p.sm_inst_klantscherm
+  } else {
+    subs.sm_inst_klantscherm = !!moduleToggles.kassa || !!moduleToggles['retail-kassa']
+  }
   for (const m of hmods) {
     for (const it of m.items) {
       if (subs[it.id] !== undefined) continue
       if (typeof p?.[it.id] === 'boolean') subs[it.id] = p[it.id]
       else if (it.id === 'sm_rpt_jetons' && isTheLagoonTenant(tenantSlug)) subs[it.id] = true
-      else if (it.id === 'sm_inst_klantscherm') {
-        subs[it.id] = !!moduleToggles.instellingen || !!moduleToggles['retail-kassa']
-      }
       else if (explicit) subs[it.id] = false
       else subs[it.id] = !!moduleToggles[m.key]
     }
