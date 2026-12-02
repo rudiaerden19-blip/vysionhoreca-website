@@ -1,6 +1,8 @@
 /** Klantscherm: altijd Nederlands (niet mee met kassa-taal). */
 export const KLANTSCHERM_NL = {
   missingToken: 'Ongeldige link. Open het klantscherm via Instellingen → Klantscherm → «Klantscherm openen».',
+  disabledInSettings:
+    'Klantscherm staat uit bij deze zaak. Zet bij Instellingen → Klantscherm «Gebruik klantscherm» aan en sla op.',
   waitingForKassa: 'Verbonden. Wacht op bestelling aan de kassa…',
   yourOrder: 'Uw bestelling',
   checkoutTitle: 'Afrekenen',

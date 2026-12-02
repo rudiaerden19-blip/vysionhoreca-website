@@ -307,9 +307,20 @@ export function klantschermInstellingenSubmenuVisible(
   enabledJson: Record<string, boolean> | null | undefined,
 ): boolean {
   if (!enabledJson) return false
-  if (enabledJson.sm_inst_klantscherm === false) return false
   if (enabledJson.sm_inst_klantscherm === true) return true
-  return enabledJson.instellingen === true
+  if (enabledJson.sm_inst_klantscherm === false) {
+    /** Retail-preset had dit submenu vaak impliciet uit; wél tonen zolang Instellingen + winkelkassa aan. */
+    if (
+      enabledJson.instellingen === true &&
+      (enabledJson['retail-kassa'] === true || enabledJson.sm_retail_kassa_pos === true)
+    ) {
+      return true
+    }
+    return false
+  }
+  if (enabledJson.instellingen === true) return true
+  if (enabledJson.kassa === true) return true
+  return false
 }
 
 export function boekhoudingSubmenuVisible(

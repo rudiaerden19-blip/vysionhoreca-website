@@ -57,6 +57,7 @@ const RETAIL_WEBSITE_SUBMENUS = [
 
 const RETAIL_ADMIN_SUBMENUS = [
   'sm_inst_betaling',
+  'sm_inst_klantscherm',
   'sm_inst_boekhouding',
   'sm_abonnement',
   'sm_rpt_rapporten',

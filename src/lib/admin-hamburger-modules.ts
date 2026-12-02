@@ -745,6 +745,7 @@ export function buildSubToggleStateFromDb(
       if (subs[it.id] !== undefined) continue
       if (typeof p?.[it.id] === 'boolean') subs[it.id] = p[it.id]
       else if (it.id === 'sm_rpt_jetons' && isTheLagoonTenant(tenantSlug)) subs[it.id] = true
+      else if (it.id === 'sm_inst_klantscherm') subs[it.id] = !!moduleToggles.instellingen
       else if (explicit) subs[it.id] = false
       else subs[it.id] = !!moduleToggles[m.key]
     }

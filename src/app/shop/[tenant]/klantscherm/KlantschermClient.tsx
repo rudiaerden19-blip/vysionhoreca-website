@@ -285,7 +285,13 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
         </div>
       )
     }
-    return <div className={shellFill} aria-hidden />
+    return (
+      <div className={`${shellFill} items-center justify-center px-6 text-center text-white/80`}>
+        <p className="max-w-lg text-lg font-medium leading-relaxed sm:text-xl">
+          {KLANTSCHERM_NL.disabledInSettings}
+        </p>
+      </div>
+    )
   }
 
   if (msg.phase !== 'cart' && msg.phase !== 'checkout') {
