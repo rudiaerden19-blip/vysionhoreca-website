@@ -11,12 +11,14 @@ import {
 } from '@/lib/kassa-customer-display'
 import {
   getOrCreateKlantschermSessionToken,
-  klantschermAutoOpenSessionKey,
   klantschermStorageKey,
   readKlantschermSessionToken,
 } from '@/lib/klantscherm-session-token'
 import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
-import { syncOpenKlantschermPopup } from '@/lib/open-klantscherm-popup'
+import {
+  probeKlantschermPopup,
+  syncOpenKlantschermPopup,
+} from '@/lib/open-klantscherm-popup'
 
 export type KlantschermQrPayAlertStatus = 'paid' | 'failed' | 'canceled'
 
@@ -165,22 +167,26 @@ export function useKassaKlantschermBroadcast(opts: {
 
   useEffect(() => {
     if (!klantschermEnabled || typeof window === 'undefined' || !tenantReady) return
-    const sk = klantschermAutoOpenSessionKey(tenant)
-    try {
-      if (sessionStorage.getItem(sk) === '1') return
-    } catch {
-      return
+
+    const ensureOpen = () => {
+      if (probeKlantschermPopup(tenant)) return
+      openKlantschermWindow()
     }
-    const id = window.setTimeout(() => {
-      const opened = openKlantschermWindow()
-      if (!opened) return
-      try {
-        sessionStorage.setItem(sk, '1')
-      } catch {
-        /* ignore */
-      }
-    }, 900)
-    return () => window.clearTimeout(id)
+
+    const bootDelays = [200, 1_200, 3_500]
+    const bootIds = bootDelays.map((ms) => window.setTimeout(ensureOpen, ms))
+
+    const watchdog = window.setInterval(() => {
+      if (probeKlantschermPopup(tenant)) return
+      openKlantschermWindow()
+    }, 12_000)
+
+    ensureOpen()
+
+    return () => {
+      bootIds.forEach((id) => window.clearTimeout(id))
+      window.clearInterval(watchdog)
+    }
   }, [klantschermEnabled, tenant, tenantReady, openKlantschermWindow])
 
   useEffect(() => {
@@ -197,7 +203,7 @@ export function useKassaKlantschermBroadcast(opts: {
       }
     }
     const tmr = window.setTimeout(push, 60)
-    const heartbeat = window.setInterval(push, 2_000)
+    const heartbeat = window.setInterval(push, 1_000)
     return () => {
       window.clearTimeout(tmr)
       window.clearInterval(heartbeat)
