@@ -6,6 +6,7 @@ import {
   KASSA_CUSTOMER_DISPLAY_THANK_YOU_MS,
   isKlantschermQrPayStatusMessage,
   kassaCustomerDisplayChannelName,
+  writeKassaKlantschermLocalPayload,
   type KassaCustomerDisplayMessage,
 } from '@/lib/kassa-customer-display'
 import {
@@ -92,8 +93,12 @@ export function useKassaKlantschermBroadcast(opts: {
   }, [tenant, klantschermEnabled])
 
   useEffect(() => {
-    if (!klantschermEnabled || !customerDisplayToken || typeof BroadcastChannel === 'undefined') {
+    if (!klantschermEnabled || !customerDisplayToken) {
       customerDisplayBcRef.current?.close()
+      customerDisplayBcRef.current = null
+      return
+    }
+    if (typeof BroadcastChannel === 'undefined') {
       customerDisplayBcRef.current = null
       return
     }
@@ -110,7 +115,9 @@ export function useKassaKlantschermBroadcast(opts: {
     }
     customerDisplayBcRef.current = bc
     try {
-      bc.postMessage(messageRef.current())
+      const message = messageRef.current()
+      bc.postMessage(message)
+      writeKassaKlantschermLocalPayload(tenant, customerDisplayToken, message)
     } catch {
       /* ignore */
     }
@@ -148,6 +155,7 @@ export function useKassaKlantschermBroadcast(opts: {
       }
       try {
         bc.postMessage(msg)
+        writeKassaKlantschermLocalPayload(tenant, customerDisplayToken, msg)
       } catch {
         /* ignore */
       }
@@ -223,10 +231,12 @@ export function useKassaKlantschermBroadcast(opts: {
   useEffect(() => {
     if (!customerDisplayToken || !klantschermEnabled) return
     const push = () => {
-      const bc = customerDisplayBcRef.current
-      if (!bc) return
+      const message = messageRef.current()
       try {
-        bc.postMessage(messageRef.current())
+        customerDisplayBcRef.current?.postMessage(message)
+        if (customerDisplayToken) {
+          writeKassaKlantschermLocalPayload(tenant, customerDisplayToken, message)
+        }
       } catch {
         /* ignore */
       }

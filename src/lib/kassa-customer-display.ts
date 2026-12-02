@@ -9,6 +9,43 @@ export function kassaCustomerDisplayChannelName(tenantSlug: string, sessionToken
   return `${KASSA_CUSTOMER_DISPLAY_CHANNEL_PREFIX}-${tenantSlug}-${sessionToken}`
 }
 
+/** Fallback naast BroadcastChannel — andere vensters op dezelfde pc (tweede monitor). */
+export function kassaKlantschermLocalPayloadKey(tenantSlug: string, sessionToken: string): string {
+  return `vysion_klantscherm_payload_${tenantSlug.trim()}_${sessionToken.trim()}`
+}
+
+export function writeKassaKlantschermLocalPayload(
+  tenantSlug: string,
+  sessionToken: string,
+  message: KassaCustomerDisplayMessage,
+): void {
+  if (typeof window === 'undefined' || !sessionToken.trim()) return
+  try {
+    localStorage.setItem(
+      kassaKlantschermLocalPayloadKey(tenantSlug, sessionToken),
+      JSON.stringify({ at: Date.now(), message }),
+    )
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readKassaKlantschermLocalPayload(
+  tenantSlug: string,
+  sessionToken: string,
+): KassaCustomerDisplayMessage | null {
+  if (typeof window === 'undefined' || !sessionToken.trim()) return null
+  try {
+    const raw = localStorage.getItem(kassaKlantschermLocalPayloadKey(tenantSlug, sessionToken))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { message?: unknown }
+    if (!isKassaCustomerDisplayMessage(parsed.message)) return null
+    return parsed.message
+  } catch {
+    return null
+  }
+}
+
 /** Duur bedankmelding op klantscherm na betaling (daarna weer datum/klok). */
 export const KASSA_CUSTOMER_DISPLAY_THANK_YOU_MS = 10_000
 

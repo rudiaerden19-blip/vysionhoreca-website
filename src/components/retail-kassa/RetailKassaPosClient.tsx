@@ -147,7 +147,7 @@ import type { KassaCustomerDisplayMessage } from '@/lib/kassa-customer-display'
 import { buildRetailCustomerDisplayLines } from '@/lib/kassa-customer-display-retail'
 import type { KlantschermBankPayPending } from '@/lib/kassa-klantscherm-bank-pay'
 import { useKassaKlantschermBroadcast } from '@/hooks/useKassaKlantschermBroadcast'
-import { kassaKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
+import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
 
 const KASSA_HEADER_QUICK_LINK_LABEL = 'text-[11px] leading-snug sm:text-xs'
 
@@ -799,9 +799,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     tenantInfo?.business_name ||
     tenant.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
-  const klantschermSubmenuOn = quickMenuAllowedSubmenuIds.has('sm_inst_klantscherm')
-  const klantschermEnabled = kassaKlantschermBroadcastEnabled(
-    klantschermSubmenuOn,
+  const klantschermEnabled = retailKlantschermBroadcastEnabled(
+    !!moduleAccess['retail-kassa'],
+    enabledModulesJson,
     tenantInfo?.klantscherm_enabled,
   )
 
@@ -3435,7 +3435,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             />
           ) : null}
 
-          {klantschermSubmenuOn ? (
+          {klantschermEnabled ? (
             <button
               type="button"
               onClick={openKlantschermWindow}

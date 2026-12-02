@@ -5,8 +5,11 @@ import { useSearchParams } from 'next/navigation'
 import {
   isKassaCustomerDisplayMessage,
   kassaCustomerDisplayChannelName,
+  kassaKlantschermLocalPayloadKey,
+  readKassaKlantschermLocalPayload,
   type KassaCustomerDisplayMessage,
 } from '@/lib/kassa-customer-display'
+import { readKlantschermSessionToken } from '@/lib/klantscherm-session-token'
 import { positionCustomerDisplayWindow } from '@/lib/kassa-customer-display-window'
 import { KLANTSCHERM_NL } from '@/lib/klantscherm-nl-copy'
 import { KlantschermSlideshow } from '@/components/klantscherm/KlantschermSlideshow'
@@ -52,7 +55,9 @@ type QrSession = {
 
 export function KlantschermClient({ tenant }: { tenant: string }) {
   const searchParams = useSearchParams()
-  const token = searchParams.get('t')?.trim() ?? ''
+  const tokenFromUrl = searchParams.get('t')?.trim() ?? ''
+  const sessionToken =
+    tokenFromUrl || (typeof window !== 'undefined' ? readKlantschermSessionToken(tenant) : '')
 
   const [msg, setMsg] = useState<KassaCustomerDisplayMessage | null>(null)
   const [klantschermActive, setKlantschermActive] = useState(false)
@@ -63,9 +68,29 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const qrCreateKeyRef = useRef<string>('')
 
   const channelName = useMemo(() => {
-    if (!token) return null
-    return kassaCustomerDisplayChannelName(tenant, token)
-  }, [tenant, token])
+    if (!sessionToken) return null
+    return kassaCustomerDisplayChannelName(tenant, sessionToken)
+  }, [tenant, sessionToken])
+
+  useEffect(() => {
+    if (!sessionToken) return
+    const applyFromLocalStorage = () => {
+      const local = readKassaKlantschermLocalPayload(tenant, sessionToken)
+      if (local) setMsg(local)
+    }
+    applyFromLocalStorage()
+    const storageKey = kassaKlantschermLocalPayloadKey(tenant, sessionToken)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== storageKey) return
+      applyFromLocalStorage()
+    }
+    window.addEventListener('storage', onStorage)
+    const pollId = window.setInterval(applyFromLocalStorage, 1_000)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.clearInterval(pollId)
+    }
+  }, [tenant, sessionToken])
 
   useEffect(() => {
     if (!channelName || typeof BroadcastChannel === 'undefined') return
@@ -86,7 +111,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     msg?.phase === 'checkout' ? (msg.qrPayAmount ?? msg.totalInclVat) : 0
 
   useEffect(() => {
-    if (!token) return
+    if (!sessionToken) return
     let cancelled = false
 
     const applySlideshowJson = (json: {
@@ -147,17 +172,17 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
       document.removeEventListener('visibilitychange', onVisible)
       refreshBc?.close()
     }
-  }, [tenant, token])
+  }, [tenant, sessionToken])
 
   useLayoutEffect(() => {
-    if (!token || typeof document === 'undefined') return
+    if (!sessionToken || typeof document === 'undefined') return
     const el = document.documentElement
     const req = el.requestFullscreen as ((options?: FullscreenOptions) => Promise<void>) | undefined
     if (req) void req.call(el, { navigationUI: 'hide' }).catch(() => {})
-  }, [token])
+  }, [sessionToken])
 
   useEffect(() => {
-    if (!token) return
+    if (!sessionToken) return
     let cancelled = false
     const delays = [0, 80, 200, 450, 900]
     const run = async () => {
@@ -172,7 +197,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [sessionToken])
 
   useEffect(() => {
     if (!checkoutShowQr) {
@@ -246,7 +271,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     'box-border flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-black px-3 py-4 text-white sm:px-5 sm:py-6 md:px-8 md:py-8'
   const shellFill = 'flex min-h-0 w-full flex-1 flex-col bg-black'
 
-  if (!token) {
+  if (!sessionToken) {
     return (
       <div className={`${shellCart} items-center justify-center text-center`}>
         <p className="text-xl font-semibold sm:text-2xl">{KLANTSCHERM_NL.missingToken}</p>
