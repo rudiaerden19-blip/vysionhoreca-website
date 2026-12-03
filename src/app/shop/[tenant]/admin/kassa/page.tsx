@@ -363,6 +363,11 @@ import {
   type FloorPlanZone,
 } from '@/lib/kassa-floor-plan-zone'
 import {
+  filterServerOpenTableSlotsAwaitingDbClear,
+  isTableSlotOpenOrderSyncSuppressed,
+  mergeOpenTableOrdersServerWithPendingLocal,
+} from '@/lib/kassa-open-table-orders-merge'
+import {
   kassaCustomerDisplayChannelName,
   isKlantschermQrPayStatusMessage,
   type KassaCustomerDisplayMessage,
@@ -697,27 +702,6 @@ function buildOpenTableOrdersMapFromRows(
     }
   }
   return out
-}
-
-/**
- * Supabase is bron tussen kassa's. Alleen slots met lopende persist (timer of chain)
- * mogen tijdelijk lokaal boven de server snapshot blijven — geen eeuwig localStorage-spook.
- */
-function mergeOpenTableOrdersServerWithPendingLocal(
-  prev: Record<string, CartItem[]>,
-  fromServer: Record<string, CartItem[]>,
-  pendingLocalSlotKeys: ReadonlySet<string>,
-  pendingCommittedBySlot?: Readonly<Record<string, CartItem[]>>,
-): Record<string, CartItem[]> {
-  const merged: Record<string, CartItem[]> = { ...fromServer }
-  for (const k of pendingLocalSlotKeys) {
-    const committed = pendingCommittedBySlot?.[k]
-    const v = committed ?? prev[k]
-    if ((v?.length ?? 0) > 0) {
-      merged[k] = v
-    }
-  }
-  return merged
 }
 
 /** Rijen uit DB voor buildOpenTableOrdersMapFromRows — zelfde bron als adminDb-insert (service role). */
@@ -2108,6 +2092,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const tableOrdersRef = useRef<Record<string, CartItem[]>>({})
   /** Tafelmand net gecommit — blijft leidend tot Supabase-persist klaar is (server poll mag mand niet leegtrekken). */
   const pendingTableOrderLinesRef = useRef<Record<string, CartItem[]>>({})
+  /** Tafel onder afrekenen: sync mag geen open DB-mand terugzetten tot delete bevestigd (gen > ack). */
+  const tableClearSuppressGenRef = useRef<Record<string, number>>({})
+  const tableClearAckGenRef = useRef<Record<string, number>>({})
+  const tableClearSeqRef = useRef(0)
 
   const applyKassaFloorPlanTablesPayload = useCallback((zone: FloorPlanZone, raw: unknown): boolean => {
     const parsed = parseFloorPlanTablesJson(raw)
@@ -2359,7 +2347,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (rows === null) {
       return
     }
-    const fromServer = buildOpenTableOrdersMapFromRows(rows)
+    const fromServer = filterServerOpenTableSlotsAwaitingDbClear(
+      buildOpenTableOrdersMapFromRows(rows),
+      tableClearSuppressGenRef.current,
+      tableClearAckGenRef.current,
+    )
     const hydratedFromServer: Record<string, CartItem[]> = {}
     for (const [slot, lines] of Object.entries(fromServer)) {
       hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines, products)
@@ -2792,6 +2784,18 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     tblNr: string,
     items: CartItem[],
   ) => {
+    const slotKey = tableOrderMapKey(zone, tblNr)
+    if (
+      items.length > 0 &&
+      isTableSlotOpenOrderSyncSuppressed(
+        slotKey,
+        tableClearSuppressGenRef.current,
+        tableClearAckGenRef.current,
+      )
+    ) {
+      return
+    }
+
     const openWhere = {
       tenant_slug: tenant,
       table_number: tblNr,
@@ -2810,11 +2814,45 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       if (!delOpen.ok) console.warn('[kassa] open order delete failed:', delOpen.error)
       const delPrep = await adminDb.delete('orders', prepWhere, { tenantSlug: tenant })
       if (!delPrep.ok) console.warn('[kassa] preparing draft delete failed:', delPrep.error)
+      const sel = await adminDb.select<
+        { id: string; floor_plan_zone?: string | null; order_type?: string | null }[]
+      >('orders', {
+        tenantSlug: tenant,
+        select: 'id,floor_plan_zone,order_type',
+        match: { tenant_slug: tenant, table_number: tblNr },
+        in: { status: ['open', 'preparing'] },
+        limit: 20,
+      })
+      if (sel.ok && Array.isArray(sel.data)) {
+        for (const row of sel.data) {
+          if (String(row.order_type || '').toUpperCase() !== 'DINE_IN') continue
+          if (normalizeFloorPlanZone(row.floor_plan_zone) !== zone) continue
+          const del = await adminDb.delete('orders', { id: row.id, tenant_slug: tenant }, { tenantSlug: tenant })
+          if (!del.ok) console.warn('[kassa] open order delete by id failed:', del.error)
+        }
+      }
     }
 
     if (items.length === 0) {
-      await deleteOpenAndPreparing()
-      return
+      const delays = [0, 450, 1_200]
+      let lastErr: string | undefined
+      for (const waitMs of delays) {
+        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs))
+        await deleteOpenAndPreparing()
+        const verify = await adminDb.select<{ id: string }[]>('orders', {
+          tenantSlug: tenant,
+          select: 'id',
+          match: { tenant_slug: tenant, table_number: tblNr, floor_plan_zone: zone },
+          in: { status: ['open', 'preparing'] },
+          limit: 5,
+        })
+        const remaining =
+          verify.ok && Array.isArray(verify.data) ? verify.data.length : 0
+        if (remaining === 0) return
+        lastErr = `open rows remaining: ${remaining}`
+      }
+      console.warn('[kassa] open order delete verify failed:', tblNr, zone, lastErr)
+      throw new Error(lastErr || 'open_table_clear_failed')
     }
 
     let customerTableLabel = t('kassaReceipt.tableLabel').replace(/\{number\}/g, String(tblNr))
@@ -2878,21 +2916,44 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     }
   }
 
-  const persistOpenOrderRowToSupabase = (zone: FloorPlanZone, tblNr: string, items: CartItem[]) => {
+  const persistOpenOrderRowToSupabase = (
+    zone: FloorPlanZone,
+    tblNr: string,
+    items: CartItem[],
+  ): Promise<void> => {
     const slotKey = tableOrderMapKey(zone, tblNr)
     const prev = openOrderPersistChainRef.current[slotKey] ?? Promise.resolve()
-    openOrderPersistChainRef.current[slotKey] = prev
+    const next = prev
+      .catch(() => {
+        /* vorige persist faalde — nieuwe ronde tafel toch proberen */
+      })
       .then(() => {
         openOrderPersistInflightRef.current.add(slotKey)
         return persistOpenOrderRowToSupabaseImpl(zone, tblNr, items)
       })
       .catch((err) => {
         console.warn('[kassa] open order persist:', err)
+        if (items.length === 0) throw err
       })
       .finally(() => {
         openOrderPersistInflightRef.current.delete(slotKey)
         delete pendingTableOrderLinesRef.current[slotKey]
       })
+    openOrderPersistChainRef.current[slotKey] = next
+    return next
+  }
+
+  const beginTableSlotClearSuppress = (slotKey: string): number => {
+    tableClearSeqRef.current += 1
+    const gen = tableClearSeqRef.current
+    tableClearSuppressGenRef.current[slotKey] = gen
+    return gen
+  }
+
+  const ackTableSlotClearSuppress = (slotKey: string, gen: number) => {
+    if (tableClearSuppressGenRef.current[slotKey] === gen) {
+      tableClearAckGenRef.current[slotKey] = gen
+    }
   }
 
   const schedulePersistOpenOrder = (zone: FloorPlanZone, tblNr: string, items: CartItem[]) => {
@@ -4496,8 +4557,13 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
 
   useKassaOfflineFlushBridge(tenant, flushOfflineOrdersRef)
 
-  const clearTableAfterPayment = (zone: FloorPlanZone, tblNr: string) => {
+  const clearTableAfterPayment = async (
+    zone: FloorPlanZone,
+    tblNr: string,
+    opts?: { suppressGen?: number },
+  ): Promise<boolean> => {
     const slotKey = tableOrderMapKey(zone, tblNr)
+    const suppressGen = opts?.suppressGen ?? beginTableSlotClearSuppress(slotKey)
     cancelPersistTimer(slotKey)
     // Na betaling geen pending-merge meer: anders komt tafelmand terug bij focus/realtime (commitCartRoundToTable zet deze ref).
     delete pendingTableOrderLinesRef.current[slotKey]
@@ -4512,7 +4578,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     })
     updateTableStatus(tblNr, false, zone)
     void clearStoolStatusOnFloorDecor(tenant, zone, tblNr)
-    void persistOpenOrderRowToSupabase(zone, tblNr, [])
+    try {
+      await persistOpenOrderRowToSupabase(zone, tblNr, [])
+      ackTableSlotClearSuppress(slotKey, suppressGen)
+      return true
+    } catch (err) {
+      console.error('[kassa] clearTableAfterPayment persist failed', err)
+      return false
+    }
   }
 
   /** Kar leegmaken; bij tafel ook open mand + DB-order (na gele bon of bij fout). */
@@ -4520,7 +4593,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     scheduleKassaTapSound(playRemove)
     setCart([])
     if (orderType === 'DINE_IN' && tableNumber) {
-      clearTableAfterPayment(dineInFloorZone, tableNumber)
+      void clearTableAfterPayment(dineInFloorZone, tableNumber)
       return
     }
     if (tableNumber) {
@@ -4723,6 +4796,24 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     playCashRegister()
     setTimeout(() => playSuccess(), 400)
 
+    let tableSettleSuppressGen: number | undefined
+    if (dineInSettleAtCheckout) {
+      const settleSlot = tableOrderMapKey(
+        dineInSettleAtCheckout.zone,
+        dineInSettleAtCheckout.tblNr,
+      )
+      tableSettleSuppressGen = beginTableSlotClearSuppress(settleSlot)
+      try {
+        await persistOpenOrderRowToSupabase(
+          dineInSettleAtCheckout.zone,
+          dineInSettleAtCheckout.tblNr,
+          [],
+        )
+      } catch (preClearErr) {
+        console.warn('[kassa] pre-payment open table clear:', preClearErr)
+      }
+    }
+
     try {
     const insRes = await adminDb.insert(
       'orders',
@@ -4818,7 +4909,17 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     })
 
     if (dineInSettleAtCheckout) {
-      clearTableAfterPayment(dineInSettleAtCheckout.zone, dineInSettleAtCheckout.tblNr)
+      const cleared = await clearTableAfterPayment(
+        dineInSettleAtCheckout.zone,
+        dineInSettleAtCheckout.tblNr,
+        { suppressGen: tableSettleSuppressGen },
+      )
+      if (!cleared) {
+        console.error('[kassa] table not cleared after payment', dineInSettleAtCheckout)
+        alert(
+          `${t('kassaApp.orderPersistFailedTitle')}\n\nDe tafelmand kon niet worden gewist in de database — controleer openstaande tafels of probeer opnieuw.`,
+        )
+      }
     }
 
     holdLockUntilCartClears = true
