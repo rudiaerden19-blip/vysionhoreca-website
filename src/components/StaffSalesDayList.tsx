@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/i18n'
 import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
+import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { staffSalesVisibleRange, type StaffSalesDayLine } from '@/lib/kassa-staff-sales-day'
 
 type Props = {
@@ -26,15 +27,39 @@ export function StaffSalesDayList({ tenantSlug, refreshToken }: Props) {
   const [dayTotal, setDayTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
+  const [liveTick, setLiveTick] = useState(0)
+  const silentRefresh = useRef(false)
+
+  useEffect(() => {
+    if (!isTheLagoonTenant(tenantSlug)) return
+    const pull = () => setLiveTick((n) => n + 1)
+    const id = window.setInterval(pull, 20_000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pull()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [tenantSlug])
+
+  useEffect(() => {
+    silentRefresh.current = false
+  }, [tenantSlug, date, refreshToken])
 
   useEffect(() => {
     let cancelled = false
+    const silent = silentRefresh.current
+    silentRefresh.current = true
     ;(async () => {
-      setLoading(true)
-      setFailed(false)
+      if (!silent) {
+        setLoading(true)
+        setFailed(false)
+      }
       try {
         const params = new URLSearchParams({ tenant_slug: tenantSlug, date })
-        const res = await authFetch(`/api/kassa/staff-sales?${params.toString()}`)
+        const res = await authFetch(`/api/kassa/staff-sales?${params.toString()}`, { cache: 'no-store' })
         const data = (await res.json()) as {
           ok?: boolean
           date?: string
@@ -45,6 +70,7 @@ export function StaffSalesDayList({ tenantSlug, refreshToken }: Props) {
         }
         if (cancelled) return
         if (!res.ok || !data.ok || !data.lines) {
+          if (silent) return
           setFailed(true)
           setLines([])
           setDayTotal(0)
@@ -56,7 +82,7 @@ export function StaffSalesDayList({ tenantSlug, refreshToken }: Props) {
         setLines(data.lines)
         setDayTotal(Number(data.dayTotal) || 0)
       } catch {
-        if (!cancelled) {
+        if (!cancelled && !silent) {
           setFailed(true)
           setLines([])
           setDayTotal(0)
@@ -68,7 +94,7 @@ export function StaffSalesDayList({ tenantSlug, refreshToken }: Props) {
     return () => {
       cancelled = true
     }
-  }, [tenantSlug, date, refreshToken])
+  }, [tenantSlug, date, refreshToken, liveTick])
 
   return (
     <section className="mt-6 border-t border-gray-200 pt-5" data-testid="staff-sales-day-list">
