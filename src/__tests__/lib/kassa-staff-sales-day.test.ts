@@ -2,6 +2,8 @@ import {
   STAFF_SALES_VISIBLE_DAYS,
   buildStaffSalesDayLines,
   isStaffSalesDateVisible,
+  lagoonOrderOnStaffSalesDate,
+  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
@@ -76,6 +78,18 @@ describe('verkoop per medewerker', () => {
       ...getTenantBusinessDayBounds('2026-11-06', hours),
     })
     expect(resolved!.endUTC > getDateBoundsForBelgium('2026-11-06').endUTC).toBe(true)
+  })
+
+  it('The Lagoon: avond tot sluiting, ook de bonnen na middernacht', () => {
+    const hours = overnightHours()
+    const scan = lagoonStaffSalesScanBounds('2026-11-06')
+    const evening = '2026-11-06T20:00:00.000Z'
+    const afterMidnight = '2026-11-07T00:30:00.000Z'
+    expect(scan.startUTC < evening && evening < scan.endUTC).toBe(true)
+    expect(scan.startUTC < afterMidnight && afterMidnight < scan.endUTC).toBe(true)
+    expect(lagoonOrderOnStaffSalesDate(evening, '2026-11-06', hours)).toBe(true)
+    expect(lagoonOrderOnStaffSalesDate(afterMidnight, '2026-11-06', hours)).toBe(true)
+    expect(lagoonOrderOnStaffSalesDate(afterMidnight, '2026-11-07', hours)).toBe(false)
   })
 })
 

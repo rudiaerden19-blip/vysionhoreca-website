@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
+  lagoonOrderOnStaffSalesDate,
+  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
@@ -14,20 +16,22 @@ export const dynamic = 'force-dynamic'
 
 const PAGE = 1000
 
-type OrderRow = { kassa_staff_id: string | null; total: number | null }
+type OrderRow = { kassa_staff_id: string | null; total: number | null; created_at?: string | null }
 
 async function fetchPaidStaffOrders(
   supabase: NonNullable<ReturnType<typeof getServerSupabaseClient>>,
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
+  opts?: { withCreatedAt?: boolean },
 ): Promise<{ rows: OrderRow[] } | { error: string }> {
   const rows: OrderRow[] = []
   let from = 0
+  const select = opts?.withCreatedAt ? 'kassa_staff_id, total, created_at' : 'kassa_staff_id, total'
   for (;;) {
     const { data, error } = await supabase
       .from('orders')
-      .select('kassa_staff_id, total')
+      .select(select)
       .eq('tenant_slug', tenantSlug)
       .eq('payment_status', 'paid')
       .not('kassa_staff_id', 'is', null)
@@ -37,7 +41,7 @@ async function fetchPaidStaffOrders(
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
     if (error) return { error: error.message }
-    const batch = (data || []) as OrderRow[]
+    const batch = (data || []) as unknown as OrderRow[]
     rows.push(...batch)
     if (batch.length < PAGE) break
     from += PAGE
@@ -92,12 +96,23 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
 
-  const { startUTC, endUTC } = window
-  const ordersResult = await fetchPaidStaffOrders(supabase, tenantSlug, startUTC, endUTC)
+  const scan = lagoon ? lagoonStaffSalesScanBounds(window.date) : null
+  const ordersResult = await fetchPaidStaffOrders(
+    supabase,
+    tenantSlug,
+    scan?.startUTC ?? window.startUTC,
+    scan?.endUTC ?? window.endUTC,
+    lagoon ? { withCreatedAt: true } : undefined,
+  )
   if ('error' in ordersResult) {
     console.error('staff-sales orders', ordersResult.error)
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
+  const countedOrders = lagoon
+    ? ordersResult.rows.filter((row) =>
+        lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, hours),
+      )
+    : ordersResult.rows
 
   const activeStaff = (activeRows || []).map((row) => ({
     id: String(row.id),
@@ -106,7 +121,7 @@ export async function GET(request: NextRequest) {
   const activeIds = new Set(activeStaff.map((row) => row.id))
   const extraIds = [
     ...new Set(
-      ordersResult.rows
+      countedOrders
         .map((row) => String(row.kassa_staff_id ?? '').trim())
         .filter((id) => id && !activeIds.has(id)),
     ),
@@ -131,19 +146,22 @@ export async function GET(request: NextRequest) {
   const lines = buildStaffSalesDayLines(
     activeStaff,
     extraStaff,
-    ordersResult.rows.map((row) => ({
+    countedOrders.map((row) => ({
       staffId: row.kassa_staff_id,
       total: row.total,
     })),
   )
   const range = staffSalesVisibleRange(window.today)
 
-  return NextResponse.json({
-    ok: true,
-    date: window.date,
-    minDate: range.minYmd,
-    maxDate: range.maxYmd,
-    lines,
-    dayTotal: staffSalesDayTotal(lines),
-  })
+  return NextResponse.json(
+    {
+      ok: true,
+      date: window.date,
+      minDate: range.minYmd,
+      maxDate: range.maxYmd,
+      lines,
+      dayTotal: staffSalesDayTotal(lines),
+    },
+    { headers: { 'Cache-Control': 'private, no-store' } },
+  )
 }

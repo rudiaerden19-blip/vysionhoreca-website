@@ -1,5 +1,15 @@
-import { addDaysToBelgiumYMD, getBelgiumDateString, getDateBoundsForBelgium } from '@/lib/belgium-date-bounds'
-import { getCurrentBusinessDay, getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
+import {
+  addDaysToBelgiumYMD,
+  belgiumLocalToUtcIso,
+  getBelgiumDateString,
+  getDateBoundsForBelgium,
+} from '@/lib/belgium-date-bounds'
+import {
+  businessDayForOrder,
+  getCurrentBusinessDay,
+  getTenantBusinessDayBounds,
+  type TenantHourRow,
+} from '@/lib/tenant-business-day'
 
 /** Inclusief vandaag: de eigenaar kan 30 kalenderdagen terugkijken. */
 export const STAFF_SALES_VISIBLE_DAYS = 30
@@ -47,6 +57,28 @@ export function resolveStaffSalesWindow(input: {
     ? getTenantBusinessDayBounds(date, input.hours)
     : getDateBoundsForBelgium(date)
   return { date, today, startUTC: bounds.startUTC, endUTC: bounds.endUTC }
+}
+
+/**
+ * The Lagoon: haal een ruim venster op en wijs elke bon daarna toe aan de shift.
+ * Een te smalle grens (sluiting 02:00 op dezelfde dag) leverde 0 bonnen op
+ * terwijl de avond wel verkocht was.
+ */
+export function lagoonStaffSalesScanBounds(dateYmd: string): { startUTC: string; endUTC: string } {
+  return {
+    startUTC: belgiumLocalToUtcIso(addDaysToBelgiumYMD(dateYmd, -1), '12:00'),
+    endUTC: belgiumLocalToUtcIso(addDaysToBelgiumYMD(dateYmd, 2), '06:00'),
+  }
+}
+
+export function lagoonOrderOnStaffSalesDate(
+  createdAt: string,
+  dateYmd: string,
+  hours: TenantHourRow[],
+): boolean {
+  const stamp = String(createdAt ?? '').trim()
+  if (!stamp) return false
+  return businessDayForOrder(stamp, hours) === dateYmd
 }
 
 /**
