@@ -103,6 +103,7 @@ describe('retail kassa bon print (website → agent)', () => {
       'utf8',
     )
     expect(retailReceipt).toMatch(/copies:\s*1/)
+    expect(retailReceipt).toMatch(/receiptMode:\s*'retail'/)
     expect(retailReceipt).not.toMatch(/copies:\s*isDraft\s*\?\s*1\s*:\s*2/)
 
     const horecaPage = readFileSync(
