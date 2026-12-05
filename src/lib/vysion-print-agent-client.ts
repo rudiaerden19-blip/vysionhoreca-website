@@ -95,7 +95,7 @@ export type VysionPrintAgentBody = {
   /** Open kassa-lade (drawer-kick) na het printen. */
   openDrawer?: boolean
   /** "kassa" (default, volledige bon) of "keuken" (compacte keukenbon). */
-  receiptMode?: 'kassa' |  'keuken' |  'retail'
+  receiptMode?: 'kassa' |  'keuken'
   /** Alleen TD80-agent gebruikt dit (review-QR). Epson/Star negeren het veld. */
   reviewUrl?: string
   /** false = geen auto-keukenbon na kassabon (Print Agent companionKitchen). */

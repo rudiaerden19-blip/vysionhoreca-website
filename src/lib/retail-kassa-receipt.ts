@@ -238,7 +238,7 @@ export async function printRetailKassaReceipt(opts: {
     },
     copies: 1,
     openDrawer: isCash,
-    receiptMode: 'retail',
+    receiptMode: 'kassa',
   })
 
   if (printResult.ok) return { ok: true }
