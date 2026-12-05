@@ -366,13 +366,22 @@ export function printAgentHasDedicatedKitchenPrinter(health: PrintAgentHealth): 
   return kitchen.localeCompare(primary, undefined, { sensitivity: 'accent'}) !== 0
 }
 
+export type VysionPrintAgentClientOpts = {
+  /** Standaard 3. Retail: 1 voorkomt een tweede bon bij timeout terwijl de printer nog bezig is. */
+  postAttempts?: number
+  /** Standaard 6000 ms. Retail mag trager zijn (USB + rijke bon). */
+  postTimeoutMs?: number
+}
+
 async function postPrintOnce(
   body: VysionPrintAgentBody,
-  origin: string
+  origin: string,
+  postTimeoutMs = 6000,
 ): Promise<{ ok: boolean; detail: string }> {
   /** Hard timeout zodat een hangende agent de UI niet 30s vastzet. */
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 6000)
+  const hardDeadlineMs = Math.max(postTimeoutMs + 1000, postTimeoutMs)
+  const timer = setTimeout(() => controller.abort(), postTimeoutMs)
   const url = `${origin.replace(/\/$/, '')}/print`
   try {
     const init: RequestInit = {
@@ -388,14 +397,14 @@ async function postPrintOnce(
 
     const r = await Promise.race([
       fetch(url, init),
-      sleep(7000).then(() => {
+      sleep(hardDeadlineMs).then(() => {
         controller.abort()
         throw new DOMException('Hard deadline bij POST /print', 'AbortError')
       }),
     ])
     const text = await Promise.race([
       r.text(),
-      sleep(3000).then(() => {
+      sleep(Math.min(8000, Math.max(3000, Math.floor(postTimeoutMs / 2)))).then(() => {
         throw new DOMException('Hard deadline bij lezen antwoord print-service', 'AbortError')
       }),
     ])
@@ -462,7 +471,10 @@ async function sendToVysionPrintAgentCore(
   body: VysionPrintAgentBody,
   origin: string,
   context?: VysionPrintAgentSendContext,
+  clientOpts?: VysionPrintAgentClientOpts,
 ): Promise<VysionPrintAgentResult> {
+  const postAttempts = clientOpts?.postAttempts ?? 3
+  const postTimeoutMs = clientOpts?.postTimeoutMs ?? 6000
   if (context && shouldRoutePrintViaCloudQueue(context)) {
     return sendViaCloudPrintQueue(body, context)
   }
@@ -478,7 +490,7 @@ async function sendToVysionPrintAgentCore(
   if (tablet) {
     const bridge = tryVysionKioskPrintBridge(body)
     if (bridge.ok) return { ok: true, delivery: 'local' }
-    const r = await postPrintOnce(body, base)
+    const r = await postPrintOnce(body, base, postTimeoutMs)
     if (r.ok) return { ok: true, delivery: 'local' }
     return {
       ok: false,
@@ -496,11 +508,11 @@ async function sendToVysionPrintAgentCore(
 
   let lastDetail = 'Geen poging uitgevoerd.'
   /** Minder pogingen maar korter tussen herkoppeling — agent meestal wél bereikbaar; 5× lange backoff voelde als „traag“. */
-  for (let i = 0; i < 3; i++) {
-    const r = await postPrintOnce(body, base)
+  for (let i = 0; i < postAttempts; i++) {
+    const r = await postPrintOnce(body, base, postTimeoutMs)
     if (r.ok) return { ok: true, delivery: 'local' }
     lastDetail = r.detail
-    if (i < 2) await sleep(200)
+    if (i < postAttempts - 1) await sleep(200)
   }
 
   const parts = [
@@ -517,6 +529,7 @@ async function sendToVysionPrintAgentCore(
 export async function sendToVysionPrintAgent(
   body: VysionPrintAgentBody,
   originOrContext: string | VysionPrintAgentSendContext = DEFAULT_AGENT_ORIGIN,
+  clientOpts?: VysionPrintAgentClientOpts,
 ): Promise<VysionPrintAgentResult> {
   const context =
     originOrContext && typeof originOrContext === 'object' ? originOrContext : undefined
@@ -535,7 +548,7 @@ export async function sendToVysionPrintAgent(
   }
 
   const origin = await resolveOriginArg(originOrContext)
-  const core = sendToVysionPrintAgentCore(body, origin, context)
+  const core = sendToVysionPrintAgentCore(body, origin, context, clientOpts)
   /**
    * Altijd een muurklok: sommige Chrome/Android-combinaties laten fetch naar 127.0.0.1 of body.text()
    * vastlopen zonder nette Abort → blauwe „printer wordt aangesproken” voor altijd.

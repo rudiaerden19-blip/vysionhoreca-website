@@ -3,7 +3,10 @@ import path from 'path'
 
 import type { KassaLastOrderReceipt } from '@/lib/kassa-cart-types'
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
-import { buildRetailThermalBonLines } from '@/lib/retail-kassa-receipt'
+import {
+  buildRetailThermalBonLines,
+  retailKassaOpensCashDrawerAfterPrint,
+} from '@/lib/retail-kassa-receipt'
 
 const labels: RetailReceiptI18n = {
   defaultBusinessName: 'Test',
@@ -79,6 +82,13 @@ function minimalOrder(): KassaLastOrderReceipt {
 }
 
 describe('retail kassa bon print (website → agent)', () => {
+  it('kassalade: alleen na contante bon (niet PIN/split/concept)', () => {
+    const cash = { ...minimalOrder(), paymentMethod: 'CASH' as const }
+    expect(retailKassaOpensCashDrawerAfterPrint(cash)).toBe(true)
+    expect(retailKassaOpensCashDrawerAfterPrint({ ...cash, paymentMethod: 'CARD' })).toBe(false)
+    expect(retailKassaOpensCashDrawerAfterPrint({ ...cash, paymentMethod: 'SPLIT' })).toBe(false)
+    expect(retailKassaOpensCashDrawerAfterPrint(cash, true)).toBe(false)
+  })
   it('thermal bon: subtotaal, BTW, één totaal — geen Ontvangen/Retour', () => {
     const lines = buildRetailThermalBonLines({
       tenantInfo: null,
@@ -106,6 +116,10 @@ describe('retail kassa bon print (website → agent)', () => {
     expect(retailReceipt).toMatch(/orderData:\s*printOrderData/)
     expect(retailReceipt).toMatch(/retailCustomerInvoice/)
     expect(retailReceipt).not.toMatch(/buildKassaPrintAgentOrderItem/)
+    expect(retailReceipt).toMatch(/companionKitchen:\s*false/)
+    expect(retailReceipt).toMatch(/openDrawer:\s*false/)
+    expect(retailReceipt).toMatch(/await openCashDrawer\(\)/)
+    expect(retailReceipt).toMatch(/postAttempts:\s*1/)
   })
 
   it('retail print stuurt copies: 1; horeca-kassa blijft 2 betaalde kopieën', () => {
