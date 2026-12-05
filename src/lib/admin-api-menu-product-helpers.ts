@@ -31,7 +31,7 @@ export interface MenuProduct {
   /** Admin productform: horeca vs winkelkassa-velden. */
   catalog_mode?: 'horeca' |  'retail'| null
   /** Retail: stuk / doos / bak / pallet — prijs geldt per 1 scan (= 1 eenheid). */
-  retail_sale_unit?: 'stuk' |  'doos' |  'bak' |  'pallet'| null
+  retail_sale_unit?: 'stuk' |  'doos' |  'bak' |  'pallet' |  'kg' | null
   /** Retail: bv. 24 flesjes in deze doos (informatief + bon). */
   retail_unit_quantity?: number | null
   /** Retail: koop zoveel, dan is het volgende aantal gratis (2 + 1). */

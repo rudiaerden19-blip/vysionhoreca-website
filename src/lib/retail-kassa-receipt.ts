@@ -90,6 +90,7 @@ function retailLineToCartItem(line: RetailCartLine, freeAssigned = 0): KassaCart
       retail_promo_buy: line.sku.promoBuy ?? null,
       retail_promo_free: line.sku.promoFree ?? null,
       retail_promo_free_assigned: freeAssigned,
+      retail_sale_unit: line.sku.saleUnit === 'kg' ? 'kg' : 'stuk',
     },
     quantity: line.quantity,
     cartKey: line.sku.lineKey,
@@ -112,6 +113,7 @@ export function buildRetailLastOrderReceipt(
       productId: l.sku.productId,
       unitPrice: l.sku.price,
       quantity: l.quantity,
+      soldByWeightKg: l.sku.saleUnit === 'kg',
       promoBuy: l.sku.promoBuy,
       promoFree: l.sku.promoFree,
       promoFrom: l.sku.promoFrom,
@@ -198,6 +200,7 @@ export function buildRetailKassaReceiptHtmlDocument(opts: {
     labels,
     isDraft,
     dateStr: retailReceiptDateStr(order, locale),
+    locale,
   })
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${escapeReceiptHtml(docTitle)}</title><style>${KASSA_PRINT_RECEIPT_STYLES}\n${RETAIL_RECEIPT_PRINT_STYLES}</style></head><body>${body}</body></html>`
 }

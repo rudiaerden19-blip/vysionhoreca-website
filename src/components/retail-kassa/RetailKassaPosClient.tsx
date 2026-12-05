@@ -89,6 +89,13 @@ import {
   retailTouchShouldSuppressSystemKeyboard,
 } from '@/lib/retail-system-keyboard'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
+import { RetailFruitSalesDialog } from '@/components/retail-kassa/RetailFruitSalesDialog'
+import {
+  formatRetailWeightKgDisplay,
+  retailPayableForWeightLine,
+  retailSkuSoldByWeightKg,
+  retailWeightedCartLineKey,
+} from '@/lib/retail-fruit-weight'
 import {
   allocateRetailPromoCharges,
   formatRetailPromoReceiptNote,
@@ -167,6 +174,7 @@ type RetailGrayTrayTile =
   | { key: string; kind: 'link'; hrefSuffix: string; labelKey: string; submenuIds: string[] }
   | { key: string; kind: 'loyaltyNoCard'; labelKey: string }
   | { key: string; kind: 'exchangeCredit'; labelKey: string }
+  | { key: string; kind: 'fruit'; labelKey: string }
 
 const RETAIL_GRAY_TRAY_TILES: RetailGrayTrayTile[] = [
   {
@@ -226,6 +234,11 @@ const RETAIL_GRAY_TRAY_TILES: RetailGrayTrayTile[] = [
     key: 'exchangeCredit',
     kind: 'exchangeCredit',
     labelKey: 'retailKassaPage.trayTileExchangeCredit',
+  },
+  {
+    key: 'fruit',
+    kind: 'fruit',
+    labelKey: 'retailKassaPage.trayTileFruit',
   },
 ]
 
@@ -366,6 +379,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importBusy, setImportBusy] = useState(false)
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [quickMenuOpen, setQuickMenuOpen] = useState(false)
+  const [fruitDialogOpen, setFruitDialogOpen] = useState(false)
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
   const [addOkFlash, setAddOkFlash] = useState(false)
@@ -1359,6 +1373,24 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </button>
         )
       }
+      if (tile.kind === 'fruit') {
+        if (mode !== 'sales') return null
+        return (
+          <button
+            key={tile.key}
+            type="button"
+            data-testid="retail-tile-fruit"
+            onClick={() => {
+              playClick()
+              closeArticleSearchKeyboard()
+              setFruitDialogOpen(true)
+            }}
+            className={tileClass}
+          >
+            {label}
+          </button>
+        )
+      }
       const enabled =
         tile.kind === 'logout' || tile.submenuIds.some((id) => quickMenuAllowedSubmenuIds.has(id))
       if (tile.kind === 'logout') {
@@ -2021,8 +2053,31 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     }
   }
 
+  function addWeightedKgToCart(sku: RetailPosSku, weightKg: number) {
+    if (blockSaleWithoutStaffIfNeeded()) return
+    if (!retailSkuSoldByWeightKg(sku)) return
+    const kg = Math.round(weightKg * 1000) / 1000
+    if (!(kg > 0)) return
+    if (!retailSkuInStock(sku, kg)) {
+      alert(t('retailKassaPage.outOfStock'))
+      return
+    }
+    playClick()
+    const lineKey = retailWeightedCartLineKey(sku)
+    const lineSku: RetailPosSku = { ...sku, lineKey }
+    setCart((prev) => {
+      queueMicrotask(flashAddOkButton)
+      return [...prev, { sku: lineSku, quantity: kg }]
+    })
+    focusRetailListLine(lineKey, lineSku)
+    queueListScroll(lineKey)
+    releaseScanFocus()
+  }
+
   function updateQty(lineKey: string, qty: number) {
-    if (qty < 1) {
+    const line = cart.find((l) => l.sku.lineKey === lineKey)
+    const minQty = line && retailSkuSoldByWeightKg(line.sku) ? 0.0005 : 1
+    if (qty < minQty) {
       setCart((prev) => prev.filter((l) => l.sku.lineKey !== lineKey))
       setSelectedListLineKey((prev) => (prev === lineKey ? null : prev))
       setLastScannedSku((prev) => (prev?.lineKey === lineKey ? null : prev))
@@ -2652,6 +2707,26 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </div>
         </div>
       ) : null}
+
+      <RetailFruitSalesDialog
+        open={fruitDialogOpen}
+        skus={skus}
+        locale={locale}
+        uiPlateClass={kassaPlateBgClass}
+        uiBtnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
+        labels={{
+          title: t('retailKassaPage.fruitDialogTitle'),
+          empty: t('retailKassaPage.fruitDialogEmpty'),
+          weightTitle: t('retailKassaPage.fruitDialogWeightTitle'),
+          perKg: t('retailKassaPage.fruitDialogPerKg'),
+          weightConfirm: t('retailKassaPage.fruitDialogWeightConfirm'),
+          weightInvalid: t('retailKassaPage.fruitDialogWeightInvalid'),
+          back: t('retailKassaPage.fruitDialogBack'),
+          close: t('common.close'),
+        }}
+        onClose={() => setFruitDialogOpen(false)}
+        onConfirmWeight={(sku, kg) => addWeightedKgToCart(sku, kg)}
+      />
 
       {priceFixSku ? (
         <RetailPriceFixDialog
@@ -4007,7 +4082,15 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-black">{l.sku.name}</p>
                         <p className="text-xs tabular-nums text-black/70">
-                          €{l.sku.price.toFixed(2)} × {l.quantity}
+                          {retailSkuSoldByWeightKg(l.sku)
+                            ? t('retailKassaPage.cartLinePerKg')
+                                .replace('{price}', l.sku.price.toFixed(2))
+                                .replace('{kg}', formatRetailWeightKgDisplay(l.quantity, locale))
+                                .replace(
+                                  '{total}',
+                                  retailPayableForWeightLine(l.sku.price, l.quantity).toFixed(2),
+                                )
+                            : `€${l.sku.price.toFixed(2)} × ${l.quantity}`}
                           {(() => {
                             const charge = promoCharges.get(l.sku.lineKey)
                             const promo = parseRetailPromo(l.sku.promoBuy, l.sku.promoFree)
@@ -4025,25 +4108,40 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => updateQty(l.sku.lineKey, l.quantity - 1)}
-                          className={retailListBarRemoveBtnClass}
-                          aria-label={
-                            l.quantity === 1 ? t('kassaApp.ariaRemoveLine') : t('kassaApp.ariaDecreaseQty')
-                          }
-                        >
-                          {l.quantity === 1 ? <KassaCartIconTrash className="h-4 w-4" /> : '−'}
-                        </button>
-                        <span className="w-6 text-center text-sm font-bold text-black">{l.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateQty(l.sku.lineKey, l.quantity + 1)}
-                          className={retailListBarRemoveBtnClass}
-                          aria-label={t('kassaApp.ariaIncreaseQty')}
-                        >
-                          +
-                        </button>
+                        {retailSkuSoldByWeightKg(l.sku) ? (
+                          <button
+                            type="button"
+                            onClick={() => updateQty(l.sku.lineKey, 0)}
+                            className={retailListBarRemoveBtnClass}
+                            aria-label={t('kassaApp.ariaRemoveLine')}
+                          >
+                            <KassaCartIconTrash className="h-4 w-4" />
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(l.sku.lineKey, l.quantity - 1)}
+                              className={retailListBarRemoveBtnClass}
+                              aria-label={
+                                l.quantity === 1
+                                  ? t('kassaApp.ariaRemoveLine')
+                                  : t('kassaApp.ariaDecreaseQty')
+                              }
+                            >
+                              {l.quantity === 1 ? <KassaCartIconTrash className="h-4 w-4" /> : '−'}
+                            </button>
+                            <span className="w-6 text-center text-sm font-bold text-black">{l.quantity}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(l.sku.lineKey, l.quantity + 1)}
+                              className={retailListBarRemoveBtnClass}
+                              aria-label={t('kassaApp.ariaIncreaseQty')}
+                            >
+                              +
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))

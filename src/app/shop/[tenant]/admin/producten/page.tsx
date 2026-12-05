@@ -1519,6 +1519,7 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                             <option value="doos">{t('adminPages.producten.retailSaleUnit_doos')}</option>
                             <option value="bak">{t('adminPages.producten.retailSaleUnit_bak')}</option>
                             <option value="pallet">{t('adminPages.producten.retailSaleUnit_pallet')}</option>
+                            <option value="kg">{t('adminPages.producten.retailSaleUnit_kg')}</option>
                           </select>
                         </div>
                         <div>
