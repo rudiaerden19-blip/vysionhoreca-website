@@ -30,6 +30,8 @@ describe('print agent — horeca vs retail isolatie', () => {
   it('printRetailKassaReceipt bestaat alleen in retail-module en wordt alleen vanuit retail POS aangeroepen', () => {
     expect(src(retailReceipt)).toMatch(/export async function printRetailKassaReceipt/)
     expect(src(retailReceipt)).toMatch(/copies:\s*1/)
+    expect(src(retailReceipt)).toMatch(/buildRetailPrintAgentOrderData/)
+    expect(src(retailReceipt)).not.toMatch(/buildKassaPrintAgentOrderItem/)
 
     const retailPos = src('src/components/retail-kassa/RetailKassaPosClient.tsx')
     expect(retailPos).toMatch(/printRetailKassaReceipt/)
