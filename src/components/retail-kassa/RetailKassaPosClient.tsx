@@ -89,13 +89,6 @@ import {
   retailTouchShouldSuppressSystemKeyboard,
 } from '@/lib/retail-system-keyboard'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
-import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
-import {
-  formatRetailWeightKgDisplay,
-  retailPayableForWeightLine,
-  retailSkuSoldByWeightKg,
-  retailWeightedCartLineKey,
-} from '@/lib/retail-fruit-weight'
 import {
   allocateRetailPromoCharges,
   formatRetailPromoReceiptNote,
@@ -372,7 +365,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importModalOpen, setImportModalOpen] = useState(false)
   const [importBusy, setImportBusy] = useState(false)
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
-  const [fruitDialogOpen, setFruitDialogOpen] = useState(false)
   const [quickMenuOpen, setQuickMenuOpen] = useState(false)
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
@@ -2029,31 +2021,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     }
   }
 
-  function addFruitKgToCart(sku: RetailPosSku, weightKg: number) {
-    if (blockSaleWithoutStaffIfNeeded()) return
-    if (!retailSkuSoldByWeightKg(sku)) return
-    const kg = Math.round(weightKg * 1000) / 1000
-    if (!(kg > 0)) return
-    if (!retailSkuInStock(sku, kg)) {
-      alert(t('retailKassaPage.outOfStock'))
-      return
-    }
-    playClick()
-    const lineKey = retailWeightedCartLineKey(sku)
-    const lineSku: RetailPosSku = { ...sku, lineKey }
-    setCart((prev) => {
-      queueMicrotask(flashAddOkButton)
-      return [...prev, { sku: lineSku, quantity: kg }]
-    })
-    focusRetailListLine(lineKey, lineSku)
-    queueListScroll(lineKey)
-    releaseScanFocus()
-  }
-
   function updateQty(lineKey: string, qty: number) {
-    const row = cart.find((l) => l.sku.lineKey === lineKey)
-    const minQty = row && retailSkuSoldByWeightKg(row.sku) ? 0.0005 : 1
-    if (qty < minQty) {
+    if (qty < 1) {
       setCart((prev) => prev.filter((l) => l.sku.lineKey !== lineKey))
       setSelectedListLineKey((prev) => (prev === lineKey ? null : prev))
       setLastScannedSku((prev) => (prev?.lineKey === lineKey ? null : prev))
@@ -2683,23 +2652,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </div>
         </div>
       ) : null}
-
-      <RetailFruitWeightDialog
-        open={fruitDialogOpen}
-        skus={skus}
-        btnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
-        labels={{
-          title: t('retailKassaPage.fruitDialogTitle'),
-          empty: t('retailKassaPage.fruitDialogEmpty'),
-          weightLabel: t('retailKassaPage.fruitWeightLabel'),
-          add: t('retailKassaPage.fruitAddToCart'),
-          back: t('common.back'),
-          invalidWeight: t('retailKassaPage.fruitWeightInvalid'),
-          perKg: t('retailKassaPage.fruitPerKg'),
-        }}
-        onClose={() => setFruitDialogOpen(false)}
-        onAdd={(sku, kg) => addFruitKgToCart(sku, kg)}
-      />
 
       {priceFixSku ? (
         <RetailPriceFixDialog
@@ -3524,21 +3476,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             >
               {t('retailKassaPage.customersButton')}
             </button>
-            {mode === 'sales' ? (
-              <button
-                type="button"
-                data-testid="retail-nav-fruit"
-                aria-pressed={fruitDialogOpen}
-                onClick={() => {
-                  playClick()
-                  closeArticleSearchKeyboard()
-                  setFruitDialogOpen(true)
-                }}
-                className={retailTopNavBtnClass(fruitDialogOpen)}
-              >
-                {t('retailKassaPage.fruitButton')}
-              </button>
-            ) : null}
             {showKassaStaffClockButton && clockedInStaff.length > 0 ? (
               <>
                 <span
@@ -4070,9 +4007,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-black">{l.sku.name}</p>
                         <p className="text-xs tabular-nums text-black/70">
-                          {retailSkuSoldByWeightKg(l.sku)
-                            ? `${formatRetailWeightKgDisplay(l.quantity, locale)} kg × €${l.sku.price.toFixed(2)} = €${retailPayableForWeightLine(l.sku.price, l.quantity).toFixed(2)}`
-                            : `€${l.sku.price.toFixed(2)} × ${l.quantity}`}
+                          €{l.sku.price.toFixed(2)} × {l.quantity}
                           {(() => {
                             const charge = promoCharges.get(l.sku.lineKey)
                             const promo = parseRetailPromo(l.sku.promoBuy, l.sku.promoFree)
@@ -4090,40 +4025,25 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        {retailSkuSoldByWeightKg(l.sku) ? (
-                          <button
-                            type="button"
-                            onClick={() => updateQty(l.sku.lineKey, 0)}
-                            className={retailListBarRemoveBtnClass}
-                            aria-label={t('kassaApp.ariaRemoveLine')}
-                          >
-                            <KassaCartIconTrash className="h-4 w-4" />
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(l.sku.lineKey, l.quantity - 1)}
-                              className={retailListBarRemoveBtnClass}
-                              aria-label={
-                                l.quantity === 1
-                                  ? t('kassaApp.ariaRemoveLine')
-                                  : t('kassaApp.ariaDecreaseQty')
-                              }
-                            >
-                              {l.quantity === 1 ? <KassaCartIconTrash className="h-4 w-4" /> : '−'}
-                            </button>
-                            <span className="w-6 text-center text-sm font-bold text-black">{l.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(l.sku.lineKey, l.quantity + 1)}
-                              className={retailListBarRemoveBtnClass}
-                              aria-label={t('kassaApp.ariaIncreaseQty')}
-                            >
-                              +
-                            </button>
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => updateQty(l.sku.lineKey, l.quantity - 1)}
+                          className={retailListBarRemoveBtnClass}
+                          aria-label={
+                            l.quantity === 1 ? t('kassaApp.ariaRemoveLine') : t('kassaApp.ariaDecreaseQty')
+                          }
+                        >
+                          {l.quantity === 1 ? <KassaCartIconTrash className="h-4 w-4" /> : '−'}
+                        </button>
+                        <span className="w-6 text-center text-sm font-bold text-black">{l.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQty(l.sku.lineKey, l.quantity + 1)}
+                          className={retailListBarRemoveBtnClass}
+                          aria-label={t('kassaApp.ariaIncreaseQty')}
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   ))
