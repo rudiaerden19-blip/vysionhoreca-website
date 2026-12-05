@@ -190,18 +190,6 @@ describe('Print Agent server (mock hardware)', () => {
     expect(result.ok).toBe(true)
   })
 
-  it('withShortDrawerKickBeforeReceipt prepends single ESC p kick', () => {
-    const base = Buffer.from([0x1b, 0x40, 0x41])
-    const out = serverMod.withShortDrawerKickBeforeReceipt(base)
-    expect(out.length).toBe(base.length + 5)
-    expect(out[0]).toBe(0x1b)
-    expect(out[1]).toBe(0x40)
-    expect(out[2]).toBe(0x1b)
-    expect(out[3]).toBe(0x70)
-    expect(out[4]).toBe(0x00)
-    expect(out[5]).toBe(0x19)
-    expect(out[6]).toBe(0x19)
-  })
 })
 
 describe('Print Agent config defaults (logic mirror)', () => {

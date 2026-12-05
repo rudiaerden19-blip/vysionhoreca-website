@@ -188,23 +188,6 @@ function to7bitAsciiLine(s) {
  *  Voor TM-T88V: als RAW write deze bytes filtert door APD, gebruiken we
  *  het GDI ExtEscape PASSTHROUGH-pad (zie open-drawer.ps1). */
 const DRAWER_KICK     = Buffer.from([ESC, 0x70, 0x00, 0x32, 0x32])
-/**
- * Retail bon vóór print: kortere ESC p (25×2ms ≈ 50ms per veld) i.p.v. horeca 50×2ms.
- * Geen open-drawer.ps1 (vier kicks) — één pulse, daarna bon.
- */
-const RETAIL_DRAWER_KICK_BEFORE_PRINT = Buffer.from([ESC, 0x70, 0x00, 0x19, 0x19])
-
-/** Eén korte ESC p in dezelfde RAW-job vóór de bon (retail: geen GDI /drawer, geen parallel script). */
-function withShortDrawerKickBeforeReceipt(buf) {
-  const kick = RETAIL_DRAWER_KICK_BEFORE_PRINT
-  if (!buf || !Buffer.isBuffer(buf) || buf.length === 0) {
-    return Buffer.concat([Buffer.from([ESC, 0x40]), kick])
-  }
-  if (buf.length >= 2 && buf[0] === ESC && buf[1] === 0x40) {
-    return Buffer.concat([buf.subarray(0, 2), kick, buf.subarray(2)])
-  }
-  return Buffer.concat([Buffer.from([ESC, 0x40]), kick, buf])
-}
 
 /**
  * Encodeer tekst naar bytes voor de printer:
@@ -898,7 +881,7 @@ function openCashDrawerWindows(printerName) {
  * Start ladekick **parallel** aan de eerste bon — geen `spawnSync` (dat blokkeerde seconden tot de printer ook begon).
  * Fouten alleen naar console; synchrone `/drawer`-route gebruikt nog `openCashDrawerWindows`.
  */
-function kickCashDrawerWindowsParallel(printerName) {
+function kickCashDrawerWindowsParallel(printerName, opts) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return
   }
@@ -907,11 +890,21 @@ function kickCashDrawerWindowsParallel(printerName) {
     console.error('[drawer] parallel kick: open-drawer.ps1 niet gevonden')
     return
   }
-  const child = spawn(
-    'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-PrinterName', printerName],
-    { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
-  )
+  const retailShort = opts && opts.retailShort === true
+  const psArgs = [
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    ps1,
+    '-PrinterName',
+    printerName,
+  ]
+  if (retailShort) psArgs.push('-RetailShort')
+  const child = spawn('powershell.exe', psArgs, {
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   let errBuf = ''
   child.stderr?.on('data', (d) => {
     errBuf += String(d)
@@ -1046,14 +1039,15 @@ function executePrintRequest(body, cfg) {
   let lastError = null
 
   for (let i = 0; i < copies; i++) {
-    if (wantDrawer && i === 0 && receiptMode === 'kassa' && !retailKickBeforePrint) {
-      kickCashDrawerWindowsParallel(primary)
+    if (i === 0 && receiptMode === 'kassa') {
+      if (retailKickBeforePrint) {
+        /** Epson APD filtert RAW drawer-bytes — retail gebruikt PASSTHROUGH, korte puls (-RetailShort). */
+        kickCashDrawerWindowsParallel(primary, { retailShort: true })
+      } else if (wantDrawer) {
+        kickCashDrawerWindowsParallel(primary)
+      }
     }
-    let payloadThis = payloadMain
-    if (retailKickBeforePrint && i === 0) {
-      payloadThis = withShortDrawerKickBeforeReceipt(payloadMain)
-    }
-    const result = printRawWindows(targetPrinter, payloadThis)
+    const result = printRawWindows(targetPrinter, payloadMain)
     if (!result.ok) {
       lastError = result.error || 'Print mislukt'
       console.error(`[print] copy ${i + 1}/${copies} (${targetPrinter}) →`, lastError)
@@ -1295,7 +1289,6 @@ module.exports = {
   createApp,
   startServer,
   executePrintRequest,
-  withShortDrawerKickBeforeReceipt,
   buildEscPosPayload,
   buildEscPosPayloadUnchanged,
   applyTd80Spacing,
