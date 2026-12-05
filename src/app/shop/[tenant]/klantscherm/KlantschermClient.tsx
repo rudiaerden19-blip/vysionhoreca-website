@@ -12,9 +12,6 @@ import {
 import { readKlantschermSessionToken } from '@/lib/klantscherm-session-token'
 import { positionCustomerDisplayWindow } from '@/lib/kassa-customer-display-window'
 import { KLANTSCHERM_NL } from '@/lib/klantscherm-nl-copy'
-import { KlantschermSlideshow } from '@/components/klantscherm/KlantschermSlideshow'
-import { klantschermSlideshowRefreshChannel } from '@/lib/klantscherm-slideshow-server'
-import type { KlantschermPromoSlide } from '@/lib/klantscherm-custom-promos'
 import { KlantschermQrPayView } from '@/components/klantscherm/KlantschermQrPayView'
 import { KlantschermDisplayShell } from '@/components/klantscherm/KlantschermDisplayShell'
 
@@ -60,8 +57,6 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     tokenFromUrl || (typeof window !== 'undefined' ? readKlantschermSessionToken(tenant) : '')
 
   const [msg, setMsg] = useState<KassaCustomerDisplayMessage | null>(null)
-  const [tenantBusinessName, setTenantBusinessName] = useState('')
-  const [slideshowSlides, setSlideshowSlides] = useState<KlantschermPromoSlide[]>([])
   const [qrSession, setQrSession] = useState<QrSession | null>(null)
   const [qrState, setQrState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const [qrFailureMessage, setQrFailureMessage] = useState<string | undefined>()
@@ -109,73 +104,6 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const checkoutShowQr = msg?.phase === 'checkout' && msg.showKlantschermQr === true
   const qrPayAmount =
     msg?.phase === 'checkout' ? (msg.qrPayAmount ?? msg.totalInclVat) : 0
-
-  useEffect(() => {
-    if (!sessionToken) return
-    let cancelled = false
-
-    const applySlideshowJson = (json: {
-      slides?: KlantschermPromoSlide[]
-      klantschermEnabled?: boolean
-      businessName?: string | null
-    }) => {
-      if (cancelled) return
-      const bn = String(json.businessName ?? '').trim()
-      if (bn) setTenantBusinessName(bn)
-      if (!Array.isArray(json.slides)) return
-      const next = json.slides.filter((s) => s?.url && s.type === 'image')
-      setSlideshowSlides((prev) => {
-        const prevKey = prev.map((s) => `${s.sort}:${s.url}`).join('|')
-        const nextKey = next.map((s) => `${s.sort}:${s.url}`).join('|')
-        if (prevKey === nextKey) return prev
-        return next
-      })
-    }
-
-    const loadSlides = () => {
-      void fetch(
-        `/api/shop/${encodeURIComponent(tenant)}/klantscherm/slideshow?v=2&_=${Date.now()}`,
-        {
-          cache: 'no-store',
-          credentials: 'include',
-        },
-      )
-        .then(async (r) => {
-          const json = (await r.json()) as {
-            ok?: boolean
-            slides?: KlantschermPromoSlide[]
-            klantschermEnabled?: boolean
-            businessName?: string | null
-          }
-          if (!r.ok || json.ok === false) return
-          applySlideshowJson(json)
-        })
-        .catch(() => {})
-    }
-
-    loadSlides()
-    const intervalId = window.setInterval(loadSlides, 15_000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') loadSlides()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-
-    let refreshBc: BroadcastChannel | null = null
-    if (typeof BroadcastChannel !== 'undefined') {
-      refreshBc = new BroadcastChannel(klantschermSlideshowRefreshChannel(tenant))
-      refreshBc.onmessage = (ev: MessageEvent<unknown>) => {
-        const data = ev.data as { type?: string }
-        if (data?.type === 'reload-slideshow') loadSlides()
-      }
-    }
-
-    return () => {
-      cancelled = true
-      window.clearInterval(intervalId)
-      document.removeEventListener('visibilitychange', onVisible)
-      refreshBc?.close()
-    }
-  }, [tenant, sessionToken])
 
   useLayoutEffect(() => {
     if (!sessionToken || typeof document === 'undefined') return
@@ -289,8 +217,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
-  const welcomeBusinessName =
-    msg?.businessName?.trim() || tenantBusinessName.trim() || slugDisplayName
+  const welcomeBusinessName = msg?.businessName?.trim() || slugDisplayName
 
   const welcomeIdleView = (
     <KlantschermDisplayShell className="items-center justify-center gap-4 px-6 py-8 text-center">
@@ -332,13 +259,6 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   }
 
   if (!msg || msg.phase === 'idle') {
-    if (slideshowSlides.length > 0) {
-      return (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <KlantschermSlideshow slides={slideshowSlides} />
-        </div>
-      )
-    }
     return welcomeIdleView
   }
 
