@@ -143,6 +143,12 @@ describe('Print Agent server (mock hardware)', () => {
     expect(r.json.success).toBe(true)
   })
 
+  it('POST /drawer retail RAW kick (mock)', async () => {
+    const r = await request('POST', '/drawer', { retailDrawer: true, drawerKickMode: 'raw' })
+    expect(r.status).toBe(200)
+    expect(r.json.success).toBe(true)
+  })
+
   it('POST /print fails without printer configured', async () => {
     if (srv && srv.listening) await new Promise((r) => srv.close(r))
     await startTestServer(() => ({ ...baseCfg, printerName: '' }))
