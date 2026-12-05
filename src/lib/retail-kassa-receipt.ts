@@ -193,6 +193,16 @@ export function retailKassaOpensCashDrawerWithPrint(
   return ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 }
 
+/** USB-spool los na /drawer vóór RAW-bon — anders blijft lade geblokkeerd tot print klaar is. */
+const RETAIL_DRAWER_BEFORE_PRINT_SETTLE_MS = 600
+
+async function retailKickCashDrawerBeforeBon(): Promise<void> {
+  await openCashDrawer()
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, RETAIL_DRAWER_BEFORE_PRINT_SETTLE_MS)
+  })
+}
+
 export function buildRetailKassaReceiptHtmlDocument(opts: {
   tenantInfo: TenantSettings | null
   order: KassaLastOrderReceipt
@@ -250,8 +260,9 @@ export async function printRetailKassaReceipt(opts: {
   const bonInhoudForAgent =
     printOrderData ? '' : bonLines.join('\n')
 
-  /** Lade meteen (aparte /drawer), niet wachten tot bon klaar is (~10s+) en niet openDrawer op /print. */
-  if (isCash) void openCashDrawer()
+  if (isCash) {
+    await retailKickCashDrawerBeforeBon()
+  }
 
   const printResult = await sendToVysionPrintAgent(
     {
