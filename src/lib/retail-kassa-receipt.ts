@@ -185,7 +185,7 @@ export type RetailPrintReceiptResult =
   | { ok: false; error: string; fallbackHtml: string }
 
 /** Zelfde regel als horeca: alleen echte contantbetaling, geen conceptbon, geen splits PIN+contant. */
-export function retailKassaOpensCashDrawerAfterPrint(
+export function retailKassaOpensCashDrawerWithPrint(
   order: KassaLastOrderReceipt,
   draft?: boolean,
 ): boolean {
@@ -236,7 +236,7 @@ export async function printRetailKassaReceipt(opts: {
     draft: isDraft,
   })
 
-  const isCash = retailKassaOpensCashDrawerAfterPrint(order, isDraft)
+  const isCash = retailKassaOpensCashDrawerWithPrint(order, isDraft)
 
   /**
    * BTW-factuur: géén orderData — agent gebruikt dan rijke layout en mist factuurblok uit bonInhoud.
@@ -249,6 +249,9 @@ export async function printRetailKassaReceipt(opts: {
 
   const bonInhoudForAgent =
     printOrderData ? '' : bonLines.join('\n')
+
+  /** Lade meteen (aparte /drawer), niet wachten tot bon klaar is (~10s+) en niet openDrawer op /print. */
+  if (isCash) void openCashDrawer()
 
   const printResult = await sendToVysionPrintAgent(
     {
@@ -266,7 +269,6 @@ export async function printRetailKassaReceipt(opts: {
         vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
       },
       copies: 1,
-      /** Lade na bon — geen parallelle GDI-drawer job (voorkomt los strookje vóór de bon). */
       openDrawer: false,
       companionKitchen: false,
       receiptMode: 'kassa',
@@ -278,10 +280,7 @@ export async function printRetailKassaReceipt(opts: {
     },
   )
 
-  if (printResult.ok) {
-    if (isCash) await openCashDrawer()
-    return { ok: true }
-  }
+  if (printResult.ok) return { ok: true }
 
   const receiptHtml = buildRetailKassaReceiptHtmlDocument({
     tenantInfo,
