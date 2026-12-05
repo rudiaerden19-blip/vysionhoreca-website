@@ -11,7 +11,6 @@ import {
 import { createMailTransporter, type TenantSmtpConfig } from '@/lib/retail-loyalty/tenant-smtp'
 import { formatFromAddress, transactionalMailHeaders } from '@/lib/retail-loyalty/transactional-email'
 import { logger } from '@/lib/logger'
-import { formatRetailWeightKgDisplay } from '@/lib/retail-fruit-weight'
 import { retailItemPromoNote } from '@/lib/retail-promo'
 
 async function loadTenantContextForReceiptEmail(
@@ -108,7 +107,6 @@ function buildReceiptPlainText(
   labels: ReturnType<typeof retailReceiptI18nForLocale>,
   shopName: string,
   ref: string,
-  locale: string,
 ): string {
   const lines: string[] = [shopName, '']
   if (ref) lines.push(`${labels.receiptNo}${ref}`)
@@ -119,11 +117,7 @@ function buildReceiptPlainText(
       thirdFree: labels.promoThirdFree || 'derde gratis',
       line: labels.promoLine || '{buy}+{free} · {count} gratis',
     })
-    const qtyLabel =
-      i.product.retail_sale_unit === 'kg'
-        ? `${formatRetailWeightKgDisplay(i.quantity, locale)} kg`
-        : `${i.quantity}x`
-    lines.push(`${qtyLabel} ${i.product.name}  €${charge.payable.toFixed(2)}`)
+    lines.push(`${i.quantity}x ${i.product.name}  €${charge.payable.toFixed(2)}`)
     if (charge.note) lines.push(`  ${charge.note}`)
   }
   lines.push('', `${labels.total}  €${order.total.toFixed(2)}`, '')
@@ -179,7 +173,7 @@ export async function sendRetailKassaReceiptEmail(opts: {
     ? `${shopName} – ${labels.receiptNo.replace(/\s*$/, '')} ${ref}`.trim()
     : `${shopName} – ${labels.thanks}`
 
-  const plainBody = buildReceiptPlainText(opts.order, labels, shopName, ref, opts.locale)
+  const plainBody = buildReceiptPlainText(opts.order, labels, shopName, ref)
   const text = pdfBuffer
     ? `${emailCopy.pdfAttachedIntro}\n\n${plainBody}`
     : plainBody

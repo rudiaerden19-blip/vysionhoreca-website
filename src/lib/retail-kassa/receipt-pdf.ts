@@ -4,10 +4,8 @@ import type { KassaLastOrderReceipt } from '@/lib/kassa-cart-types'
 import { normalizeCategoryVatPercent } from '@/lib/order-vat'
 import { appLocaleToBcp47 } from '@/lib/print-receipt-html'
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
-import { formatRetailWeightKgDisplay } from '@/lib/retail-fruit-weight'
 import { formatStoreDisplayName } from '@/lib/retail-kassa/receipt-layout'
 import { retailItemPromoNote } from '@/lib/retail-promo'
-import type { KassaCartItem } from '@/lib/kassa-cart-types'
 
 const MM = 2.834645669
 const PAGE_W = 80 * MM
@@ -18,14 +16,6 @@ const GAP_SM = 8
 const GAP_MD = 14
 const GAP_LG = 20
 const BAR_H = 20
-
-function retailPdfItemLabel(item: KassaCartItem, locale: string): string {
-  const name = capitalizeProductName(item.product.name)
-  if (item.product.retail_sale_unit === 'kg') {
-    return `${formatRetailWeightKgDisplay(item.quantity, locale)} kg ${name}`
-  }
-  return `${item.quantity}x ${name}`
-}
 
 function formatEuro(amount: number): string {
   return `EUR ${amount.toFixed(2).replace('.', ',')}`
@@ -230,7 +220,7 @@ export function buildRetailKassaReceiptPdfBuffer(opts: {
       y = rowLeftRight(
         doc,
         y,
-        retailPdfItemLabel(item, locale),
+        `${item.quantity}x ${capitalizeProductName(item.product.name)}`,
         formatEuro(charge.payable),
         10,
       )

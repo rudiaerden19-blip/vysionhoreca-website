@@ -3,7 +3,6 @@ import type { KassaCartItem, KassaLastOrderReceipt } from '@/lib/kassa-cart-type
 import { normalizeCategoryVatPercent } from '@/lib/order-vat'
 import { escapeReceiptHtml } from '@/lib/print-receipt-html'
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
-import { formatRetailWeightKgDisplay } from '@/lib/retail-fruit-weight'
 import { retailItemPromoNote } from '@/lib/retail-promo'
 
 export const RETAIL_THERMAL_W = 42
@@ -115,21 +114,11 @@ function thermalCenter(text: string): string {
   return THERMAL_FILL.repeat(startCol) + t
 }
 
-function retailReceiptLineQtyPrefix(
-  item: KassaCartItem,
-  locale: string,
-): string {
-  if (item.product.retail_sale_unit === 'kg') {
-    return `${formatRetailWeightKgDisplay(item.quantity, locale)} kg `
-  }
-  return `${item.quantity}x `
-}
-
 /** Print-agent herkent `Nx …`en zet extra witruimte tussen artikelregels. */
-function thermalItemRow(prefixQty: string, name: string, lineTotal: number): string {
+function thermalItemRow(qty: number, name: string, lineTotal: number): string {
   const price = formatEuroThermal(lineTotal)
   const targetCol = RETAIL_THERMAL_W - price.length
-  const prefix = prefixQty
+  const prefix = `${qty}x `
   let productName = capitalizeProductName(name)
   const maxNameLen = Math.max(1, targetCol - prefix.length - 1)
   if (productName.length > maxNameLen) {
@@ -239,14 +228,11 @@ function appendHelpedByThermal(
 function appendItemsThermal(
   order: KassaLastOrderReceipt,
   lines: string[],
-  labels: RetailReceiptI18n | undefined,
-  locale: string,
+  labels?: RetailReceiptI18n,
 ): void {
   for (const item of order.items) {
     const charge = itemCharge(item, labels)
-    lines.push(
-      thermalItemRow(retailReceiptLineQtyPrefix(item, locale), item.product.name, charge.payable),
-    )
+    lines.push(thermalItemRow(item.quantity, item.product.name, charge.payable))
     if (charge.note) {
       const note = thermalPlainLine(charge.note)
       if (note) lines.push(`  ${note}`.slice(0, RETAIL_THERMAL_W))
@@ -257,15 +243,10 @@ function appendItemsThermal(
   }
 }
 
-function appendItemsHtml(
-  order: KassaLastOrderReceipt,
-  labels: RetailReceiptI18n | undefined,
-  locale: string,
-): string {
+function appendItemsHtml(order: KassaLastOrderReceipt, labels?: RetailReceiptI18n): string {
   return order.items
     .map((i) => {
       const charge = itemCharge(i, labels)
-      const qtyLabel = retailReceiptLineQtyPrefix(i, locale).trimEnd()
       const extras = (i.choices || [])
         .map(
           (c) =>
@@ -275,7 +256,7 @@ function appendItemsHtml(
       const note = charge.note
         ? `<div class="retail-item-extra">${escapeReceiptHtml(charge.note)}</div>`
         : ''
-      return `<div class="retail-item"><span>${escapeReceiptHtml(qtyLabel)} ${escapeReceiptHtml(capitalizeProductName(i.product.name))}</span><span class="amt item-price-right">${formatEuroHtml(charge.payable)}</span></div>${note}${extras}`
+      return `<div class="retail-item"><span>${i.quantity}x ${escapeReceiptHtml(capitalizeProductName(i.product.name))}</span><span class="amt item-price-right">${formatEuroHtml(charge.payable)}</span></div>${note}${extras}`
     })
     .join('')
 }
@@ -288,7 +269,7 @@ export function buildRetailThermalBonLines(opts: {
   draft?: boolean
   dateStr: string
 }): string[] {
-  const { tenantInfo, order, labels, dateStr, locale } = opts
+  const { tenantInfo, order, labels, dateStr } = opts
   const isDraft = !!opts.draft
   const fbVatRate = normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21)
   const { taxTotal, subtotalExcl } = buildTotals(order, fbVatRate)
@@ -333,7 +314,7 @@ export function buildRetailThermalBonLines(opts: {
   lines.push(thermalPadRow(`${labels.receiptBonNrPrefix}${receiptRefDisplay}`, dateStr))
   thermalSectionTitle(labels.sectionOrderBar, lines)
 
-  appendItemsThermal(order, lines, labels, locale)
+  appendItemsThermal(order, lines, labels)
   if (discountEuro > 0.009) {
     lines.push('')
     lines.push(thermalPadMoney(labels.receiptDiscount, -discountEuro))
@@ -369,9 +350,8 @@ export function buildRetailKassaReceiptHtmlBody(opts: {
   labels: RetailReceiptI18n
   isDraft: boolean
   dateStr: string
-  locale?: string
 }): string {
-  const { tenantInfo, order, labels, isDraft, dateStr, locale = 'nl' } = opts
+  const { tenantInfo, order, labels, isDraft, dateStr } = opts
   const fbVatRate = normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21)
   const { taxTotal, subtotalExcl } = buildTotals(order, fbVatRate)
   const receiptRefDisplay = isDraft
@@ -450,7 +430,7 @@ export function buildRetailKassaReceiptHtmlBody(opts: {
         <span>${escapeReceiptHtml(dateStr)}</span>
       </div>
       ${blackBarHtml(labels.sectionOrderBar)}
-      ${appendItemsHtml(order, labels, locale)}
+      ${appendItemsHtml(order, labels)}
       ${
         discountEuro > 0.009
           ? `<div class="money-row"><span class="label-strong">${escapeReceiptHtml(labels.receiptDiscount)}</span><span class="amt">-${formatEuroHtml(discountEuro)}</span></div>`
