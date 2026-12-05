@@ -83,6 +83,7 @@ import {
   isPlausibleRetailScanCode,
   normalizeRetailWedgeCode,
 } from '@/lib/retail-barcode-wedge'
+import { retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
 import {
   allocateRetailPromoCharges,
   formatRetailPromoReceiptNote,
@@ -2190,18 +2191,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (articleSearchActiveRef.current) return
-      if (priceFixOpenRef.current) {
-        if (e.key === 'Enter' || e.key === 'Tab' || e.key === 'NumpadEnter') {
-          e.preventDefault()
-          e.stopPropagation()
-          return
-        }
-        if (session.pushKeyboardEvent(e) !== 'ignore') {
-          e.preventDefault()
-          e.stopPropagation()
-        }
-        return
-      }
+      if (retailPriceFixTypingOwnsKeyboard(priceFixOpenRef.current)) return
       const target = e.target
       if (target instanceof HTMLElement && target !== barcodeCaptureRef.current) {
         const typing =
@@ -2664,6 +2654,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               <span className="text-sm font-semibold text-white/90">{t('retailKassaPage.unknownScanName')}</span>
               <input
                 ref={priceFixNameInputRef}
+                data-testid="retail-price-fix-name"
                 type="text"
                 value={priceFixName}
                 onChange={(e) => setPriceFixName(e.target.value)}
@@ -2676,6 +2667,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               <span className="text-sm font-semibold text-white/90">{t('retailKassaPage.unknownScanPrice')}</span>
               <input
                 ref={priceFixInputRef}
+                data-testid="retail-price-fix-price"
                 type="text"
                 inputMode="decimal"
                 value={priceFixValue}
