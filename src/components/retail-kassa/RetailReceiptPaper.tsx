@@ -34,6 +34,7 @@ export function RetailReceiptPaper({
     labels,
     isDraft: draft,
     dateStr,
+    locale,
   })
 
   return (
