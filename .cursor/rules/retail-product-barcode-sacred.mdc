@@ -1,0 +1,55 @@
+---
+description: HEILIG — retail Nieuw product, scan moet in het barcodevak
+alwaysApply: true
+---
+
+# Retail — barcode bij Nieuw product / intake (HEILIG)
+
+**Status (eigenaar, dec 2026):** bij retail **Nieuw product** en **Scan met telefoon** (intake) moet een handscanner de code **in het zichtbare barcodevak** zetten. De scan mocht niet in een onzichtbaar veld blijven. **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
+
+Kapot was: scan ging naar `productBarcodeScanRef` / `wedgeRef` zonder `formData.barcode` / `setBarcode` te vullen — veld leeg terwijl je scant.
+
+## Ontgrendeling (verplicht in dezelfde gebruikersopdracht)
+
+Alleen wijzigen als de gebruiker letterlijk schrijft:
+
+- **«JE MAG DE RETAIL PRODUCT-BARCODE SCAN WIJZIGEN»**
+
+Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit pad.
+
+## Vast gedrag
+
+1. **Zichtbaar vak:** `data-testid="retail-product-barcode"` — controlled `value` + `onChange`. `inputMode="none"` (schermtoetsenbord niet automatisch).
+2. **Scanner:** `window.addEventListener('keydown', …, true)` alleen in retail-product-modal (`isRetailForm`) of intake-pagina. Toetsen via `retailBarcodeKeyFromEvent` (AZERTY `event.code`). Na elke teken: `appendRetailBarcodeScan` → **zichtbaar** barcode-state (`setFormData` / `setBarcode`).
+3. **Naam, prijs, andere velden:** `retailBarcodeFieldOwnsKey` → **geen** `preventDefault` op toetsen als focus in een ander tekstveld.
+4. Verborgen wedge (`data-osk-ignore`, aria-hidden) mag **fallback** blijven bij Enter; mag **niet** de enige plek zijn waar de scan landt.
+5. **Alleen retail producten.** Horeca-kassa (`admin/kassa`) **niet** wijzigen. Zelfde code **alle tenants**.
+
+## Verboden
+
+```typescript
+// NOOIT — veld blijft leeg
+startProductBarcodeScan → alleen focus op verborgen ref, geen keydown naar zichtbaar vak
+
+// NOOIT — AZERTY-scanner typt &é"' i.p.v. 1234
+retailBarcodeKeyFromEvent zonder wedgeCharFromKeyboardEvent
+
+// NOOIT — barcode in naam/prijs stelen
+retailBarcodeFieldOwnsKey(nameInput) === true
+```
+
+## Beschermde paden
+
+- `src/lib/retail-product-intake.ts` — `retailBarcodeFieldOwnsKey`, `retailBarcodeKeyFromEvent`, `appendRetailBarcodeScan`
+- `src/__tests__/lib/retail-product-barcode-key.test.ts`
+- `src/app/shop/[tenant]/admin/producten/page.tsx` — barcode keydown-effect + zichtbaar barcode-input
+- `src/app/shop/[tenant]/admin/producten/intake/page.tsx` — zelfde scan-flow
+
+## Verplicht vóór commit als dit wél expliciet vrijgegeven is
+
+```bash
+npm test -- --testPathPatterns=retail-product-barcode-key
+npx tsc --noEmit
+```
+
+Faalt een test → geen commit.

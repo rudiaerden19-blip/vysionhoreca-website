@@ -1,6 +1,9 @@
 import { wedgeCharFromKeyboardEvent } from '@/lib/retail-barcode-wedge'
 
-/** Gedeelde barcode-normalisatie (retail product intake + admin producten). */
+/**
+ * Gedeelde barcode-normalisatie (retail product intake + admin producten).
+ * Scan → zichtbaar vak: zie `.cursor/rules/retail-product-barcode-sacred.mdc`
+ */
 export function normalizeRetailProductBarcode(raw: string): string {
   return raw.replace(/\s/g, '').trim()
 }
