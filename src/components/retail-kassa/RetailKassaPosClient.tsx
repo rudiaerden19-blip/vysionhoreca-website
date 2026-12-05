@@ -84,6 +84,10 @@ import {
   normalizeRetailWedgeCode,
 } from '@/lib/retail-barcode-wedge'
 import { retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
+import {
+  focusRetailInputWithoutSystemKeyboard,
+  retailTouchShouldSuppressSystemKeyboard,
+} from '@/lib/retail-system-keyboard'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import {
   allocateRetailPromoCharges,
@@ -533,7 +537,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const applyArticleSearchDomActive = useCallback((el: HTMLInputElement) => {
     articleSearchActiveRef.current = true
     el.readOnly = false
-    el.setAttribute('inputmode', 'search')
+    el.setAttribute('inputmode', 'none')
   }, [])
 
   const closeArticleSearchKeyboard = useCallback(() => {
@@ -572,8 +576,30 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     articleSearchActiveRef.current = true
     setArticleSearchActive(true)
     applyArticleSearchDomActive(el)
-    el.focus({ preventScroll: true })
+    focusRetailInputWithoutSystemKeyboard(el)
   }, [applyArticleSearchDomActive])
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (!retailTouchShouldSuppressSystemKeyboard(e.pointerType)) return
+      const root = document.querySelector('[data-testid="retail-kassa-app"]')
+      if (!(root instanceof HTMLElement)) return
+      const target = e.target
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
+      if (!root.contains(target)) return
+      if (target instanceof HTMLInputElement && target.type === 'file') return
+      if (target === barcodeCaptureRef.current) return
+      if (target.readOnly && target !== scanRef.current) return
+      e.preventDefault()
+      if (target === scanRef.current) {
+        openArticleSearchKeyboard()
+        return
+      }
+      focusRetailInputWithoutSystemKeyboard(target)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [openArticleSearchKeyboard])
 
   useLayoutEffect(() => {
     if (!soundActivated) return
@@ -2580,7 +2606,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               </span>
               <input
                 type="text"
-                inputMode="numeric"
+                inputMode="none"
                 autoComplete="off"
                 value={loyaltyRedeemDraft}
                 onChange={(e) => setLoyaltyRedeemDraft(e.target.value.replace(/\D/g, ''))}
@@ -2912,8 +2938,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               onSubmit={(e) => e.preventDefault()}
             >
               <input
-                type="search"
-                autoFocus
+                type="text"
+                inputMode="none"
                 value={customerQuery}
                 onChange={(e) => setCustomerQuery(e.target.value)}
                 placeholder={t('retailKassaPage.customersSearch')}
@@ -3520,7 +3546,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               <input
                 ref={scanRef}
                 type="text"
-                inputMode={articleSearchActive ? 'search': 'none'}
+                inputMode="none"
                 autoComplete="off"
                 readOnly={!articleSearchActive}
                 data-retail-article-search
@@ -3747,7 +3773,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         {t('retailKassaPage.exchangeOrderNumberLabel')}
                         <input
                           type="text"
-                          inputMode="numeric"
+                          inputMode="none"
                           value={exchangeOrderNumberDraft}
                           onChange={(e) => setExchangeOrderNumberDraft(e.target.value)}
                           className={`rounded-lg px-3 py-2 text-base text-black ${KASSA_POS_FIELD}`}
@@ -4181,7 +4207,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                   <input
                     value={discountDraft}
                     onChange={(e) => setDiscountDraft(e.target.value)}
-                    inputMode="decimal"
+                    inputMode="none"
                     className="w-24 rounded-lg px-2 py-1 text-black"
                   />
                   <button
