@@ -6,6 +6,7 @@ import fs from 'fs'
 import path from 'path'
 import {
   appendRetailBarcodeScan,
+  retailBarcodeCaptureAllowed,
   retailBarcodeFieldOwnsKey,
   retailBarcodeKeyFromEvent,
 } from '@/lib/retail-product-intake'
@@ -50,6 +51,23 @@ describe('retail product barcode scan (frozen)', () => {
     expect(retailBarcodeFieldOwnsKey(document.body, [barcode])).toBe(true)
   })
 
+  it('blokkeert scanner niet als voorraad of verpakking focus heeft', () => {
+    const barcode = document.createElement('input')
+    const stock = document.createElement('input')
+    document.body.appendChild(stock)
+    stock.focus()
+    expect(
+      retailBarcodeCaptureAllowed(document.body, stock, [barcode], false),
+    ).toBe(false)
+    expect(
+      retailBarcodeCaptureAllowed(document.body, stock, [barcode], true),
+    ).toBe(false)
+    expect(retailBarcodeCaptureAllowed(document.body, document.body, [barcode], false)).toBe(
+      true,
+    )
+    stock.remove()
+  })
+
   it('een nieuwe scan vervangt de vorige code, tekens erna plakken eraan', () => {
     expect(appendRetailBarcodeScan('5412', '8', true)).toBe('8')
     expect(appendRetailBarcodeScan('8', '7', false)).toBe('87')
@@ -66,7 +84,9 @@ describe('retail product barcode scan (frozen)', () => {
     const src = fs.readFileSync(PRODUCTEN, 'utf8')
     const block = keydownBlock(src, 'const onKey = (e: KeyboardEvent) => {')
     expect(src).toContain('if (!modalOpen || !isRetailForm) return')
-    expect(block).toContain('retailBarcodeFieldOwnsKey(e.target,')
+    expect(block).toContain('retailBarcodeCaptureAllowed(')
+    expect(block).toContain('document.activeElement')
+    expect(block).toContain('productBarcodeScanActive')
     expect(block).toContain('productBarcodeInputRef.current')
     expect(block).toContain('retailBarcodeKeyFromEvent(e)')
     expect(block).toContain('appendRetailBarcodeScan')

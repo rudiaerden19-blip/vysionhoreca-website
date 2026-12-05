@@ -21,7 +21,7 @@ Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit 
 
 1. **Zichtbaar vak:** `data-testid="retail-product-barcode"` — controlled `value` + `onChange`. `inputMode="none"` (schermtoetsenbord niet automatisch).
 2. **Scanner:** `window.addEventListener('keydown', …, true)` alleen in retail-product-modal (`isRetailForm`) of intake-pagina. Toetsen via `retailBarcodeKeyFromEvent` (AZERTY `event.code`). Na elke teken: `appendRetailBarcodeScan` → **zichtbaar** barcode-state (`setFormData` / `setBarcode`).
-3. **Naam, prijs, andere velden:** `retailBarcodeFieldOwnsKey` → **geen** `preventDefault` op toetsen als focus in een ander tekstveld.
+3. **Voorraad, verpakking, naam, prijs:** `retailBarcodeCaptureAllowed` + `document.activeElement` → **geen** `preventDefault` als focus in een ander veld (ook als `e.target` body is).
 4. Verborgen wedge (`data-osk-ignore`, aria-hidden) mag **fallback** blijven bij Enter; mag **niet** de enige plek zijn waar de scan landt.
 5. **Alleen retail producten.** Horeca-kassa (`admin/kassa`) **niet** wijzigen. Zelfde code **alle tenants**.
 

@@ -48,7 +48,7 @@ import { useVisualViewportBox } from '@/hooks/useScrollFocusedInputAboveKeyboard
 import { isEditableCatalogTextField } from '@/lib/scroll-input-above-keyboard'
 import {
   appendRetailBarcodeScan,
-  retailBarcodeFieldOwnsKey,
+  retailBarcodeCaptureAllowed,
   retailBarcodeKeyFromEvent,
 } from '@/lib/retail-product-intake'
 
@@ -614,10 +614,12 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (
-        !retailBarcodeFieldOwnsKey(e.target, [
-          productBarcodeInputRef.current,
-          productBarcodeScanRef.current,
-        ])
+        !retailBarcodeCaptureAllowed(
+          e.target,
+          document.activeElement,
+          [productBarcodeInputRef.current, productBarcodeScanRef.current],
+          productBarcodeScanActive,
+        )
       ) {
         return
       }

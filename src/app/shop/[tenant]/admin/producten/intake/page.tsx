@@ -18,7 +18,7 @@ import {
 import {
   appendRetailBarcodeScan,
   normalizeRetailProductBarcode,
-  retailBarcodeFieldOwnsKey,
+  retailBarcodeCaptureAllowed,
   retailBarcodeKeyFromEvent,
   retailBarcodeMatchKey,
 } from '@/lib/retail-product-intake'
@@ -301,7 +301,16 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-      if (!retailBarcodeFieldOwnsKey(e.target, [barcodeInputRef.current, wedgeRef.current])) return
+      if (
+        !retailBarcodeCaptureAllowed(
+          e.target,
+          document.activeElement,
+          [barcodeInputRef.current, wedgeRef.current],
+          wedgeListening,
+        )
+      ) {
+        return
+      }
       const key = retailBarcodeKeyFromEvent(e)
       if (key.kind === 'ignore') return
       e.preventDefault()
