@@ -32,6 +32,8 @@ describe('print agent — horeca vs retail isolatie', () => {
     expect(src(retailReceipt)).toMatch(/copies:\s*1/)
     expect(src(retailReceipt)).toMatch(/buildRetailPrintAgentOrderData/)
     expect(src(retailReceipt)).not.toMatch(/buildKassaPrintAgentOrderItem/)
+    expect(src(retailReceipt)).toMatch(/drawerKickTiming/)
+    expect(src(horecaPage)).not.toMatch(/drawerKickTiming/)
 
     const retailPos = src('src/components/retail-kassa/RetailKassaPosClient.tsx')
     expect(retailPos).toMatch(/printRetailKassaReceipt/)
