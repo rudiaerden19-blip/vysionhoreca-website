@@ -237,10 +237,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const welcomeBusinessName = msg?.businessName?.trim() || slugDisplayName
 
   const welcomeIdleView = (
-    <KlantschermDisplayShell
-      visual="static"
-      className="items-center justify-center gap-4 px-6 py-8 text-center"
-    >
+    <KlantschermDisplayShell className="items-center justify-center gap-4 px-6 py-8 text-center">
       <p className="max-w-[96vw] text-[clamp(1.5rem,4vw,2.25rem)] font-semibold text-white/90">
         {KLANTSCHERM_NL.welcomePrefix}
       </p>
@@ -264,10 +261,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
 
   if (msg?.phase === 'thankYou') {
     return (
-      <KlantschermDisplayShell
-        visual="static"
-        className="items-center justify-center gap-8 px-6 py-8 text-center"
-      >
+      <KlantschermDisplayShell className="items-center justify-center gap-8 px-6 py-8 text-center">
         <p className="max-w-[96vw] text-[clamp(2rem,6vw,4.25rem)] font-black leading-tight text-emerald-300">
           {KLANTSCHERM_NL.paymentSuccessTitle}
         </p>
@@ -312,7 +306,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   return (
     <KlantschermDisplayShell>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-[3vmin] py-[4vmin]">
-        <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-white/35 bg-white/20 px-6 py-7 shadow-[0_32px_90px_rgba(49,46,129,0.45)] backdrop-blur-xl sm:rounded-[2rem] sm:px-10 sm:py-9">
+        <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden rounded-2xl border border-white/30 bg-[#1e1b4b]/94 px-6 py-7 shadow-lg sm:px-10 sm:py-9">
           <header className={`text-center ${d.headerWrap}`}>
             <h1 className={d.businessName}>{msg.businessName}</h1>
             <p className={d.phaseTitle}>{title}</p>
