@@ -18,7 +18,11 @@ import {
   RETAIL_RECEIPT_PRINT_STYLES,
 } from '@/lib/retail-kassa/receipt-layout'
 import { buildRetailPrintAgentOrderData } from '@/lib/retail-print-agent-order-data'
-import { isAndroidTabletPrintClient, sendToVysionPrintAgent } from '@/lib/vysion-print-agent-client'
+import {
+  isAndroidTabletPrintClient,
+  openCashDrawer,
+  sendToVysionPrintAgent,
+} from '@/lib/vysion-print-agent-client'
 
 export type RetailReceiptI18n = {
   defaultBusinessName: string
@@ -180,6 +184,15 @@ export type RetailPrintReceiptResult =
   | { ok: true }
   | { ok: false; error: string; fallbackHtml: string }
 
+/** Zelfde regel als horeca: alleen echte contantbetaling, geen conceptbon, geen splits PIN+contant. */
+export function retailKassaOpensCashDrawerAfterPrint(
+  order: KassaLastOrderReceipt,
+  draft?: boolean,
+): boolean {
+  if (draft) return false
+  return ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
+}
+
 export function buildRetailKassaReceiptHtmlDocument(opts: {
   tenantInfo: TenantSettings | null
   order: KassaLastOrderReceipt
@@ -223,8 +236,7 @@ export async function printRetailKassaReceipt(opts: {
     draft: isDraft,
   })
 
-  const isCash =
-    !isDraft && ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
+  const isCash = retailKassaOpensCashDrawerAfterPrint(order, isDraft)
 
   /**
    * BTW-factuur: géén orderData — agent gebruikt dan rijke layout en mist factuurblok uit bonInhoud.
@@ -235,26 +247,41 @@ export async function printRetailKassaReceipt(opts: {
     ? undefined
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
-  const printResult = await sendToVysionPrintAgent({
-    winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-    bonInhoud: bonLines.join('\n'),
-    ...(printOrderData ? { orderData: printOrderData } : {}),
-    businessInfo: {
-      name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-      address: tenantInfo?.address ?? undefined,
-      postalCode: tenantInfo?.postal_code ?? undefined,
-      city: tenantInfo?.city ?? undefined,
-      phone: tenantInfo?.phone ?? undefined,
-      vatNumber: tenantInfo?.btw_number ?? undefined,
-      website: tenantInfo?.website ?? undefined,
-      vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
-    },
-    copies: 1,
-    openDrawer: isCash,
-    receiptMode: 'kassa',
-  })
+  const bonInhoudForAgent =
+    printOrderData ? '' : bonLines.join('\n')
 
-  if (printResult.ok) return { ok: true }
+  const printResult = await sendToVysionPrintAgent(
+    {
+      winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+      bonInhoud: bonInhoudForAgent,
+      ...(printOrderData ? { orderData: printOrderData } : {}),
+      businessInfo: {
+        name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+        address: tenantInfo?.address ?? undefined,
+        postalCode: tenantInfo?.postal_code ?? undefined,
+        city: tenantInfo?.city ?? undefined,
+        phone: tenantInfo?.phone ?? undefined,
+        vatNumber: tenantInfo?.btw_number ?? undefined,
+        website: tenantInfo?.website ?? undefined,
+        vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
+      },
+      copies: 1,
+      /** Lade na bon — geen parallelle GDI-drawer job (voorkomt los strookje vóór de bon). */
+      openDrawer: false,
+      companionKitchen: false,
+      receiptMode: 'kassa',
+    },
+    'http://127.0.0.1:9742',
+    {
+      postAttempts: 1,
+      postTimeoutMs: 25_000,
+    },
+  )
+
+  if (printResult.ok) {
+    if (isCash) await openCashDrawer()
+    return { ok: true }
+  }
 
   const receiptHtml = buildRetailKassaReceiptHtmlDocument({
     tenantInfo,
