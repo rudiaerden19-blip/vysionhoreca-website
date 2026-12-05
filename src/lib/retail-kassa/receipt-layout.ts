@@ -9,30 +9,30 @@ export const RETAIL_THERMAL_W = 42
 
 export const RETAIL_RECEIPT_PRINT_STYLES = `
       @page { size: 80mm auto; margin: 3mm; }
-      body { font-family: 'Courier New', Courier, monospace; font-size:11px; line-height:1.55; color:#000; width:72mm; max-width:72mm; margin:0 auto; padding:8px 4px; }
-      .retail-header { font-family: Helvetica, Arial, sans-serif; text-align:center; margin-bottom:14px; }
-      .retail-logo { max-width:120px;max-height:64px;margin:0 auto 10px;display:block;object-fit:contain; }
-      .retail-name { font-size:22px;font-weight:900;color:#000;margin:6px 0 8px;text-align:center;letter-spacing:0.02em;line-height:1.2; }
-      .retail-header .small { font-size:10px;line-height:1.55;text-align:center;margin:2px 0; }
-      .meta-row { display:flex;justify-content:space-between;align-items:baseline;font-size:10px;margin:12px 0 10px; }
-      .black-bar { background:#000;color:#fff;font-weight:700;font-size:13px;padding:5px 8px;margin:12px 0 8px;width:100%;box-sizing:border-box;text-transform:uppercase;text-align:center; }
-      .black-bar:first-of-type { margin-top:6px; }
-      .retail-item { display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;margin:7px 0;font-size:11px;line-height:1.45; }
-      .retail-item-extra { padding-left:0;margin:4px 0 4px 8px;font-size:10px;line-height:1.4; }
+      body { font-family: 'Courier New', Courier, monospace; font-size:9px; line-height:1.45; color:#000; width:72mm; max-width:72mm; margin:0 auto; padding:6px 4px; }
+      .retail-header { font-family: Helvetica, Arial, sans-serif; text-align:center; margin-bottom:10px; }
+      .retail-logo { max-width:96px;max-height:52px;margin:0 auto 8px;display:block;object-fit:contain; }
+      .retail-name { font-size:13px;font-weight:800;color:#000;margin:4px 0 6px;text-align:center;letter-spacing:0.02em;line-height:1.2; }
+      .retail-header .small { font-size:8px;line-height:1.45;text-align:center;margin:1px 0; }
+      .meta-row { display:flex;justify-content:space-between;align-items:baseline;font-size:8px;margin:8px 0 8px; }
+      .black-bar { background:#000;color:#fff;font-weight:700;font-size:9px;padding:4px 6px;margin:8px 0 6px;width:100%;box-sizing:border-box;text-transform:uppercase;text-align:center; }
+      .black-bar:first-of-type { margin-top:4px; }
+      .retail-item { display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;margin:5px 0;font-size:9px;line-height:1.4; }
+      .retail-item-extra { padding-left:0;margin:3px 0 3px 6px;font-size:8px;line-height:1.35; }
       .amt { font-family:'Courier New',Courier,monospace;font-weight:700;white-space:nowrap; }
       .item-price-right { text-align:right; }
-      .money-row { display:flex;justify-content:space-between;align-items:baseline;margin:5px 0;font-size:11px;line-height:1.45; }
-      .money-row .label-strong { font-weight:900;color:#000; }
-      .money-row .amt { min-width:11ch;text-align:right; }
-      .retail-grand { display:flex;justify-content:space-between;align-items:baseline;font-size:24px;font-weight:900;margin:14px 0 12px;padding:6px 0;line-height:1.15;color:#000; }
+      .money-row { display:flex;justify-content:space-between;align-items:baseline;margin:4px 0;font-size:9px;line-height:1.4; }
+      .money-row .label-strong { font-weight:800;color:#000; }
+      .money-row .amt { min-width:11ch;text-align:right;font-size:9px; }
+      .retail-grand { display:flex;justify-content:space-between;align-items:baseline;font-size:24px;font-weight:900;margin:12px 0 10px;padding:4px 0;line-height:1.15;color:#000; }
       .retail-grand .amt { font-size:24px;font-weight:900;text-align:right; }
-      .pay-line { margin:10px 0 8px;font-size:11px;font-weight:900;color:#000;text-align:center;line-height:1.45; }
-      .footer-thanks { text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:10px;margin-top:16px;line-height:1.55; }
-      .footer-website { text-align:center;font-size:10px;margin-top:8px;line-height:1.45; }
-      .staff-help { text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:10px;margin-top:14px;line-height:1.5; }
-      .staff-help-name { font-weight:700;margin-top:4px; }
-      .loyalty-block { font-size:10px;margin:12px 0;line-height:1.5;text-align:center;font-family:Helvetica,Arial,sans-serif; }
-      .draft-banner { text-align:center;font-weight:700;font-size:10px;margin:10px 0;line-height:1.45;color:#b45309;font-family:Helvetica,Arial,sans-serif; }
+      .pay-line { margin:8px 0 6px;font-size:9px;font-weight:800;color:#000;text-align:center;line-height:1.4; }
+      .footer-thanks { text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:8px;margin-top:12px;line-height:1.45; }
+      .footer-website { text-align:center;font-size:8px;margin-top:6px;line-height:1.4; }
+      .staff-help { text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:8px;margin-top:10px;line-height:1.45; }
+      .staff-help-name { font-weight:700;margin-top:3px; }
+      .loyalty-block { font-size:8px;margin:10px 0;line-height:1.45;text-align:center;font-family:Helvetica,Arial,sans-serif; }
+      .draft-banner { text-align:center;font-weight:700;font-size:8px;margin:8px 0;line-height:1.4;color:#b45309;font-family:Helvetica,Arial,sans-serif; }
       .bold { font-weight:700; }
       .center { text-align:center; }
       @media print { body { width:auto; max-width:80mm; } .black-bar { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
@@ -391,7 +391,7 @@ export function buildRetailKassaReceiptHtmlBody(opts: {
 
   return `
       <div class="retail-header">
-        <div class="bold center" style="font-size:12px;letter-spacing:0.06em;margin-bottom:10px">${escapeReceiptHtml(labels.receiptDocumentTitle)}</div>
+        <div class="bold center" style="font-size:9px;letter-spacing:0.05em;margin-bottom:6px">${escapeReceiptHtml(labels.receiptDocumentTitle)}</div>
         ${
           logoUrl
             ? `<img class="retail-logo" src="${String(logoUrl).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="" />`

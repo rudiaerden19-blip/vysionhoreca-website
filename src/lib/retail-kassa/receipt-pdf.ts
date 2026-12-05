@@ -91,7 +91,7 @@ type TextOpts = {
 }
 
 function textBlock(doc: PdfDoc, y: number, text: string, opts: TextOpts = {}): number {
-  const fontSize = opts.fontSize ?? 10
+  const fontSize = opts.fontSize ?? 8
   const width = opts.width ?? CONTENT_W
   doc.fontSize(fontSize)
   doc.font(opts.bold ? 'Helvetica-Bold': 'Helvetica')
@@ -101,7 +101,7 @@ function textBlock(doc: PdfDoc, y: number, text: string, opts: TextOpts = {}): n
   return y + h + GAP_XS
 }
 
-function rowLeftRight(doc: PdfDoc, y: number, left: string, right: string, fontSize = 10): number {
+function rowLeftRight(doc: PdfDoc, y: number, left: string, right: string, fontSize = 8): number {
   doc.fontSize(fontSize).font('Helvetica')
   doc.text(left, MARGIN, y, { width: CONTENT_W * 0.58, align: 'left', lineGap: 2 })
   doc.text(right, MARGIN, y, { width: CONTENT_W, align: 'right', lineGap: 2 })
@@ -115,7 +115,7 @@ function rowLeftRight(doc: PdfDoc, y: number, left: string, right: string, fontS
 function sectionBlackBar(doc: PdfDoc, y: number, title: string): number {
   doc.rect(MARGIN, y, CONTENT_W, BAR_H).fill('#000000')
   doc.fillColor('#ffffff')
-  doc.fontSize(11).font('Helvetica-Bold')
+  doc.fontSize(9).font('Helvetica-Bold')
   doc.text(title.toUpperCase(), MARGIN, y + 5, { width: CONTENT_W, align: 'center'})
   doc.fillColor('#000000')
   doc.font('Helvetica')
@@ -160,53 +160,53 @@ export function buildRetailKassaReceiptPdfBuffer(opts: {
 
     y = textBlock(doc, y, labels.receiptDocumentTitle, {
       align: 'center',
-      fontSize: 12,
+      fontSize: 8,
       bold: true,
     })
     y += GAP_XS
 
-    y = textBlock(doc, y, shopName, { align: 'center', fontSize: 18, bold: true })
+    y = textBlock(doc, y, shopName, { align: 'center', fontSize: 12, bold: true })
     y += GAP_XS
 
     if (tenantInfo?.address?.trim()) {
-      y = textBlock(doc, y, tenantInfo.address.trim(), { align: 'center', fontSize: 9 })
+      y = textBlock(doc, y, tenantInfo.address.trim(), { align: 'center', fontSize: 8 })
     }
     if (tenantInfo?.postal_code || tenantInfo?.city) {
       y = textBlock(doc, y, `${tenantInfo.postal_code ?? ''} ${tenantInfo.city ?? ''}`.trim(), {
         align: 'center',
-        fontSize: 9,
+        fontSize: 8,
       })
     }
     if (tenantInfo?.btw_number?.trim()) {
       y = textBlock(doc, y, labels.businessVatLabel(tenantInfo.btw_number.trim()), {
         align: 'center',
-        fontSize: 9,
+        fontSize: 8,
       })
     }
     if (tenantInfo?.phone?.trim()) {
       y = textBlock(doc, y, `${labels.telPrefix} ${tenantInfo.phone.trim()}`, {
         align: 'center',
-        fontSize: 9,
+        fontSize: 8,
       })
     }
 
     y += GAP_MD
 
     if (isDraft) {
-      y = textBlock(doc, y, labels.draftBanner.toUpperCase(), { align: 'center', fontSize: 10, bold: true })
+      y = textBlock(doc, y, labels.draftBanner.toUpperCase(), { align: 'center', fontSize: 8, bold: true })
       y += GAP_SM
     }
 
     if (invoice) {
-      y = textBlock(doc, y, labels.invoiceTitle.toUpperCase(), { align: 'center', fontSize: 11, bold: true })
-      y = textBlock(doc, y, invoice.name.trim(), { align: 'center', fontSize: 9 })
-      if (invoice.addressLine) y = textBlock(doc, y, invoice.addressLine.trim(), { align: 'center', fontSize: 9 })
-      if (invoice.postalCity) y = textBlock(doc, y, invoice.postalCity.trim(), { align: 'center', fontSize: 9 })
-      y = textBlock(doc, y, labels.customerVatLabel(invoice.vatNumber), { align: 'center', fontSize: 9, bold: true })
+      y = textBlock(doc, y, labels.invoiceTitle.toUpperCase(), { align: 'center', fontSize: 8, bold: true })
+      y = textBlock(doc, y, invoice.name.trim(), { align: 'center', fontSize: 8 })
+      if (invoice.addressLine) y = textBlock(doc, y, invoice.addressLine.trim(), { align: 'center', fontSize: 8 })
+      if (invoice.postalCity) y = textBlock(doc, y, invoice.postalCity.trim(), { align: 'center', fontSize: 8 })
+      y = textBlock(doc, y, labels.customerVatLabel(invoice.vatNumber), { align: 'center', fontSize: 8, bold: true })
       y += GAP_SM
     }
 
-    y = rowLeftRight(doc, y, `${labels.receiptBonNrPrefix}${receiptRefDisplay}`, dateStr, 10)
+    y = rowLeftRight(doc, y, `${labels.receiptBonNrPrefix}${receiptRefDisplay}`, dateStr, 8)
     y += GAP_SM
 
     y = sectionBlackBar(doc, y, labels.sectionOrderBar)
@@ -222,21 +222,21 @@ export function buildRetailKassaReceiptPdfBuffer(opts: {
         y,
         `${item.quantity}x ${capitalizeProductName(item.product.name)}`,
         formatEuro(charge.payable),
-        10,
+        8,
       )
       if (charge.note) {
-        y = textBlock(doc, y, charge.note, { fontSize: 9 })
+        y = textBlock(doc, y, charge.note, { fontSize: 8 })
       }
     }
 
     if (discountEuro > 0.009) {
       y += GAP_XS
-      y = rowLeftRight(doc, y, labels.receiptDiscount, formatEuro(-discountEuro), 10)
+      y = rowLeftRight(doc, y, labels.receiptDiscount, formatEuro(-discountEuro), 8)
     }
 
     y += GAP_MD
-    y = rowLeftRight(doc, y, labels.subtotal, formatEuro(subtotalExcl), 10)
-    y = rowLeftRight(doc, y, labels.vatSingleLabel, formatEuro(taxTotal), 10)
+    y = rowLeftRight(doc, y, labels.subtotal, formatEuro(subtotalExcl), 8)
+    y = rowLeftRight(doc, y, labels.vatSingleLabel, formatEuro(taxTotal), 8)
     y += GAP_SM
     y = rowLeftRight(doc, y, labels.total.toUpperCase(), formatEuro(order.total), 14)
     y += GAP_LG
@@ -244,36 +244,36 @@ export function buildRetailKassaReceiptPdfBuffer(opts: {
     const L = order.retailLoyalty
     if (L && labels.loyaltyBalanceLine) {
       if (L.memberLabel && labels.loyaltyPassLabel) {
-        y = textBlock(doc, y, labels.loyaltyPassLabel(L.memberLabel), { align: 'center', fontSize: 10, bold: true })
+        y = textBlock(doc, y, labels.loyaltyPassLabel(L.memberLabel), { align: 'center', fontSize: 8, bold: true })
       }
       if (L.pointsRedeemed > 0 && labels.loyaltyRedeemedLine) {
-        y = textBlock(doc, y, labels.loyaltyRedeemedLine(L.pointsRedeemed), { align: 'center', fontSize: 10 })
+        y = textBlock(doc, y, labels.loyaltyRedeemedLine(L.pointsRedeemed), { align: 'center', fontSize: 8 })
       }
       if (L.pointsEarned > 0 && labels.loyaltyEarnedLine) {
-        y = textBlock(doc, y, labels.loyaltyEarnedLine(L.pointsEarned), { align: 'center', fontSize: 10 })
+        y = textBlock(doc, y, labels.loyaltyEarnedLine(L.pointsEarned), { align: 'center', fontSize: 8 })
       }
-      y = textBlock(doc, y, labels.loyaltyBalanceLine(L.pointsBalance), { align: 'center', fontSize: 10, bold: true })
+      y = textBlock(doc, y, labels.loyaltyBalanceLine(L.pointsBalance), { align: 'center', fontSize: 8, bold: true })
       y += GAP_SM
     }
 
     const helpedRaw = order.helpedByStaffName?.trim()
     if (helpedRaw && labels.helpedByIntro) {
-      y = textBlock(doc, y, labels.helpedByIntro, { align: 'center', fontSize: 10 })
-      y = textBlock(doc, y, staffFirstName(helpedRaw), { align: 'center', fontSize: 10, bold: true })
+      y = textBlock(doc, y, labels.helpedByIntro, { align: 'center', fontSize: 8 })
+      y = textBlock(doc, y, staffFirstName(helpedRaw), { align: 'center', fontSize: 8, bold: true })
       y += GAP_SM
     }
 
-    y = textBlock(doc, y, isDraft ? labels.draftFooter : labels.thanks, { align: 'center', fontSize: 10 })
+    y = textBlock(doc, y, isDraft ? labels.draftFooter : labels.thanks, { align: 'center', fontSize: 8 })
     if (!isDraft) {
-      y = textBlock(doc, y, labels.thanksFarewell, { align: 'center', fontSize: 10 })
+      y = textBlock(doc, y, labels.thanksFarewell, { align: 'center', fontSize: 8 })
     }
     y += GAP_MD
 
-    y = textBlock(doc, y, labels.paymentMethodLine(payLabel), { align: 'center', fontSize: 10, bold: true })
+    y = textBlock(doc, y, labels.paymentMethodLine(payLabel), { align: 'center', fontSize: 8, bold: true })
 
     if (tenantInfo?.website?.trim()) {
       y += GAP_SM
-      y = textBlock(doc, y, tenantInfo.website.trim(), { align: 'center', fontSize: 9 })
+      y = textBlock(doc, y, tenantInfo.website.trim(), { align: 'center', fontSize: 8 })
     }
 
     y += MARGIN
