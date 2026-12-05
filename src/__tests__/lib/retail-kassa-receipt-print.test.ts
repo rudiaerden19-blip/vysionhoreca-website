@@ -5,7 +5,7 @@ import type { KassaLastOrderReceipt } from '@/lib/kassa-cart-types'
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
 import {
   buildRetailThermalBonLines,
-  retailKassaOpensCashDrawerAfterPrint,
+  retailKassaOpensCashDrawerWithPrint,
 } from '@/lib/retail-kassa-receipt'
 
 const labels: RetailReceiptI18n = {
@@ -84,10 +84,10 @@ function minimalOrder(): KassaLastOrderReceipt {
 describe('retail kassa bon print (website → agent)', () => {
   it('kassalade: alleen na contante bon (niet PIN/split/concept)', () => {
     const cash = { ...minimalOrder(), paymentMethod: 'CASH' as const }
-    expect(retailKassaOpensCashDrawerAfterPrint(cash)).toBe(true)
-    expect(retailKassaOpensCashDrawerAfterPrint({ ...cash, paymentMethod: 'CARD' })).toBe(false)
-    expect(retailKassaOpensCashDrawerAfterPrint({ ...cash, paymentMethod: 'SPLIT' })).toBe(false)
-    expect(retailKassaOpensCashDrawerAfterPrint(cash, true)).toBe(false)
+    expect(retailKassaOpensCashDrawerWithPrint(cash)).toBe(true)
+    expect(retailKassaOpensCashDrawerWithPrint({ ...cash, paymentMethod: 'CARD' })).toBe(false)
+    expect(retailKassaOpensCashDrawerWithPrint({ ...cash, paymentMethod: 'SPLIT' })).toBe(false)
+    expect(retailKassaOpensCashDrawerWithPrint(cash, true)).toBe(false)
   })
   it('thermal bon: subtotaal, BTW, één totaal — geen Ontvangen/Retour', () => {
     const lines = buildRetailThermalBonLines({
@@ -118,7 +118,11 @@ describe('retail kassa bon print (website → agent)', () => {
     expect(retailReceipt).not.toMatch(/buildKassaPrintAgentOrderItem/)
     expect(retailReceipt).toMatch(/companionKitchen:\s*false/)
     expect(retailReceipt).toMatch(/openDrawer:\s*false/)
-    expect(retailReceipt).toMatch(/await openCashDrawer\(\)/)
+    expect(retailReceipt).toMatch(/if \(isCash\) void openCashDrawer\(\)/)
+    const drawerIdx = retailReceipt.indexOf('void openCashDrawer()')
+    const printIdx = retailReceipt.indexOf('sendToVysionPrintAgent(')
+    expect(drawerIdx).toBeGreaterThan(-1)
+    expect(printIdx).toBeGreaterThan(drawerIdx)
     expect(retailReceipt).toMatch(/postAttempts:\s*1/)
   })
 
