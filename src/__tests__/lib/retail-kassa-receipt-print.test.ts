@@ -117,9 +117,10 @@ describe('retail kassa bon print (website → agent)', () => {
     expect(retailReceipt).toMatch(/retailCustomerInvoice/)
     expect(retailReceipt).not.toMatch(/buildKassaPrintAgentOrderItem/)
     expect(retailReceipt).toMatch(/companionKitchen:\s*false/)
-    expect(retailReceipt).toMatch(/openDrawer:\s*isCash/)
+    expect(retailReceipt).toMatch(/openDrawer:\s*false/)
+    expect(retailReceipt).toMatch(/drawerKickTiming:\s*'before_print'/)
     expect(retailReceipt).not.toMatch(/openCashDrawer/)
-    expect(retailReceipt).not.toMatch(/drawerKickTiming/)
+    expect(retailReceipt).not.toMatch(/openDrawer:\s*isCash/)
     expect(retailReceipt).not.toMatch(/retailKickCashDrawerBeforeBon/)
   })
 
