@@ -188,6 +188,8 @@ function to7bitAsciiLine(s) {
  *  Voor TM-T88V: als RAW write deze bytes filtert door APD, gebruiken we
  *  het GDI ExtEscape PASSTHROUGH-pad (zie open-drawer.ps1). */
 const DRAWER_KICK     = Buffer.from([ESC, 0x70, 0x00, 0x32, 0x32])
+/** Retail: korte puls (~50ms aan) — lade springt terug; geen dubbele 4× kick. */
+const DRAWER_KICK_RETAIL = Buffer.from([ESC, 0x70, 0x00, 0x19, 0xfa])
 
 /**
  * Encodeer tekst naar bytes voor de printer:
@@ -853,6 +855,7 @@ function getScriptPath(scriptName) {
 
 function getPrintScriptPath() { return getScriptPath('print-raw.ps1') }
 function getDrawerScriptPath() { return getScriptPath('open-drawer.ps1') }
+function getRetailDrawerScriptPath() { return getScriptPath('open-drawer-retail.ps1') }
 
 function bodyWantsRawDrawerKick(body) {
   const b = body && typeof body === 'object' ? body : {}
@@ -863,20 +866,45 @@ function bodyWantsRawDrawerKick(body) {
   )
 }
 
-/** Retail: alleen ESC p via print-raw — geen GDI StartPage (geen strookje bon). */
+/** Retail knop «Lade open»: één korte RAW-job (apart van bon). */
 function kickCashDrawerRawSync(printerName) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer-raw' }
   }
-  return printRawWindows(printerName, DRAWER_KICK)
+  const r = printRawWindows(printerName, DRAWER_KICK_RETAIL)
+  if (r.ok) return r
+  return openCashDrawerRetailWindows(printerName)
 }
 
-/** RAW eerst (retail), anders PASSTHROUGH-script (horeca/Epson APD). */
+function openCashDrawerRetailWindows(printerName) {
+  if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
+    return { ok: true, info: 'mock-drawer-retail' }
+  }
+  const ps1 = getRetailDrawerScriptPath()
+  if (!fs.existsSync(ps1)) {
+    return { ok: false, error: 'open-drawer-retail.ps1 niet gevonden.' }
+  }
+  const r = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-PrinterName', printerName],
+    { encoding: 'utf-8', maxBuffer: 1024 * 1024, timeout: 6000, windowsHide: true },
+  )
+  if (r.error) return { ok: false, error: String(r.error.message || r.error) }
+  if (r.status !== 0) {
+    const err = (r.stderr || r.stdout || '').trim() || `exit ${r.status}`
+    return { ok: false, error: err }
+  }
+  return { ok: true, info: (r.stdout || '').trim() }
+}
+
+function prependRetailDrawerKick(payload) {
+  return Buffer.concat([DRAWER_KICK_RETAIL, payload])
+}
+
+/** Retail: alleen retail-pad (geen horeca open-drawer.ps1 met 4× kick). Horeca: GDI-script. */
 function openCashDrawerWindows(printerName, body) {
   if (bodyWantsRawDrawerKick(body)) {
-    const raw = kickCashDrawerRawSync(printerName)
-    if (raw.ok) return raw
-    console.warn('[drawer] RAW kick faalde → GDI fallback:', raw.error)
+    return kickCashDrawerRawSync(printerName)
   }
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer' }
@@ -1049,15 +1077,16 @@ function executePrintRequest(body, cfg) {
   let lastError = null
 
   for (let i = 0; i < copies; i++) {
+    let payloadForCopy = payloadMain
     if (wantDrawer && i === 0 && receiptMode === 'kassa') {
       if (drawerKickRaw) {
-        const kr = kickCashDrawerRawSync(primary)
-        if (!kr.ok) kickCashDrawerWindowsParallel(primary)
+        /** Eén RAW-job: ladekick + bon (Epson APD slikt losse drawer-bytes soms niet). */
+        payloadForCopy = prependRetailDrawerKick(payloadMain)
       } else {
         kickCashDrawerWindowsParallel(primary)
       }
     }
-    const result = printRawWindows(targetPrinter, payloadMain)
+    const result = printRawWindows(targetPrinter, payloadForCopy)
     if (!result.ok) {
       lastError = result.error || 'Print mislukt'
       console.error(`[print] copy ${i + 1}/${copies} (${targetPrinter}) →`, lastError)
@@ -1313,4 +1342,7 @@ module.exports = {
   listWindowsPrintersSync,
   sleepSyncMs,
   DRAWER_KICK,
+  DRAWER_KICK_RETAIL,
+  prependRetailDrawerKick,
+  openCashDrawerRetailWindows,
 }

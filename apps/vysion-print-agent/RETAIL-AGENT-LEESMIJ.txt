@@ -1,17 +1,17 @@
-Vysion Retail Print Agent (2.0.17-retail)
+Vysion Retail Print Agent (2.0.18-retail)
 =========================================
 
 Doel: winkelkassa (retail) — korte RAW-lade vóór de bon, geen strookje
 via GDI. Horeca blijft op de gewone Print Agent.
 
 Installatie (Windows kassa-PC):
-1. Vysion-Retail-Print-Agent-Setup-2.0.17-retail.exe draaien (of win-unpacked map).
+1. Vysion-Retail-Print-Agent-Setup-2.0.18-retail.exe draaien (of win-unpacked map).
 2. Printer + profiel (Epson of TD80) in Instellingen — zelfde als voorheen.
 3. Website: production deploy met retail drawerKickMode raw (main).
 
 Test:
-- Retail-kassa → contant → lade kort, daarna één bon.
-- Knop «Lade open» → RAW-lade, geen lege strook.
+- Contant: lade + bon in één printerjob (geen dubbele kick, geen GDI-strook).
+- «Lade open»: één korte puls; geen oude 4×-kick GDI-script.
 
 Build op Windows (als je alleen bron hebt):
   cd apps/vysion-print-agent
