@@ -18,7 +18,11 @@ import {
   RETAIL_RECEIPT_PRINT_STYLES,
 } from '@/lib/retail-kassa/receipt-layout'
 import { buildRetailPrintAgentOrderData } from '@/lib/retail-print-agent-order-data'
-import { isAndroidTabletPrintClient, sendToVysionPrintAgent } from '@/lib/vysion-print-agent-client'
+import {
+  isAndroidTabletPrintClient,
+  openCashDrawer,
+  sendToVysionPrintAgent,
+} from '@/lib/vysion-print-agent-client'
 
 export type RetailReceiptI18n = {
   defaultBusinessName: string
@@ -189,6 +193,15 @@ export function retailKassaOpensCashDrawerWithPrint(
   return ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 }
 
+const RETAIL_DRAWER_SETTLE_MS = 700
+
+async function retailDrawerPulseBeforeBon(): Promise<void> {
+  await openCashDrawer('http://127.0.0.1:9742', { timeoutMs: 15_000 })
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, RETAIL_DRAWER_SETTLE_MS)
+  })
+}
+
 export function buildRetailKassaReceiptHtmlDocument(opts: {
   tenantInfo: TenantSettings | null
   order: KassaLastOrderReceipt
@@ -243,34 +256,29 @@ export async function printRetailKassaReceipt(opts: {
     ? undefined
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
-  const printResult = await sendToVysionPrintAgent(
-    {
-      winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-      /** Zelfde als horeca: bonInhoud + orderData; agent negeert tekst bij orderData. */
-      bonInhoud: bonLines.join('\n'),
-      ...(printOrderData ? { orderData: printOrderData } : {}),
-      businessInfo: {
-        name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-        address: tenantInfo?.address ?? undefined,
-        postalCode: tenantInfo?.postal_code ?? undefined,
-        city: tenantInfo?.city ?? undefined,
-        phone: tenantInfo?.phone ?? undefined,
-        vatNumber: tenantInfo?.btw_number ?? undefined,
-        website: tenantInfo?.website ?? undefined,
-        vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
-      },
-      copies: 1,
-      openDrawer: false,
-      ...(isCash ? { drawerKickTiming: 'before_print' as const } : {}),
-      companionKitchen: false,
-      receiptMode: 'kassa',
+  if (isCash) {
+    await retailDrawerPulseBeforeBon()
+  }
+
+  const printResult = await sendToVysionPrintAgent({
+    winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+    bonInhoud: bonLines.join('\n'),
+    ...(printOrderData ? { orderData: printOrderData } : {}),
+    businessInfo: {
+      name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+      address: tenantInfo?.address ?? undefined,
+      postalCode: tenantInfo?.postal_code ?? undefined,
+      city: tenantInfo?.city ?? undefined,
+      phone: tenantInfo?.phone ?? undefined,
+      vatNumber: tenantInfo?.btw_number ?? undefined,
+      website: tenantInfo?.website ?? undefined,
+      vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
     },
-    'http://127.0.0.1:9742',
-    {
-      postAttempts: 1,
-      postTimeoutMs: 25_000,
-    },
-  )
+    copies: 1,
+    openDrawer: false,
+    companionKitchen: false,
+    receiptMode: 'kassa',
+  })
 
   if (printResult.ok) return { ok: true }
 
