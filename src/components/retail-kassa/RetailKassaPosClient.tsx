@@ -876,6 +876,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       splitCard,
     ],
     listenQrPayStatus: true,
+    profile: 'retail',
   })
 
   useRetailKlantschermGuard(tenant, klantschermEnabled)
@@ -2779,14 +2780,14 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           if (method === 'CASH') {
             setCustomerDisplayShowQr(false)
           } else if (klantschermEnabled) {
-            ensureKlantschermPopupOpen(tenant)
+            ensureKlantschermPopupOpen(tenant, { retailLightPulse: true, forceOpen: true })
             setCustomerDisplayShowQr(true)
           }
           if (
             klantschermEnabled &&
             (method === 'CARD' || method === 'BANCONTACT')
           ) {
-            ensureKlantschermPopupOpen(tenant)
+            ensureKlantschermPopupOpen(tenant, { retailLightPulse: true, forceOpen: true })
             setKlantschermBankPayPending({ kind: 'single', method })
             setShowPaymentModal(false)
             return
@@ -2798,7 +2799,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           setSplitCash(0)
           setSplitCard(payTotal)
           if (klantschermEnabled) {
-            ensureKlantschermPopupOpen(tenant)
+            ensureKlantschermPopupOpen(tenant, { retailLightPulse: true, forceOpen: true })
             setCustomerDisplayShowQr(payTotal > 0)
           }
           setShowSplitModal(true)

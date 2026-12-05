@@ -2,6 +2,7 @@ import {
   getOrCreateKlantschermSessionToken,
   klantschermPublicUrl,
 } from '@/lib/klantscherm-session-token'
+import { isKlantschermAliveRecently } from '@/lib/klantscherm-alive'
 import {
   applyCustomerDisplayWindowBounds,
   buildCustomerDisplayPopupFeatures,
@@ -20,6 +21,16 @@ export function klantschermPopupWindowName(tenantSlug: string): string {
 
 /** Vensters die wij via syncOpen hebben geopend — géén window.open('') (maakt in Electron lege «vysion-print-agent»-vensters). */
 const klantschermPopupRefByTenant = new Map<string, Window>()
+
+const RETAIL_OPEN_DEBOUNCE_MS = 45_000
+const lastRetailOpenAttemptByTenant = new Map<string, number>()
+
+export type KlantschermPopupOpenOpts = {
+  /** Retail winkelkassa: korte pulse, geen focus-spam, debounce heropenen. */
+  retailLightPulse?: boolean
+  /** Betalen / expliciete klik: debounce overslaan. */
+  forceOpen?: boolean
+}
 
 function rememberKlantschermPopupRef(tenantSlug: string, w: Window | null): void {
   const key = tenantSlug.trim()
@@ -53,15 +64,40 @@ export function probeKlantschermPopup(tenantSlug: string): Window | null {
   }
 }
 
-/** Opent opnieuw tot het venster er is — idempotent. */
-export function ensureKlantschermPopupOpen(tenantSlug: string): boolean {
+function shouldSkipRetailAutoOpen(tenantSlug: string, opts?: KlantschermPopupOpenOpts): boolean {
+  if (opts?.forceOpen) return false
+  if (!opts?.retailLightPulse) return false
   if (probeKlantschermPopup(tenantSlug)) return true
-  return syncOpenKlantschermPopup(tenantSlug) != null
+  if (isKlantschermAliveRecently(tenantSlug)) return true
+  const key = tenantSlug.trim()
+  const last = lastRetailOpenAttemptByTenant.get(key) ?? 0
+  return Date.now() - last < RETAIL_OPEN_DEBOUNCE_MS
+}
+
+/** Opent opnieuw tot het venster er is — idempotent. */
+export function ensureKlantschermPopupOpen(
+  tenantSlug: string,
+  opts?: KlantschermPopupOpenOpts,
+): boolean {
+  if (probeKlantschermPopup(tenantSlug)) return true
+  if (shouldSkipRetailAutoOpen(tenantSlug, opts)) return isKlantschermAliveRecently(tenantSlug)
+  return syncOpenKlantschermPopup(tenantSlug, opts) != null
 }
 
 /** Opent of hergebruikt klantscherm-popup (sync — geldt als user-gesture bij menu-klik). */
-export function syncOpenKlantschermPopup(tenantSlug: string): Window | null {
+export function syncOpenKlantschermPopup(
+  tenantSlug: string,
+  opts?: KlantschermPopupOpenOpts,
+): Window | null {
   if (typeof window === 'undefined') return null
+  const retail = !!opts?.retailLightPulse
+  if (retail && shouldSkipRetailAutoOpen(tenantSlug, opts) && !probeKlantschermPopup(tenantSlug)) {
+    if (isKlantschermAliveRecently(tenantSlug)) return null
+  }
+  if (retail) {
+    lastRetailOpenAttemptByTenant.set(tenantSlug.trim(), Date.now())
+  }
+
   const tok = getOrCreateKlantschermSessionToken(tenantSlug)
   const url = klantschermPublicUrl(tenantSlug, tok, window.location.origin)
   const winName = klantschermPopupWindowName(tenantSlug)
@@ -81,9 +117,16 @@ export function syncOpenKlantschermPopup(tenantSlug: string): Window | null {
   rememberKlantschermPopupRef(tenantSlug, w)
   w.addEventListener('beforeunload', () => rememberKlantschermPopupRef(tenantSlug, null), { once: true })
 
+  const pulseDuration = retail ? 6_000 : 20_000
+  const pulseIntervalMs = retail ? 900 : 550
+  const focusOnlyFirst = retail ? true : false
+
   if (syncBounds) {
     applyCustomerDisplayWindowBounds(w, syncBounds)
-    pulseApplyCustomerDisplayBounds(w, syncBounds, 20_000, { focusOnlyFirst: false })
+    pulseApplyCustomerDisplayBounds(w, syncBounds, pulseDuration, {
+      intervalMs: pulseIntervalMs,
+      focusOnlyFirst,
+    })
   }
 
   void prefetchCustomerDisplayBounds(window)
@@ -92,7 +135,10 @@ export function syncOpenKlantschermPopup(tenantSlug: string): Window | null {
     const bounds = fresh ?? syncBounds
     if (fresh) writeCachedSecondaryBounds(fresh)
     if (bounds && !w.closed) {
-      pulseApplyCustomerDisplayBounds(w, bounds, 20_000, { focusOnlyFirst: false })
+      pulseApplyCustomerDisplayBounds(w, bounds, pulseDuration, {
+        intervalMs: pulseIntervalMs,
+        focusOnlyFirst,
+      })
       await positionCustomerDisplayWindow(w)
     }
   })()
@@ -111,5 +157,5 @@ export function openKlantschermBeforeRetailKassaNav(
   klantschermOn: boolean,
 ): void {
   if (!klantschermOn || !isRetailKassaPosHref(href, tenantSlug)) return
-  syncOpenKlantschermPopup(tenantSlug)
+  syncOpenKlantschermPopup(tenantSlug, { retailLightPulse: true })
 }

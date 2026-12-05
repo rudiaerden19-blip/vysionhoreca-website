@@ -33,6 +33,8 @@ export function useKassaKlantschermBroadcast(opts: {
   /** Extra deps voor sync-effect. */
   syncDeps: readonly unknown[]
   listenQrPayStatus?: boolean
+  /** Alleen winkelkassa: minder CPU/GPU (sync bij wijziging, geen 12s popup-watchdog). */
+  profile?: 'default' | 'retail'
 }) {
   const {
     tenant,
@@ -43,7 +45,10 @@ export function useKassaKlantschermBroadcast(opts: {
     messageRef,
     syncDeps,
     listenQrPayStatus = false,
+    profile = 'default',
   } = opts
+  const retailProfile = profile === 'retail'
+  const retailPopupOpts = retailProfile ? { retailLightPulse: true as const } : undefined
 
   const [customerDisplayToken, setCustomerDisplayToken] = useState<string | null>(null)
   const [customerDisplayShowQr, setCustomerDisplayShowQr] = useState(false)
@@ -55,6 +60,7 @@ export function useKassaKlantschermBroadcast(opts: {
     null,
   )
   const customerDisplayBcRef = useRef<BroadcastChannel | null>(null)
+  const lastPushedPayloadRef = useRef<string>('')
 
   useEffect(() => {
     if (!tenantReady) return
@@ -155,7 +161,10 @@ export function useKassaKlantschermBroadcast(opts: {
 
   const openKlantschermWindow = useCallback((): boolean => {
     if (typeof window === 'undefined' || !klantschermEnabled) return false
-    const w = syncOpenKlantschermPopup(tenant)
+    const w = syncOpenKlantschermPopup(
+      tenant,
+      retailProfile ? { ...retailPopupOpts, forceOpen: true } : retailPopupOpts,
+    )
     if (!w) {
       window.alert(t('kassaApp.customerDisplayOpenFailed'))
       return false
@@ -163,9 +172,10 @@ export function useKassaKlantschermBroadcast(opts: {
     const tok = readKlantschermSessionToken(tenant)
     if (tok && tok !== customerDisplayToken) setCustomerDisplayToken(tok)
     return true
-  }, [tenant, customerDisplayToken, klantschermEnabled, t])
+  }, [tenant, customerDisplayToken, klantschermEnabled, retailPopupOpts, t])
 
   useEffect(() => {
+    if (retailProfile) return
     if (!klantschermEnabled || typeof window === 'undefined' || !tenantReady) return
 
     const ensureOpen = () => {
@@ -187,12 +197,15 @@ export function useKassaKlantschermBroadcast(opts: {
       bootIds.forEach((id) => window.clearTimeout(id))
       window.clearInterval(watchdog)
     }
-  }, [klantschermEnabled, tenant, tenantReady, openKlantschermWindow])
+  }, [klantschermEnabled, retailProfile, tenant, tenantReady, openKlantschermWindow])
 
   useEffect(() => {
     if (!customerDisplayToken || !klantschermEnabled) return
     const push = () => {
       const message = messageRef.current()
+      const payload = JSON.stringify(message)
+      if (retailProfile && payload === lastPushedPayloadRef.current) return
+      lastPushedPayloadRef.current = payload
       try {
         customerDisplayBcRef.current?.postMessage(message)
         if (customerDisplayToken) {
@@ -203,10 +216,10 @@ export function useKassaKlantschermBroadcast(opts: {
       }
     }
     const tmr = window.setTimeout(push, 60)
-    const heartbeat = window.setInterval(push, 1_000)
+    const heartbeat = retailProfile ? null : window.setInterval(push, 1_000)
     return () => {
       window.clearTimeout(tmr)
-      window.clearInterval(heartbeat)
+      if (heartbeat != null) window.clearInterval(heartbeat)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- syncDeps supplied by caller
   }, [

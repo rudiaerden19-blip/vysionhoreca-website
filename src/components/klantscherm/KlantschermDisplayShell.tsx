@@ -7,10 +7,21 @@ import styles from '@/components/klantscherm/klantscherm-display-shell.module.cs
 export function KlantschermDisplayShell({
   children,
   className = '',
+  /** `static` = welkom/idle zonder animatie en blur-blobs. */
+  visual = 'animated',
 }: {
   children: ReactNode
   className?: string
+  visual?: 'animated' | 'static'
 }) {
+  if (visual === 'static') {
+    return (
+      <div className={styles.shellStatic}>
+        <div className={styles.meshStatic} aria-hidden />
+        <div className={`${styles.content} ${className}`.trim()}>{children}</div>
+      </div>
+    )
+  }
   return (
     <div className={styles.shell}>
       <div className={styles.mesh} aria-hidden />

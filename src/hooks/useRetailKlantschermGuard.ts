@@ -1,20 +1,25 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { isKlantschermAliveRecently } from '@/lib/klantscherm-alive'
 import {
-  ensureKlantschermPopupOpen,
   probeKlantschermPopup,
   syncOpenKlantschermPopup,
+  type KlantschermPopupOpenOpts,
 } from '@/lib/open-klantscherm-popup'
 import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
 
-const WATCHDOG_MS = 8_000
-const BOOT_RETRIES_MS = [0, 600, 1_800, 4_500, 10_000] as const
+const WATCHDOG_MS = 45_000
+const BOOT_RETRIES_MS = [0, 1_500] as const
+
+const RETAIL_POPUP_OPTS: KlantschermPopupOpenOpts = { retailLightPulse: true }
 
 /**
- * Retail: klantscherm mag niet wegvallen — heropen bij start, focus en periodiek.
+ * Retail: klantscherm mag niet wegvallen — één rustige watchdog (geen dubbele 8s+12s met broadcast).
  */
 export function useRetailKlantschermGuard(tenant: string, enabled: boolean): void {
+  const userOpenRef = useRef(false)
+
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return
 
@@ -22,20 +27,30 @@ export function useRetailKlantschermGuard(tenant: string, enabled: boolean): voi
 
     const open = () => {
       if (probeKlantschermPopup(tenant)) return true
-      return syncOpenKlantschermPopup(tenant) != null
+      if (isKlantschermAliveRecently(tenant)) return true
+      return syncOpenKlantschermPopup(tenant, RETAIL_POPUP_OPTS) != null
     }
 
     const bootTimers = BOOT_RETRIES_MS.map((ms) => window.setTimeout(() => open(), ms))
 
     const watchdog = window.setInterval(() => {
-      if (!probeKlantschermPopup(tenant)) open()
+      if (probeKlantschermPopup(tenant)) return
+      if (isKlantschermAliveRecently(tenant)) return
+      open()
     }, WATCHDOG_MS)
 
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      ensureKlantschermPopupOpen(tenant)
+      if (probeKlantschermPopup(tenant) || isKlantschermAliveRecently(tenant)) return
+      if (!userOpenRef.current) return
+      open()
     }
-    const onFocus = () => ensureKlantschermPopupOpen(tenant)
+
+    const onFocus = () => {
+      userOpenRef.current = true
+      if (probeKlantschermPopup(tenant) || isKlantschermAliveRecently(tenant)) return
+      open()
+    }
 
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)

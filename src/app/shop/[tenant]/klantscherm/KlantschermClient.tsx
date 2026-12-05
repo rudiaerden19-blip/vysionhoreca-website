@@ -14,6 +14,7 @@ import { positionCustomerDisplayWindow } from '@/lib/kassa-customer-display-wind
 import { KLANTSCHERM_NL } from '@/lib/klantscherm-nl-copy'
 import { KlantschermQrPayView } from '@/components/klantscherm/KlantschermQrPayView'
 import { KlantschermDisplayShell } from '@/components/klantscherm/KlantschermDisplayShell'
+import { writeKlantschermAlive } from '@/lib/klantscherm-alive'
 
 function klantschermOrderDensityStyle(lineCount: number) {
   if (lineCount <= 6) {
@@ -61,6 +62,14 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const [qrState, setQrState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const [qrFailureMessage, setQrFailureMessage] = useState<string | undefined>()
   const qrCreateKeyRef = useRef<string>('')
+  const msgFingerprintRef = useRef<string>('')
+
+  const applyCustomerDisplayMessage = (next: KassaCustomerDisplayMessage) => {
+    const fp = JSON.stringify(next)
+    if (fp === msgFingerprintRef.current) return
+    msgFingerprintRef.current = fp
+    setMsg(next)
+  }
 
   const channelName = useMemo(() => {
     if (!sessionToken) return null
@@ -69,9 +78,16 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
 
   useEffect(() => {
     if (!sessionToken) return
+    writeKlantschermAlive(tenant)
+    const aliveId = window.setInterval(() => writeKlantschermAlive(tenant), 5_000)
+    return () => window.clearInterval(aliveId)
+  }, [tenant, sessionToken])
+
+  useEffect(() => {
+    if (!sessionToken) return
     const applyFromLocalStorage = () => {
       const local = readKassaKlantschermLocalPayload(tenant, sessionToken)
-      if (local) setMsg(local)
+      if (local) applyCustomerDisplayMessage(local)
     }
     applyFromLocalStorage()
     const storageKey = kassaKlantschermLocalPayloadKey(tenant, sessionToken)
@@ -80,11 +96,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
       applyFromLocalStorage()
     }
     window.addEventListener('storage', onStorage)
-    const pollId = window.setInterval(applyFromLocalStorage, 1_000)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      window.clearInterval(pollId)
-    }
+    return () => window.removeEventListener('storage', onStorage)
   }, [tenant, sessionToken])
 
   useEffect(() => {
@@ -94,7 +106,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
       const data = ev.data
       if (!isKassaCustomerDisplayMessage(data)) return
       if (data.tenantSlug !== tenant) return
-      setMsg(data)
+      applyCustomerDisplayMessage(data)
     }
     return () => {
       bc.close()
@@ -220,7 +232,10 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
   const welcomeBusinessName = msg?.businessName?.trim() || slugDisplayName
 
   const welcomeIdleView = (
-    <KlantschermDisplayShell className="items-center justify-center gap-4 px-6 py-8 text-center">
+    <KlantschermDisplayShell
+      visual="static"
+      className="items-center justify-center gap-4 px-6 py-8 text-center"
+    >
       <p className="max-w-[96vw] text-[clamp(1.5rem,4vw,2.25rem)] font-semibold text-white/90">
         {KLANTSCHERM_NL.welcomePrefix}
       </p>
@@ -244,7 +259,10 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
 
   if (msg?.phase === 'thankYou') {
     return (
-      <KlantschermDisplayShell className="items-center justify-center gap-8 px-6 py-8 text-center">
+      <KlantschermDisplayShell
+        visual="static"
+        className="items-center justify-center gap-8 px-6 py-8 text-center"
+      >
         <p className="max-w-[96vw] text-[clamp(2rem,6vw,4.25rem)] font-black leading-tight text-emerald-300">
           {KLANTSCHERM_NL.paymentSuccessTitle}
         </p>

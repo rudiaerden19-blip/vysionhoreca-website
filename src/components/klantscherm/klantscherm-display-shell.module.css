@@ -88,3 +88,22 @@
     background-position: 100% 60%;
   }
 }
+
+/* Idle/welkom: geen animatie, geen zware blur — minder GPU op klantmonitor. */
+.shellStatic {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  height: 100dvh;
+  width: 100vw;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.meshStatic {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #312e81 0%, #5b21b6 42%, #9d174d 100%);
+  background-size: 100% 100%;
+}
