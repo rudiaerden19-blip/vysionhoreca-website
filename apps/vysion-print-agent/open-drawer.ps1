@@ -3,18 +3,23 @@
 #   2) WritePrinter RAW           (klassiek, werkt voor Generic/Text-Only)
 # Het script geeft pas een fout terug als BEIDE methoden falen.
 param(
-  [Parameter(Mandatory = $true)][string]$PrinterName
+  [Parameter(Mandatory = $true)][string]$PrinterName,
+  [switch]$RetailShort
 )
 
 $ErrorActionPreference = 'Continue'
 
-# 4 drawer-kick varianten in 1 buffer (pin 2 + pin 5, ESC p + DLE DC4)
-$kick = [byte[]]@(
-  0x1B, 0x70, 0x00, 0x32, 0x32,
-  0x1B, 0x70, 0x01, 0x32, 0x32,
-  0x10, 0x14, 0x01, 0x00, 0x32,
-  0x10, 0x14, 0x01, 0x01, 0x32
-)
+# Retail bon: 1× ESC p pin 2 (kortere puls). Standaard: 4 varianten voor brede compatibiliteit.
+if ($RetailShort) {
+  $kick = [byte[]]@(0x1B, 0x70, 0x00, 0x32, 0x32)
+} else {
+  $kick = [byte[]]@(
+    0x1B, 0x70, 0x00, 0x32, 0x32,
+    0x1B, 0x70, 0x01, 0x32, 0x32,
+    0x10, 0x14, 0x01, 0x00, 0x32,
+    0x10, 0x14, 0x01, 0x01, 0x32
+  )
+}
 
 Add-Type -TypeDefinition @'
 using System;
@@ -121,7 +126,7 @@ public class DrawerHelper {
 $ok1 = $false
 $ok2 = $false
 try { $ok1 = [DrawerHelper]::TryPassthrough($PrinterName, $kick) } catch { }
-Start-Sleep -Milliseconds 150
+if (-not $RetailShort) { Start-Sleep -Milliseconds 150 }
 try { $ok2 = [DrawerHelper]::TryRawWrite($PrinterName, $kick) } catch { }
 
 if ($ok1 -or $ok2) {

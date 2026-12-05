@@ -101,8 +101,8 @@ export type VysionPrintAgentBody = {
   /** false = geen auto-keukenbon na kassabon (Print Agent companionKitchen). */
   companionKitchen?: boolean
   /**
-   * Retail winkelkassa: één korte lade in dezelfde RAW-job vóór de bon.
-   * Gebruik met openDrawer: false — horeca blijft openDrawer gebruiken.
+   * Retail winkelkassa: lade vóór de bon via agent PASSTHROUGH (openDrawer uit).
+   * Horeca blijft openDrawer gebruiken.
    */
   drawerKickTiming?: 'before_print'
 }
