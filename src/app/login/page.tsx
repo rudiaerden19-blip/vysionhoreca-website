@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { isRetailKassaLoginNextPath } from '@/lib/retail-kassa-login-osk'
 import Link from 'next/link'
@@ -48,7 +48,7 @@ function stayOnMainDomainForShopSession(hostname: string): boolean {
   )
 }
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const retailKassaLoginOsk = isRetailKassaLoginNextPath(searchParams.get('next'))
@@ -518,5 +518,13 @@ export default function LoginPage() {
         </footer>
       </div>
     </main>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   )
 }
