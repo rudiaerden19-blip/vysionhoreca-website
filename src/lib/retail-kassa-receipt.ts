@@ -18,11 +18,7 @@ import {
   RETAIL_RECEIPT_PRINT_STYLES,
 } from '@/lib/retail-kassa/receipt-layout'
 import { buildRetailPrintAgentOrderData } from '@/lib/retail-print-agent-order-data'
-import {
-  isAndroidTabletPrintClient,
-  openCashDrawer,
-  sendToVysionPrintAgent,
-} from '@/lib/vysion-print-agent-client'
+import { isAndroidTabletPrintClient, sendToVysionPrintAgent } from '@/lib/vysion-print-agent-client'
 
 export type RetailReceiptI18n = {
   defaultBusinessName: string
@@ -193,16 +189,6 @@ export function retailKassaOpensCashDrawerWithPrint(
   return ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 }
 
-/** USB-spool los na /drawer vóór RAW-bon — anders blijft lade geblokkeerd tot print klaar is. */
-const RETAIL_DRAWER_BEFORE_PRINT_SETTLE_MS = 600
-
-async function retailKickCashDrawerBeforeBon(): Promise<void> {
-  await openCashDrawer()
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, RETAIL_DRAWER_BEFORE_PRINT_SETTLE_MS)
-  })
-}
-
 export function buildRetailKassaReceiptHtmlDocument(opts: {
   tenantInfo: TenantSettings | null
   order: KassaLastOrderReceipt
@@ -257,17 +243,11 @@ export async function printRetailKassaReceipt(opts: {
     ? undefined
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
-  const bonInhoudForAgent =
-    printOrderData ? '' : bonLines.join('\n')
-
-  if (isCash) {
-    await retailKickCashDrawerBeforeBon()
-  }
-
   const printResult = await sendToVysionPrintAgent(
     {
       winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-      bonInhoud: bonInhoudForAgent,
+      /** Zelfde als horeca: bonInhoud + orderData; agent negeert tekst bij orderData. */
+      bonInhoud: bonLines.join('\n'),
       ...(printOrderData ? { orderData: printOrderData } : {}),
       businessInfo: {
         name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
@@ -280,7 +260,8 @@ export async function printRetailKassaReceipt(opts: {
         vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
       },
       copies: 1,
-      openDrawer: false,
+      /** Eén /print-job (parallelle lade-kick in agent) — géén aparte /drawer (strookje + lade na bon). */
+      openDrawer: isCash,
       companionKitchen: false,
       receiptMode: 'kassa',
     },
