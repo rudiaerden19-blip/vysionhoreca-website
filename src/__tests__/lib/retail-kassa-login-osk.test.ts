@@ -10,6 +10,10 @@ describe('retail-kassa-login-osk', () => {
     ).toBe(true)
   })
 
+  it('subdomein next /admin/retail-kassa telt mee', () => {
+    expect(isRetailKassaLoginNextPath('/admin/retail-kassa')).toBe(true)
+  })
+
   it('horeca-kassa en andere paden niet', () => {
     expect(isRetailKassaLoginNextPath('/shop/demo-frituur/admin/kassa')).toBe(false)
     expect(isRetailKassaLoginNextPath('/shop/demo-frituur/admin')).toBe(false)
