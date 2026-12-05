@@ -1,0 +1,115 @@
+---
+description: HEILIG — retail fruit per kilo (kassa-knop Fruit, gewicht, admin kg)
+alwaysApply: true
+---
+
+# Retail — fruit per kilo (HEILIG)
+
+**Status (eigenaar, dec 2026):** Mirams / alle retail-tenants: product **Fruit per kilo** in admin, knop **Fruit** naast **Klanten**, lijst → gewicht → mandje, bon in kg. Meerdere keren kapot door revert + lege lijst (catalogus zonder `retail_sale_unit`). **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
+
+## Ontgrendeling (verplicht in dezelfde gebruikersopdracht)
+
+Alleen wijzigen als de gebruiker letterlijk schrijft:
+
+- **«JE MAG DE RETAIL FRUIT FLOW WIJZIGEN»**
+
+Zonder die zin: geen writes, geen refactor, geen “kleine fix” in dit pad (ook geen barcode-/scanner-wijziging die fruit-kg raakt).
+
+## Vast gedrag (niet onderhandelbaar)
+
+### Admin producten (winkel)
+
+1. Checkbox **«Fruit — verkopen per kilo»** → `retail_sale_unit = 'kg'`, barcode **niet** verplicht bij opslaan.
+2. Prijslabel **prijs per kilo** bij `kg`.
+3. Opslaan via **Retail/winkel**-modus; API accepteert `kg` in `retail_sale_unit`.
+4. Geen hardcoded tenant-slug.
+
+### Retail-kassa
+
+1. Knop **Fruit** (`data-testid="retail-nav-fruit"`) in modus **Verkoop**, naast **Klanten** (niet achter snelmenu).
+2. Bij openen Fruit: catalogus **verversen** (`invalidateRetailPosSkuCache` + `reload({ fresh: true })`).
+3. Lijst = `filterRetailFruitSkus`: alleen `saleUnit === 'kg'` en `price > 0`.
+4. Twee stappen: kies product → **gewicht (kg)** → in mandje; aparte regels per weging (`retailWeightedCartLineKey`).
+5. Scan-barcode-flow en **Verkoopprijs-popup** blijven gescheiden — fruit komt via knop Fruit, niet via verplichte barcode op kg-product.
+
+### Catalogus / API
+
+1. `retail-pos-catalog`: `saleUnit` uit `retail_sale_unit`; bij promo-fout **fallback `PRODUCT_SELECT_UNIT`**, niet kale `PRODUCT_SELECT` zonder eenheid.
+2. `save-product` Zod: `kg` in enum voor `retail_sale_unit`.
+
+### Bon / promo / Z
+
+1. Kg-regels: `soldByWeightKg`, promo **niet** op kg-regels; bon toont gewicht (`receipt-layout` + `retail_sale_unit` kg).
+2. Omzet/Z via bestaande retail-verkoopflow bij betaling — geen aparte fruit-Z-hack.
+
+## Verboden
+
+```typescript
+// NOOIT — lege fruitlijst na goed product
+.select(PRODUCT_SELECT) // fallback zonder retail_sale_unit
+
+// NOOIT — banaan niet opslaan als kg
+retail_sale_unit: z.enum(['stuk', 'doos', 'bak', 'pallet']) // kg weglaten
+
+// NOOIT — fruit terug naar alleen tray/snelmenu zonder eigenaar-opdracht
+// NOOIT — barcode verplicht bij retail_sale_unit === 'kg'
+
+// NOOIT — per tenant
+if (tenantSlug === 'mirams-market') { ... }
+```
+
+## Beschermde paden (geen writes zonder ontgrendeling)
+
+**Kern**
+
+- `src/lib/retail-fruit-weight.ts`
+- `src/__tests__/lib/retail-fruit-weight.test.ts`
+- `src/components/retail-kassa/RetailFruitWeightDialog.tsx`
+
+**Kassa (alleen fruit-blokken in)**
+
+- `src/components/retail-kassa/RetailKassaPosClient.tsx`: `fruitDialogOpen`, `addFruitKgToCart`, `updateQty` kg-tak, `RetailFruitWeightDialog`, `retail-nav-fruit`, fruit-`reload` effect
+
+**Admin + persist**
+
+- `src/app/shop/[tenant]/admin/producten/page.tsx`: fruit-kg checkbox, barcode-skip bij kg, prijs per kg
+- `src/app/api/admin/menu/save-product/route.ts`: `kg` in `retail_sale_unit` enum
+- `src/lib/admin-api-menu-product-helpers.ts`: type met `kg`
+
+**Catalogus / verkoop / bon**
+
+- `src/lib/retail-pos-catalog.ts`: `saleUnit`, `normalizeRetailSaleUnit`, `PRODUCT_SELECT_UNIT`, fruit-relevante fetch-fallback
+- `src/lib/retail-kassa-pos.ts`: `soldByWeightKg` in `priceRetailCart`
+- `src/lib/retail-promo.ts`: kg-regels in `allocateRetailPromoCharges` / `retailItemPromoNote`
+- `src/lib/retail-kassa-receipt.ts`, `src/lib/retail-kassa/receipt-layout.ts`: kg op bon
+
+**DB**
+
+- `supabase/migrations/20261205223000_menu_products_retail_sale_unit_kg.sql` (CHECK `kg`)
+
+**i18n:** `retailFruitPerKgToggle`, `fruitButton`, `fruitDialog*` in alle `messages/*.json` — alleen mee bij expliciete fruit-opdracht (zie `i18n-all-locales.mdc`).
+
+## Niet verward met
+
+- **Verkoopprijs-popup** → `retail-price-fix-typing-sacred.mdc`
+- **Product-barcode scan** → `retail-product-barcode-sacred.mdc`
+- **Horeca-kassa** → nooit `admin/kassa/**`
+
+## Verplicht vóór commit als fruit wél expliciet vrijgegeven is
+
+```bash
+npm test -- --testPathPatterns=retail-fruit-weight
+npx tsc --noEmit
+```
+
+Faalt een test → geen commit.
+
+## Scope
+
+- Alleen **retail-kassa** + producten-admin velden voor kg-fruit.
+- **Geen** wijzigingen onder `src/app/shop/[tenant]/admin/kassa/**`.
+- **Geen** `apps/vysion-print-agent/`.
+
+## Git staging
+
+Taken die **niet** over fruit/kg gaan: `git diff` op bovenstaande paden moet **leeg** zijn.
