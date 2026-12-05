@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { isRetailKassaLoginNextPath } from '@/lib/retail-kassa-login-osk'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLanguage, Locale } from '@/i18n'
@@ -49,6 +50,8 @@ function stayOnMainDomainForShopSession(hostname: string): boolean {
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const retailKassaLoginOsk = isRetailKassaLoginNextPath(searchParams.get('next'))
   const { t, locale, setLocale, locales, localeNames } = useLanguage()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -386,7 +389,13 @@ export default function LoginPage() {
               {t('login.logInToAccount')}
             </h1>
 
-            <form onSubmit={handleSubmit} className="space-y-10" autoComplete="on" method="post">
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-10"
+              autoComplete="on"
+              method="post"
+              {...(retailKassaLoginOsk ? { 'data-osk-next': 'true' as const } : {})}
+            >
               <div>
                 <label htmlFor="email" className="mb-2 block text-sm font-medium text-white/55">
                   {t('login.emailAddress')}
