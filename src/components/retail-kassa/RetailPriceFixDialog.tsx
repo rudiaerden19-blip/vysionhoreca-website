@@ -5,6 +5,7 @@ import { useLanguage } from '@/i18n'
 import { kassaLayoutChromeBtnClass, kassaLayoutPlateBgClass } from '@/lib/kassa-layout-chrome'
 import { KASSA_POS_BTN_SHAPE, KASSA_POS_FIELD, KASSA_POS_RULE_BLACK } from '@/lib/kassa-pos-surface'
 import { initialRetailPriceFixName } from '@/lib/retail-price-fix-typing'
+import { focusRetailInputWithoutSystemKeyboard } from '@/lib/retail-system-keyboard'
 import type { RetailPosSku } from '@/lib/retail-kassa-pos'
 import type { KassaUiLayoutId } from '@/lib/kassa-ui-layout'
 
@@ -41,7 +42,7 @@ export function RetailPriceFixDialog({
   useLayoutEffect(() => {
     const nameEmpty = initialRetailPriceFixName(sku.name) === ''
     const el = nameEmpty ? nameInputRef.current : priceInputRef.current
-    el?.focus({ preventScroll: true })
+    if (el) focusRetailInputWithoutSystemKeyboard(el)
   }, [nameInputRef, priceInputRef, sku.name])
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export function RetailPriceFixDialog({
             data-testid="retail-price-fix-name"
             data-no-capitalize="true"
             type="text"
+            inputMode="none"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className={`w-full px-4 py-3 text-base text-[#f0f0f0] placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}
@@ -90,7 +92,7 @@ export function RetailPriceFixDialog({
             data-testid="retail-price-fix-price"
             data-no-capitalize="true"
             type="text"
-            inputMode="decimal"
+            inputMode="none"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             className={`w-full px-4 py-3 text-base tabular-nums text-[#f0f0f0] placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}

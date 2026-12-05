@@ -41,6 +41,7 @@ describe('retail verkoopprijs typen', () => {
     expect(nameField).not.toContain('readOnly')
     expect(nameField).not.toContain('disabled')
     expect(priceField).toContain('onChange={(e) => setPrice(e.target.value)}')
+    expect(priceField).toContain('inputMode="none"')
     expect(priceField).not.toContain('readOnly')
     expect(priceField).not.toContain('disabled')
   })

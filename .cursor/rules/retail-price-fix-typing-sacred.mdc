@@ -20,7 +20,7 @@ Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit 
 ## Vast gedrag
 
 1. Zolang `priceFixOpenRef` waar is, keert de window-`keydown` **meteen** terug via `retailPriceFixTypingOwnsKeyboard`. Geen `preventDefault`, geen `stopPropagation`, geen `pushKeyboardEvent`.
-2. Naam (`data-testid="retail-price-fix-name"`) en prijs (`data-testid="retail-price-fix-price"`) staan in `RetailPriceFixDialog`. Gewone controlled inputs met `onChange`. Niet `readOnly`, niet `disabled`.
+2. Naam (`data-testid="retail-price-fix-name"`) en prijs (`data-testid="retail-price-fix-price"`) staan in `RetailPriceFixDialog`. Gewone controlled inputs met `onChange` en `inputMode="none"`. Niet blijvend `readOnly`, niet `disabled`. Een tik opent het schermtoetsenbord niet. Dat komt alleen via de knop **Toetsenbord** bovenaan.
 3. Elke letter of elk cijfer zet **alleen** state in die popup. De kassapagina doet geen `setState` per toets, anders komt het teken te laat.
 4. De barcodescanner (AZERTY via `event.code`) blijft werken **als de popup dicht is**. Die logica zit in `src/lib/retail-barcode-wedge.ts` en mag de popup niet opnieuw “mee” nemen.
 5. Dit pad is **alleen retail**. Horeca-kassa (`admin/kassa`) niet wijzigen.
