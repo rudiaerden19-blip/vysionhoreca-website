@@ -7,7 +7,11 @@ import {
   syncOpenKlantschermPopup,
   type KlantschermPopupOpenOpts,
 } from '@/lib/open-klantscherm-popup'
-import { prefetchCustomerDisplayBounds } from '@/lib/kassa-customer-display-window'
+import {
+  clearCachedSecondaryBounds,
+  isExtendedDesktopSync,
+  prefetchCustomerDisplayBounds,
+} from '@/lib/kassa-customer-display-window'
 
 const WATCHDOG_MS = 45_000
 const BOOT_RETRIES_MS = [0, 1_500] as const
@@ -26,6 +30,15 @@ export function useRetailKlantschermGuard(tenant: string, enabled: boolean): voi
     void prefetchCustomerDisplayBounds(window)
 
     const open = () => {
+      if (!isExtendedDesktopSync(window.screen)) {
+        clearCachedSecondaryBounds()
+        try {
+          window.focus()
+        } catch {
+          /* ignore */
+        }
+        return true
+      }
       if (probeKlantschermPopup(tenant)) return true
       if (isKlantschermAliveRecently(tenant)) return true
       return syncOpenKlantschermPopup(tenant, RETAIL_POPUP_OPTS) != null
@@ -52,16 +65,25 @@ export function useRetailKlantschermGuard(tenant: string, enabled: boolean): voi
       open()
     }
 
+    let resizeTimer = 0
+    const onResize = () => {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => open(), 400)
+    }
+
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('resize', onResize)
 
     open()
 
     return () => {
       bootTimers.forEach((id) => window.clearTimeout(id))
       window.clearInterval(watchdog)
+      window.clearTimeout(resizeTimer)
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('resize', onResize)
     }
   }, [tenant, enabled])
 }

@@ -39,6 +39,20 @@ export function readCachedSecondaryBounds(): ScreenLike | null {
   }
 }
 
+export function clearCachedSecondaryBounds(): void {
+  try {
+    sessionStorage.removeItem(BOUNDS_STORAGE_KEY)
+  } catch {
+    /* private mode */
+  }
+}
+
+/** OS meldt geen uitgebreid bureaublad (bijv. HDMI klantscherm losgetrokken). */
+export function isExtendedDesktopSync(screen: Screen = typeof window !== 'undefined' ? window.screen : ({} as Screen)): boolean {
+  const s = typedScreen(screen)
+  return s.isExtended !== false
+}
+
 export function writeCachedSecondaryBounds(bounds: ScreenLike): void {
   try {
     sessionStorage.setItem(
@@ -84,6 +98,29 @@ export function heuristicSecondaryBoundsSync(screen: Screen): ScreenLike | null 
     availWidth: s.availWidth,
     availHeight: s.availHeight,
   }
+}
+
+/**
+ * Bounds voor klantscherm-popup; negeert verouderde cache na loskoppelen tweede monitor.
+ */
+export function resolveSecondaryBoundsForOpen(openerScreen: Screen): ScreenLike | null {
+  if (!isExtendedDesktopSync(openerScreen)) {
+    clearCachedSecondaryBounds()
+    return null
+  }
+  const primary = typedScreen(openerScreen)
+  const virtualRight = primary.availLeft + primary.availWidth
+  const heuristic = heuristicSecondaryBoundsSync(openerScreen)
+  const cached = readCachedSecondaryBounds()
+  const pick = cached ?? heuristic
+  if (!pick) return heuristic
+  const offDesktop =
+    pick.availLeft > virtualRight + 24 || pick.availLeft + pick.availWidth < primary.availLeft - 8
+  if (offDesktop) {
+    clearCachedSecondaryBounds()
+    return heuristic
+  }
+  return pick
 }
 
 /** Window.open feature string; integer px voor breed browser-compat. */
