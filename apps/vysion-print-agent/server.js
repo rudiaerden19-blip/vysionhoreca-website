@@ -881,7 +881,7 @@ function openCashDrawerWindows(printerName) {
  * Start ladekick **parallel** aan de eerste bon — geen `spawnSync` (dat blokkeerde seconden tot de printer ook begon).
  * Fouten alleen naar console; synchrone `/drawer`-route gebruikt nog `openCashDrawerWindows`.
  */
-function kickCashDrawerWindowsParallel(printerName, opts) {
+function kickCashDrawerWindowsParallel(printerName) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return
   }
@@ -890,21 +890,11 @@ function kickCashDrawerWindowsParallel(printerName, opts) {
     console.error('[drawer] parallel kick: open-drawer.ps1 niet gevonden')
     return
   }
-  const retailShort = opts && opts.retailShort === true
-  const psArgs = [
-    '-NoProfile',
-    '-ExecutionPolicy',
-    'Bypass',
-    '-File',
-    ps1,
-    '-PrinterName',
-    printerName,
-  ]
-  if (retailShort) psArgs.push('-RetailShort')
-  const child = spawn('powershell.exe', psArgs, {
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  const child = spawn(
+    'powershell.exe',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-PrinterName', printerName],
+    { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
   let errBuf = ''
   child.stderr?.on('data', (d) => {
     errBuf += String(d)
@@ -1026,8 +1016,6 @@ function executePrintRequest(body, cfg) {
   const copies =
     typeof b.copies === 'number' && b.copies >= 1 ? Math.min(Math.max(Math.floor(b.copies), 1), 5) : 2
   const wantDrawer = b.openDrawer === true
-  const retailKickBeforePrint =
-    b.drawerKickTiming === 'before_print' && receiptMode === 'kassa'
 
   const orderLabel = b.orderData?.orderNumber
     ? `bon #${b.orderData.orderNumber}`
@@ -1039,13 +1027,8 @@ function executePrintRequest(body, cfg) {
   let lastError = null
 
   for (let i = 0; i < copies; i++) {
-    if (i === 0 && receiptMode === 'kassa') {
-      if (retailKickBeforePrint) {
-        /** Epson APD filtert RAW drawer-bytes — retail gebruikt PASSTHROUGH, korte puls (-RetailShort). */
-        kickCashDrawerWindowsParallel(primary, { retailShort: true })
-      } else if (wantDrawer) {
-        kickCashDrawerWindowsParallel(primary)
-      }
+    if (wantDrawer && i === 0 && receiptMode === 'kassa') {
+      kickCashDrawerWindowsParallel(primary)
     }
     const result = printRawWindows(targetPrinter, payloadMain)
     if (!result.ok) {
