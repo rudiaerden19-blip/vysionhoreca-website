@@ -22,6 +22,7 @@ De **horeca-kassa** (`src/app/shop/[tenant]/admin/kassa/`) **nooit aanraken**
 - **AZERTY-toetsenbord + snelteksten + numpad-opmerking (nov 2026 werkend): NOOIT AANRAKEN** zonder ontgrendeling in de opdracht («JE MAG HET TOETSENBORD / OSK / SNELTEKSTEN WIJZIGEN»). Zie `.cursor/rules/kassa-osk-snelteksten-sacred.mdc`. Zelfde OSK-code voor **alle** tenants. Verplichte tests bij wél wijzigen:
   `npm test -- --testPathPatterns=kassa-osk-line-shortcuts`, `kassa-azerty-osk`, `kassa-numpad-custom-amount`, `kassa-cart-line-key`.
 - **Retail Verkoopprijs-popup (naam + prijs typen, dec 2026): NOOIT AANRAKEN** zonder ontgrendeling («JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN»). Zie `.cursor/rules/retail-price-fix-typing-sacred.mdc`. Zolang de popup open is, geen `preventDefault` op toetsen. Test: `npm test -- --testPathPatterns=retail-price-fix-typing`.
+- **Retail Nieuw product — barcode-scan (dec 2026): NOOIT AANRAKEN** zonder ontgrendeling («JE MAG DE RETAIL PRODUCT-BARCODE SCAN WIJZIGEN»). Zie `.cursor/rules/retail-product-barcode-sacred.mdc`. Scan moet in `data-testid="retail-product-barcode"`. Test: `npm test -- --testPathPatterns=retail-product-barcode-key`.
 - **Vysion Music playback/flow niet aanraken** (zie `.cursor/rules/vysion-music-playback-sacred.mdc`) — alleen Soundtrack-lijsten/sync/API zonder `VysionMusicClient` transport.
 - **The Lagoon BTW 21%** (zie `.cursor/rules/lagoon-vat-sacred.mdc`): altijd via `src/lib/lagoon-vat.ts` + Lagoon-tests; geen globale `?? 6` in kassa/Z-paden zonder `resolveTenantBtwPercentage(tenantSlug, …)`.
 

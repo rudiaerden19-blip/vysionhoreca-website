@@ -1406,6 +1406,7 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                           <div className="flex flex-col sm:flex-row gap-2">
                             <input
                               ref={productBarcodeInputRef}
+                              data-testid="retail-product-barcode"
                               type="text"
                               inputMode="none"
                               enterKeyHint="next"

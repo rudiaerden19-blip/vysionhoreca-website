@@ -533,6 +533,7 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
             </label>
             <input
               ref={barcodeInputRef}
+              data-testid="retail-product-barcode"
               type="text"
               inputMode="none"
               autoComplete="off"
