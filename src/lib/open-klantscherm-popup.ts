@@ -6,11 +6,11 @@ import { isKlantschermAliveRecently } from '@/lib/klantscherm-alive'
 import {
   applyCustomerDisplayWindowBounds,
   buildCustomerDisplayPopupFeatures,
-  heuristicSecondaryBoundsSync,
+  isExtendedDesktopSync,
   positionCustomerDisplayWindow,
   prefetchCustomerDisplayBounds,
   pulseApplyCustomerDisplayBounds,
-  readCachedSecondaryBounds,
+  resolveSecondaryBoundsForOpen,
   resolveSecondaryBoundsViaApi,
   writeCachedSecondaryBounds,
 } from '@/lib/kassa-customer-display-window'
@@ -67,6 +67,7 @@ export function probeKlantschermPopup(tenantSlug: string): Window | null {
 function shouldSkipRetailAutoOpen(tenantSlug: string, opts?: KlantschermPopupOpenOpts): boolean {
   if (opts?.forceOpen) return false
   if (!opts?.retailLightPulse) return false
+  if (typeof window !== 'undefined' && !isExtendedDesktopSync(window.screen)) return true
   if (probeKlantschermPopup(tenantSlug)) return true
   if (isKlantschermAliveRecently(tenantSlug)) return true
   const key = tenantSlug.trim()
@@ -102,9 +103,7 @@ export function syncOpenKlantschermPopup(
   const url = klantschermPublicUrl(tenantSlug, tok, window.location.origin)
   const winName = klantschermPopupWindowName(tenantSlug)
 
-  const cached = readCachedSecondaryBounds()
-  const heuristic = heuristicSecondaryBoundsSync(window.screen)
-  const syncBounds = cached ?? heuristic
+  const syncBounds = resolveSecondaryBoundsForOpen(window.screen)
 
   let features =
     'popup=yes,width=520,height=380,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes'

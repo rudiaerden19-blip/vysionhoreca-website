@@ -10,7 +10,10 @@ import {
   type KassaCustomerDisplayMessage,
 } from '@/lib/kassa-customer-display'
 import { readKlantschermSessionToken } from '@/lib/klantscherm-session-token'
-import { positionCustomerDisplayWindow } from '@/lib/kassa-customer-display-window'
+import {
+  isExtendedDesktopSync,
+  positionCustomerDisplayWindow,
+} from '@/lib/kassa-customer-display-window'
 import { KLANTSCHERM_NL } from '@/lib/klantscherm-nl-copy'
 import { KlantschermQrPayView } from '@/components/klantscherm/KlantschermQrPayView'
 import { KlantschermDisplayShell } from '@/components/klantscherm/KlantschermDisplayShell'
@@ -119,6 +122,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
 
   useLayoutEffect(() => {
     if (!sessionToken || typeof document === 'undefined') return
+    if (!isExtendedDesktopSync(window.screen)) return
     const el = document.documentElement
     const req = el.requestFullscreen as ((options?: FullscreenOptions) => Promise<void>) | undefined
     if (req) void req.call(el, { navigationUI: 'hide' }).catch(() => {})
@@ -126,6 +130,7 @@ export function KlantschermClient({ tenant }: { tenant: string }) {
 
   useEffect(() => {
     if (!sessionToken) return
+    if (!isExtendedDesktopSync(window.screen)) return
     let cancelled = false
     const delays = [0, 80, 200, 450, 900]
     const run = async () => {
