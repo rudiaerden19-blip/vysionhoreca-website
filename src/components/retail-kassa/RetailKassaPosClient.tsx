@@ -84,6 +84,7 @@ import {
   normalizeRetailWedgeCode,
 } from '@/lib/retail-barcode-wedge'
 import { retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
+import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import {
   allocateRetailPromoCharges,
   formatRetailPromoReceiptNote,
@@ -340,8 +341,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [liveSearchHits, setLiveSearchHits] = useState<RetailPosSku[]>([])
   const [articleSearchModalOpen, setArticleSearchModalOpen] = useState(false)
   const [priceFixSku, setPriceFixSku] = useState<RetailPosSku | null>(null)
-  const [priceFixName, setPriceFixName] = useState('')
-  const [priceFixValue, setPriceFixValue] = useState('')
+  const [priceFixSuggestedName, setPriceFixSuggestedName] = useState<string | null>(null)
   const [priceFixSaving, setPriceFixSaving] = useState(false)
   const [lastScannedSku, setLastScannedSku] = useState<RetailPosSku | null>(null)
   const [selectedListLineKey, setSelectedListLineKey] = useState<string | null>(null)
@@ -511,10 +511,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     priceFixOpenRef.current = priceFixSku != null
     priceFixSkuRef.current = priceFixSku
   }, [priceFixSku])
-
-  useEffect(() => {
-    priceFixNameRef.current = priceFixName
-  }, [priceFixName])
 
   const focusBarcodeCapture = useCallback(() => {
     if (priceFixOpenRef.current) return
@@ -1469,7 +1465,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         if (priceFixOpenRef.current && priceFixSkuRef.current?.barcode === storeBarcode) {
           const cur = priceFixNameRef.current.trim()
           if (!cur || /^EAN\s+\d+$/i.test(cur)) {
-            setPriceFixName(better)
+            setPriceFixSuggestedName(better)
           }
         }
       } catch {
@@ -1841,28 +1837,21 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   }
 
   function openPriceFixModal(sku: RetailPosSku) {
+    setPriceFixSuggestedName(null)
+    priceFixNameRef.current = ''
     setPriceFixSku(sku)
-    setPriceFixValue('')
-    setPriceFixName(/^EAN\s+/i.test(sku.name.trim()) ? '' : sku.name.trim())
     priceFixOpenRef.current = true
     priceFixSkuRef.current = sku
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const nameEmpty = /^EAN\s+/i.test(sku.name.trim()) || !sku.name.trim()
-        if (nameEmpty) priceFixNameInputRef.current?.focus({ preventScroll: true })
-        else priceFixInputRef.current?.focus({ preventScroll: true })
-      })
-    })
   }
 
-  async function savePriceFix() {
+  async function savePriceFix(nameRaw: string, priceRaw: string) {
     if (!priceFixSku || priceFixSaving) return
-    const name = priceFixName.trim()
+    const name = nameRaw.trim()
     if (!name) {
       alert(t('retailKassaPage.unknownScanNameRequired'))
       return
     }
-    const price = Number.parseFloat(priceFixValue.replace(',', '.'))
+    const price = Number.parseFloat(priceRaw.replace(',', '.'))
     if (!Number.isFinite(price) || price < 0) {
       alert(t('retailKassaPage.unknownScanPriceRequired'))
       return
@@ -1881,8 +1870,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         prev.map((l) => (l.sku.lineKey === res.sku!.lineKey ? { ...l, sku: res.sku! } : l)),
       )
       setPriceFixSku(null)
-      setPriceFixName('')
-      setPriceFixValue('')
+      setPriceFixSuggestedName(null)
+      priceFixNameRef.current = ''
       priceFixOpenRef.current = false
       priceFixSkuRef.current = null
       releaseScanFocus()
@@ -1896,8 +1885,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     playClick()
     const sku = priceFixSku
     setPriceFixSku(null)
-    setPriceFixName('')
-    setPriceFixValue('')
+    setPriceFixSuggestedName(null)
+    priceFixNameRef.current = ''
     priceFixOpenRef.current = false
     priceFixSkuRef.current = null
     if (sku) {
@@ -2639,63 +2628,18 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       ) : null}
 
       {priceFixSku ? (
-        <div className="fixed inset-0 z-[135] flex items-center justify-center bg-black/70 p-4">
-          <div
-            className={`w-full max-w-md space-y-4 p-6 sm:max-w-lg ${KASSA_POS_BTN_SHAPE} ${kassaPlateBgClass} border ${KASSA_POS_RULE_BLACK}`}
-          >
-            <p className="text-xl font-bold text-white">{t('retailKassaPage.priceFixTitle')}</p>
-            {priceFixSku.barcode ? (
-              <p className="text-sm text-white/70">
-                {t('retailKassaPage.unknownScanBarcode')}:{' '}
-                <span className="font-mono tabular-nums text-white/90">{priceFixSku.barcode}</span>
-              </p>
-            ) : null}
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold text-white/90">{t('retailKassaPage.unknownScanName')}</span>
-              <input
-                ref={priceFixNameInputRef}
-                data-testid="retail-price-fix-name"
-                type="text"
-                value={priceFixName}
-                onChange={(e) => setPriceFixName(e.target.value)}
-                className={`w-full px-4 py-3 text-base text-[#f0f0f0] placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}
-                placeholder={t('retailKassaPage.unknownScanNamePlaceholder')}
-                autoComplete="off"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold text-white/90">{t('retailKassaPage.unknownScanPrice')}</span>
-              <input
-                ref={priceFixInputRef}
-                data-testid="retail-price-fix-price"
-                type="text"
-                inputMode="decimal"
-                value={priceFixValue}
-                onChange={(e) => setPriceFixValue(e.target.value)}
-                className={`w-full px-4 py-3 text-base tabular-nums text-[#f0f0f0] placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}
-                placeholder="0,00"
-              />
-            </label>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                disabled={priceFixSaving}
-                onClick={cancelPriceFix}
-                className={`flex-1 py-3 font-bold ${kassaLayoutChromeBtnClass(kassaLayout, false)}`}
-              >
-                {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={priceFixSaving}
-                onClick={() => void savePriceFix()}
-                className={`flex-1 py-3 font-bold ${kassaLayoutChromeBtnClass(kassaLayout, true)}`}
-              >
-                {priceFixSaving ? t('retailKassaPage.paying') : t('retailKassaPage.priceFixSave')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RetailPriceFixDialog
+          key={priceFixSku.lineKey}
+          sku={priceFixSku}
+          suggestedName={priceFixSuggestedName}
+          saving={priceFixSaving}
+          kassaLayout={kassaLayout}
+          nameInputRef={priceFixNameInputRef}
+          priceInputRef={priceFixInputRef}
+          nameMirrorRef={priceFixNameRef}
+          onCancel={cancelPriceFix}
+          onSave={(name, priceRaw) => void savePriceFix(name, priceRaw)}
+        />
       ) : null}
 
       <KassaStaffClockModal

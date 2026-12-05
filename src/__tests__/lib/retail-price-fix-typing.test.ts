@@ -1,8 +1,9 @@
 import fs from 'fs'
 import path from 'path'
-import { retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
+import { initialRetailPriceFixName, retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
 
 const POS = path.join(process.cwd(), 'src/components/retail-kassa/RetailKassaPosClient.tsx')
+const DIALOG = path.join(process.cwd(), 'src/components/retail-kassa/RetailPriceFixDialog.tsx')
 
 function keydownBlock(src: string): string {
   const start = src.indexOf('const onKey = (e: KeyboardEvent) => {')
@@ -30,19 +31,33 @@ describe('retail verkoopprijs typen', () => {
     expect(afterGuard).not.toContain('stopPropagation')
   })
 
-  it('naam en prijs blijven gewone invulvelden', () => {
-    const src = fs.readFileSync(POS, 'utf8')
-    const nameAt = src.indexOf('ref={priceFixNameInputRef}')
-    const priceAt = src.indexOf('ref={priceFixInputRef}')
-    const nameField = src.slice(nameAt, nameAt + 450)
-    const priceField = src.slice(priceAt, priceAt + 450)
-    expect(nameField).toContain('onChange={(e) => setPriceFixName(e.target.value)}')
-    expect(nameField).toContain('data-testid="retail-price-fix-name"')
+  it('naam en prijs blijven gewone invulvelden in de retail-popup', () => {
+    const dialog = fs.readFileSync(DIALOG, 'utf8')
+    const nameAt = dialog.indexOf('data-testid="retail-price-fix-name"')
+    const priceAt = dialog.indexOf('data-testid="retail-price-fix-price"')
+    const nameField = dialog.slice(nameAt, nameAt + 500)
+    const priceField = dialog.slice(priceAt, priceAt + 500)
+    expect(nameField).toContain('onChange={(e) => setName(e.target.value)}')
     expect(nameField).not.toContain('readOnly')
     expect(nameField).not.toContain('disabled')
-    expect(priceField).toContain('onChange={(e) => setPriceFixValue(e.target.value)}')
-    expect(priceField).toContain('data-testid="retail-price-fix-price"')
+    expect(priceField).toContain('onChange={(e) => setPrice(e.target.value)}')
     expect(priceField).not.toContain('readOnly')
     expect(priceField).not.toContain('disabled')
+  })
+
+  it('een letter tekent alleen de popup, niet de hele kassa', () => {
+    const pos = fs.readFileSync(POS, 'utf8')
+    expect(pos).not.toContain('setPriceFixName')
+    expect(pos).not.toContain('setPriceFixValue')
+    expect(pos).toContain('<RetailPriceFixDialog')
+    const horeca = path.join(process.cwd(), 'src/app/shop/[tenant]/admin/kassa/page.tsx')
+    const horecaSrc = fs.readFileSync(horeca, 'utf8')
+    expect(horecaSrc).not.toContain('RetailPriceFixDialog')
+    expect(horecaSrc).not.toContain('retailPriceFixTypingOwnsKeyboard')
+  })
+
+  it('een kale EAN is geen ingevulde naam', () => {
+    expect(initialRetailPriceFixName('EAN 7777777')).toBe('')
+    expect(initialRetailPriceFixName('Cola')).toBe('Cola')
   })
 })
