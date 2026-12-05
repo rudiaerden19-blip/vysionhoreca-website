@@ -97,6 +97,17 @@ describe('retail kassa bon print (website → agent)', () => {
     expect(totaalAmountRows).toHaveLength(1)
   })
 
+  it('retail print stuurt orderData (zelfde agent-pad als horeca), behalve BTW-factuur', () => {
+    const retailReceipt = readFileSync(
+      path.join(process.cwd(), 'src/lib/retail-kassa-receipt.ts'),
+      'utf8',
+    )
+    expect(retailReceipt).toMatch(/buildRetailPrintAgentOrderData/)
+    expect(retailReceipt).toMatch(/orderData:\s*printOrderData/)
+    expect(retailReceipt).toMatch(/retailCustomerInvoice/)
+    expect(retailReceipt).not.toMatch(/buildKassaPrintAgentOrderItem/)
+  })
+
   it('retail print stuurt copies: 1; horeca-kassa blijft 2 betaalde kopieën', () => {
     const retailReceipt = readFileSync(
       path.join(process.cwd(), 'src/lib/retail-kassa-receipt.ts'),

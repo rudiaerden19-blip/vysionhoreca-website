@@ -17,6 +17,7 @@ import {
   retailTicketEanForOrder,
   RETAIL_RECEIPT_PRINT_STYLES,
 } from '@/lib/retail-kassa/receipt-layout'
+import { buildRetailPrintAgentOrderData } from '@/lib/retail-print-agent-order-data'
 import { isAndroidTabletPrintClient, sendToVysionPrintAgent } from '@/lib/vysion-print-agent-client'
 
 export type RetailReceiptI18n = {
@@ -225,9 +226,19 @@ export async function printRetailKassaReceipt(opts: {
   const isCash =
     !isDraft && ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 
+  /**
+   * BTW-factuur: géén orderData — agent gebruikt dan rijke layout en mist factuurblok uit bonInhoud.
+   * Normale verkoop: orderData → zelfde ESC/POS-pad als horeca (geen bonInhoud-only dubbele hoogte).
+   */
+  const isRetailVatInvoice = !!order.retailCustomerInvoice
+  const printOrderData = isRetailVatInvoice
+    ? undefined
+    : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
+
   const printResult = await sendToVysionPrintAgent({
     winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
     bonInhoud: bonLines.join('\n'),
+    ...(printOrderData ? { orderData: printOrderData } : {}),
     businessInfo: {
       name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
       address: tenantInfo?.address ?? undefined,
