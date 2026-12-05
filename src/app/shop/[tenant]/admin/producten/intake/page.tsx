@@ -16,7 +16,10 @@ import {
   MenuCategory,
 } from '@/lib/admin-api'
 import {
+  appendRetailBarcodeScan,
   normalizeRetailProductBarcode,
+  retailBarcodeFieldOwnsKey,
+  retailBarcodeKeyFromEvent,
   retailBarcodeMatchKey,
 } from '@/lib/retail-product-intake'
 import { uploadTenantMediaImage } from '@/lib/tenant-media-upload-client'
@@ -102,6 +105,9 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
   }, [cameraScanActive])
 
   const wedgeRef = useRef<HTMLInputElement>(null)
+  const barcodeInputRef = useRef<HTMLInputElement>(null)
+  const barcodeKeyAtRef = useRef(0)
+  const barcodeLiveRef = useRef('')
   const photoInputRef = useRef<HTMLInputElement>(null)
   const barcodePhotoInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -285,8 +291,40 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
       const active = document.activeElement
       if (active instanceof HTMLElement && active !== wedgeRef.current) active.blur()
     }
-    requestAnimationFrame(() => wedgeRef.current?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => barcodeInputRef.current?.focus({ preventScroll: true }))
   }, [phoneCameraScan, cameraScanActive, stopCameraScan, toggleCameraScan])
+
+  useEffect(() => {
+    barcodeLiveRef.current = barcode
+  }, [barcode])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (!retailBarcodeFieldOwnsKey(e.target, [barcodeInputRef.current, wedgeRef.current])) return
+      const key = retailBarcodeKeyFromEvent(e)
+      if (key.kind === 'ignore') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (key.kind === 'commit') {
+        barcodeKeyAtRef.current = 0
+        const code = barcodeLiveRef.current
+        if (code) applyBarcode(code, { scanSuccessFeedback: true })
+        setWedgeListening(false)
+        return
+      }
+      const now = Date.now()
+      const fresh = now - barcodeKeyAtRef.current > 400
+      barcodeKeyAtRef.current = now
+      setBarcode((prev) => {
+        const next = appendRetailBarcodeScan(prev, key.char, fresh && prev.length > 0)
+        barcodeLiveRef.current = next
+        return next
+      })
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [applyBarcode])
 
   const onWedgeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
@@ -494,8 +532,9 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
               {t('adminPages.producten.barcode')} <span className="text-red-500">*</span>
             </label>
             <input
+              ref={barcodeInputRef}
               type="text"
-              inputMode="numeric"
+              inputMode="none"
               autoComplete="off"
               value={barcode}
               onChange={(e) => setBarcode(normalizeRetailProductBarcode(e.target.value))}
