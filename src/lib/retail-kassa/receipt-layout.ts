@@ -319,16 +319,11 @@ export function buildRetailThermalBonLines(opts: {
     lines.push('')
     lines.push(thermalPadMoney(labels.receiptDiscount, -discountEuro))
   }
-  thermalSectionTitle(labels.sectionTotalBar, lines)
-
+  lines.push('')
   lines.push(thermalPadMoney(labels.subtotal, subtotalExcl))
   lines.push(thermalPadMoney(labels.vatSingleLabel, taxTotal))
   lines.push('')
-  lines.push('')
   lines.push(thermalPadMoney(labels.total.toUpperCase(), order.total))
-  lines.push('')
-  lines.push(thermalPadMoney(labels.receivedLabel, order.total))
-  lines.push(thermalPadMoney(labels.changeLabel, 0))
   lines.push('')
 
   appendRetailLoyaltyThermal(order, labels, lines)
@@ -441,15 +436,12 @@ export function buildRetailKassaReceiptHtmlBody(opts: {
           ? `<div class="money-row"><span class="label-strong">${escapeReceiptHtml(labels.receiptDiscount)}</span><span class="amt">-${formatEuroHtml(discountEuro)}</span></div>`
           : ''
       }
-      ${blackBarHtml(labels.sectionTotalBar)}
       <div class="money-row"><span class="label-strong">${escapeReceiptHtml(labels.subtotal)}</span><span class="amt">${formatEuroHtml(subtotalExcl)}</span></div>
       <div class="money-row"><span class="label-strong">${escapeReceiptHtml(labels.vatSingleLabel)}</span><span class="amt">${formatEuroHtml(taxTotal)}</span></div>
       <div class="retail-grand">
         <span>${escapeReceiptHtml(labels.total.toUpperCase())}</span>
         <span class="amt">${formatEuroHtml(order.total)}</span>
       </div>
-      <div class="money-row"><span>${escapeReceiptHtml(labels.receivedLabel)}</span><span class="amt">${formatEuroHtml(order.total)}</span></div>
-      <div class="money-row"><span>${escapeReceiptHtml(labels.changeLabel)}</span><span class="amt">${formatEuroHtml(0)}</span></div>
       ${loyaltyHtml}
       ${helpedByHtml}
       <div class="footer-thanks">${escapeReceiptHtml(isDraft ? labels.draftFooter : labels.thanks)}</div>

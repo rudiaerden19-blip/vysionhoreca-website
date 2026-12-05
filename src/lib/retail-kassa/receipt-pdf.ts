@@ -235,15 +235,10 @@ export function buildRetailKassaReceiptPdfBuffer(opts: {
     }
 
     y += GAP_MD
-    y = sectionBlackBar(doc, y, labels.sectionTotalBar)
-
     y = rowLeftRight(doc, y, labels.subtotal, formatEuro(subtotalExcl), 10)
     y = rowLeftRight(doc, y, labels.vatSingleLabel, formatEuro(taxTotal), 10)
     y += GAP_SM
     y = rowLeftRight(doc, y, labels.total.toUpperCase(), formatEuro(order.total), 14)
-    y += GAP_SM
-    y = rowLeftRight(doc, y, labels.receivedLabel, formatEuro(order.total), 10)
-    y = rowLeftRight(doc, y, labels.changeLabel, formatEuro(0), 10)
     y += GAP_LG
 
     const L = order.retailLoyalty

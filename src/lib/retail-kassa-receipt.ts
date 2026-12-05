@@ -236,7 +236,7 @@ export async function printRetailKassaReceipt(opts: {
       website: tenantInfo?.website ?? undefined,
       vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
     },
-    copies: isDraft ? 1 : 2,
+    copies: 1,
     openDrawer: isCash,
     receiptMode: 'kassa',
   })
