@@ -6635,6 +6635,8 @@
     "fruitDialogTitle": "Obst wählen",
     "fruitDialogEmpty": "Kein Obst in der Liste. Beim Produkt «Obst pro kg» aktivieren und Preis eintragen.",
     "fruitWeightLabel": "Gewicht von der Waage (kg)",
+    "fruitPricePerKgLine": "Preis pro Kilogramm: €{price}",
+    "fruitTotalLine": "Zu zahlen: €{total}",
     "fruitAddToCart": "In den Warenkorb",
     "fruitWeightInvalid": "Gültiges Gewicht eingeben.",
     "fruitPerKg": "/ kg",

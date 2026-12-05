@@ -6612,6 +6612,8 @@
     "fruitDialogTitle": "Scegli frutta",
     "fruitDialogEmpty": "Nessuna frutta. Sul prodotto: spunta «Frutta al kg» e inserisci il prezzo.",
     "fruitWeightLabel": "Peso dalla bilancia (kg)",
+    "fruitPricePerKgLine": "Prezzo al chilo: €{price}",
+    "fruitTotalLine": "Da pagare: €{total}",
     "fruitAddToCart": "Nel carrello",
     "fruitWeightInvalid": "Inserisci un peso valido.",
     "fruitPerKg": "/ kg",

@@ -2692,6 +2692,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           title: t('retailKassaPage.fruitDialogTitle'),
           empty: t('retailKassaPage.fruitDialogEmpty'),
           weightLabel: t('retailKassaPage.fruitWeightLabel'),
+          pricePerKgLine: t('retailKassaPage.fruitPricePerKgLine'),
+          totalLine: t('retailKassaPage.fruitTotalLine'),
           add: t('retailKassaPage.fruitAddToCart'),
           back: t('common.back'),
           invalidWeight: t('retailKassaPage.fruitWeightInvalid'),
