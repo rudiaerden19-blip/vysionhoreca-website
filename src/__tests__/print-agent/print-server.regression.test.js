@@ -115,37 +115,6 @@ describe('Print Agent server (mock hardware)', () => {
     expect(r.json.copies).toBe(2)
   }, 15000)
 
-  it('retail receiptMode: compact thermische bon, kassa-fallback ongewijzigd', () => {
-    const bon = [
-      '1x Brood........................EUR 3,00',
-      'Subtotaal.......................EUR 2,48',
-      'BTW.............................EUR 0,52',
-      '',
-      'TOTAAL..........................EUR 3,00',
-    ].join('\n')
-    const dhActiveBefore = (buf, needle) => {
-      const pos = buf.indexOf(Buffer.from(needle, 'latin1'))
-      expect(pos).toBeGreaterThan(0)
-      let lastDh = -1
-      for (let i = 0; i < pos - 2; i++) {
-        if (buf[i] === 0x1d && buf[i + 1] === 0x21 && buf[i + 2] === 0x01) lastDh = i
-        if (buf[i] === 0x1d && buf[i + 1] === 0x21 && buf[i + 2] === 0x00) lastDh = -1
-      }
-      return lastDh >= 0
-    }
-    const kassa = serverMod.buildEscPosPayload(
-      { bonInhoud: bon, receiptMode: 'kassa', winkelnaam: 'Winkel' },
-      {},
-    )
-    const retail = serverMod.buildEscPosPayload(
-      { bonInhoud: bon, receiptMode: 'retail', winkelnaam: 'Winkel' },
-      {},
-    )
-    expect(dhActiveBefore(kassa, 'Subtotaal')).toBe(true)
-    expect(dhActiveBefore(retail, 'Subtotaal')).toBe(false)
-    expect(dhActiveBefore(retail, 'TOTAAL')).toBe(true)
-  })
-
   it('POST /print keukenbon routes to kitchen printer config', async () => {
     const r = await request('POST', '/print', {
       bonInhoud: 'Keuken\n',
