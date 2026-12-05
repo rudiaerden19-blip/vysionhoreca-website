@@ -193,15 +193,6 @@ export function retailKassaOpensCashDrawerWithPrint(
   return ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 }
 
-const RETAIL_DRAWER_SETTLE_MS = 700
-
-async function retailDrawerPulseBeforeBon(): Promise<void> {
-  await openCashDrawer('http://127.0.0.1:9742', { timeoutMs: 15_000 })
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, RETAIL_DRAWER_SETTLE_MS)
-  })
-}
-
 export function buildRetailKassaReceiptHtmlDocument(opts: {
   tenantInfo: TenantSettings | null
   order: KassaLastOrderReceipt
@@ -257,7 +248,7 @@ export async function printRetailKassaReceipt(opts: {
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
   if (isCash) {
-    await retailDrawerPulseBeforeBon()
+    void openCashDrawer('http://127.0.0.1:9742', { timeoutMs: 15_000 })
   }
 
   const printResult = await sendToVysionPrintAgent({
