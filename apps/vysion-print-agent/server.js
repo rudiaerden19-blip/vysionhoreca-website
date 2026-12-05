@@ -615,7 +615,6 @@ function buildEscPosPayloadUnchanged(body) {
   if (body && body.receiptMode === 'keuken') return buildKitchenReceipt(body)
   // Gebruik rijke bon als orderData aanwezig is — geeft mooiste resultaat
   if (body && body.orderData) return buildRichReceipt(body)
-  const retailPlain = body && body.receiptMode === 'retail'
 
   /**
    * Fallback wanneer de website (oude versie) alleen platte `bonInhoud` stuurt.
@@ -647,8 +646,8 @@ function buildEscPosPayloadUnchanged(body) {
   c.push(Buffer.from('\n', 'latin1'))
   c.push(ALIGN_LEFT)
 
-  /** Winkelkassa (retail): normale tekst; horeca-fallback: hele body dubbele hoogte. */
-  if (!retailPlain) c.push(DOUBLE_HEIGHT)
+  /** Hele body in dubbele hoogte → alles staat 2x zo groot. */
+  c.push(DOUBLE_HEIGHT)
 
   const RE_ITEM    = /^(\d+)\s*[xX]\s+\S/
   const RE_TOTAL   = /^TOTA(A?)L\b/i
@@ -692,10 +691,7 @@ function buildEscPosPayloadUnchanged(body) {
     }
 
     // De regel zelf — € / EUR / korte E worden ASCII "EUR " (Chinese printers veilig)
-    const retailGrandTotal = retailPlain && RE_TOTAL.test(trimmed) && /EUR/i.test(trimmed)
-    if (retailGrandTotal) c.push(DOUBLE_HEIGHT)
     c.push(encWithEuro(line))
-    if (retailGrandTotal) c.push(NORMAL_SIZE)
 
     // Na ITEM-lijn (1x ..., 2x ...): lege regel zodat items niet plakken
     if (RE_ITEM.test(trimmed)) {
