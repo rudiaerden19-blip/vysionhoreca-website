@@ -6612,8 +6612,6 @@
     "fruitDialogTitle": "Elegir fruta",
     "fruitDialogEmpty": "Sin fruta en la lista. En el producto: marque «Fruta por kg» y ponga precio.",
     "fruitWeightLabel": "Peso de la báscula (kg)",
-    "fruitPricePerKgLine": "Precio por kilo: €{price}",
-    "fruitTotalLine": "A pagar: €{total}",
     "fruitAddToCart": "Al carrito",
     "fruitWeightInvalid": "Introduzca un peso válido.",
     "fruitPerKg": "/ kg",

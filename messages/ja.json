@@ -6612,8 +6612,6 @@
     "fruitDialogTitle": "Choose fruit",
     "fruitDialogEmpty": "No fruit in the list. Check «Fruit per kg» on the product and set a price.",
     "fruitWeightLabel": "Weight from scale (kg)",
-    "fruitPricePerKgLine": "Price per kg: €{price}",
-    "fruitTotalLine": "To pay: €{total}",
     "fruitAddToCart": "Add to cart",
     "fruitWeightInvalid": "Enter a valid weight.",
     "fruitPerKg": "/ kg",
