@@ -117,11 +117,9 @@ describe('retail kassa bon print (website → agent)', () => {
     expect(retailReceipt).toMatch(/retailCustomerInvoice/)
     expect(retailReceipt).not.toMatch(/buildKassaPrintAgentOrderItem/)
     expect(retailReceipt).toMatch(/companionKitchen:\s*false/)
-    expect(retailReceipt).toMatch(/void openCashDrawer/)
-    expect(retailReceipt).toMatch(/openDrawer:\s*false/)
+    expect(retailReceipt).toMatch(/openDrawer:\s*isCash/)
+    expect(retailReceipt).not.toMatch(/openCashDrawer/)
     expect(retailReceipt).not.toMatch(/drawerKickTiming/)
-    expect(retailReceipt).not.toMatch(/retailKickCashDrawerBeforeBon/)
-    expect(retailReceipt).not.toMatch(/openDrawer:\s*isCash/)
   })
 
   it('retail print stuurt copies: 1; horeca-kassa blijft 2 betaalde kopieën', () => {
