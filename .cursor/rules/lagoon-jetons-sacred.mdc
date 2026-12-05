@@ -1,0 +1,84 @@
+---
+description: HEILIG — jetons alleen The Lagoon; nooit aanraken
+alwaysApply: true
+---
+
+# Jetons — alleen The Lagoon (HEILIG, NOOIT AANRAKEN)
+
+**Eigenaar:** **Jetons** (zwart/wit, betaling JETON, rapport jetons) is **uitsluitend** voor tenant **The Lagoon** (`thelagoon` / `the-lagoon`). **Geen enkele agent** wijzigt dit pad bij retail-, Mirams-, of algemene taken — **nooit** “even meenemen” in refactor, rapporten, Z of kassa-fix.
+
+**The Lagoon zelf** ook **niet** aanpassen tenzij de eigenaar in **dezelfde opdracht** expliciet jetons én Lagoon vrijgeeft.
+
+## Ontgrendeling (beide verplicht in dezelfde gebruikersopdracht)
+
+1. **«JE MAG THE LAGOON JETONS WIJZIGEN»**
+2. Korte beschrijving **wat** en **waarom** (geen brede refactors).
+
+Zonder die zin: **geen writes**, geen imports herrouteren, geen i18n-jeton-keys, geen menu/zichtbaarheid, geen tests “opschonen”.
+
+## Vast gedrag (niet “verbeteren” zonder opdracht)
+
+- Betaalmethode **JETON** en jeton-modals in **horeca-kassa** — productie voor Lagoon.
+- Rapport **`/admin/rapporten/jetons`** — alleen Lagoon-context.
+- Geen jeton-flow naar retail-kassa, geen jeton voor andere slugs.
+
+## Verboden
+
+```typescript
+// NOOIT — jetons voor Mirams of globaal
+if (tenantSlug === 'mirams-market') { ... jeton ... }
+
+// NOOIT — JETON-bucket uit Z/rapporten halen “voor eenvoud”
+// NOOIT — kassa-jeton-* hernoemen of verplaatsen zonder ontgrendeling
+
+// NOOIT — Lagoon-kassa page aanraken (zie horeca-kassa-never-touch.mdc) óók niet voor jetons
+```
+
+## Beschermde paden (geen writes zonder ontgrendeling)
+
+**Jeton-logica & UI**
+
+- `src/lib/kassa-jeton-math.ts`
+- `src/lib/kassa-jeton-overview.ts`
+- `src/lib/kassa-jeton-quick-success-flow.ts`
+- `src/lib/kassa-jeton-sale-point.ts`
+- `src/components/kassa/KassaJetonPaymentModal.tsx`
+- `src/__tests__/lib/kassa-jeton-math.test.ts`
+- `src/__tests__/lib/kassa-jeton-overview.test.ts`
+- `src/__tests__/lib/kassa-jeton-quick-success-flow.test.ts`
+
+**Rapport jetons**
+
+- `src/app/shop/[tenant]/admin/rapporten/jetons/**`
+
+**Horeca-kassa (jeton-blokken — sowieso verboden zonder horeca-vrijgave)**
+
+- `src/app/shop/[tenant]/admin/kassa/page.tsx` — alleen jeton-gerelateerde diff is **dubbel verboden**
+- `src/components/kassa/KassaPaymentModal.tsx` / `KassaSuccessReceiptModal.tsx` — jeton-takken
+
+**Menu / modules (jeton-vlag)**
+
+- Wijzigingen die **alleen** bedoeld zijn om jetons te tonen/verbergen voor Lagoon in `admin-hamburger-modules.ts`, superadmin modules, `admin-db-proxy-spec.ts` — niet zonder ontgrendeling.
+
+**i18n:** keys `jeton*` / `adminPages.rapporten.jetons*` — niet aanpassen zonder jetons-opdracht + alle locales.
+
+## Relatie andere regels
+
+- **Horeca-kassa:** `horeca-kassa-never-touch.mdc` — jetons zitten in kassa; die page **blijft** off-limits.
+- **Lagoon BTW:** `lagoon-vat-sacred.mdc` — apart; jetons **niet** via BTW-refactors mee wijzigen.
+- **Retail Mirams:** geen jetons; retail-taken raken jeton-paden **niet**.
+
+## Verplicht vóór commit als jetons wél expliciet vrijgegeven is
+
+```bash
+npm test -- --testPathPatterns=kassa-jeton-math
+npm test -- --testPathPatterns=kassa-jeton-overview
+npm test -- --testPathPatterns=kassa-jeton-quick-success-flow
+npx tsc --noEmit
+```
+
+Faalt een test → geen commit.
+
+## Git staging
+
+Elke taak die **niet** over Lagoon-jetons gaat: `git diff` op bovenstaande paden moet **leeg** zijn.
