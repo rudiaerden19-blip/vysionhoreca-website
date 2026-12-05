@@ -46,6 +46,11 @@ import PinGate from '@/components/PinGate'
 import { useAdminConfirm } from '@/hooks/useAdminConfirm'
 import { useVisualViewportBox } from '@/hooks/useScrollFocusedInputAboveKeyboard'
 import { isEditableCatalogTextField } from '@/lib/scroll-input-above-keyboard'
+import {
+  appendRetailBarcodeScan,
+  retailBarcodeFieldOwnsKey,
+  retailBarcodeKeyFromEvent,
+} from '@/lib/retail-product-intake'
 
 type ProductCatalogMode = 'horeca' |  'retail'
 
@@ -363,7 +368,9 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
   const [promoPriceInputStr, setPromoPriceInputStr] = useState('')
   const [catalogMode, setCatalogMode] = useState<ProductCatalogMode>('horeca')
   const productBarcodeScanRef = useRef<HTMLInputElement>(null)
+  const productBarcodeInputRef = useRef<HTMLInputElement>(null)
   const [productBarcodeScanActive, setProductBarcodeScanActive] = useState(false)
+  const productBarcodeKeyAtRef = useRef(0)
   useEffect(() => {
     const onFocusIn = (e: Event) => {
       if (isEditableCatalogTextField(e.target)) setProductBarcodeScanActive(false)
@@ -596,9 +603,44 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
 
   const startProductBarcodeScan = useCallback(() => {
     setProductBarcodeScanActive(true)
+    productBarcodeKeyAtRef.current = 0
     if (productBarcodeScanRef.current) productBarcodeScanRef.current.value = ''
-    requestAnimationFrame(() => productBarcodeScanRef.current?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => productBarcodeInputRef.current?.focus({ preventScroll: true }))
   }, [])
+
+  useEffect(() => {
+    const modalOpen = showAddModal || editingProduct != null
+    if (!modalOpen || !isRetailForm) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (
+        !retailBarcodeFieldOwnsKey(e.target, [
+          productBarcodeInputRef.current,
+          productBarcodeScanRef.current,
+        ])
+      ) {
+        return
+      }
+      const key = retailBarcodeKeyFromEvent(e)
+      if (key.kind === 'ignore') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (key.kind === 'commit') {
+        productBarcodeKeyAtRef.current = 0
+        setProductBarcodeScanActive(false)
+        return
+      }
+      const now = Date.now()
+      const fresh = now - productBarcodeKeyAtRef.current > 400
+      productBarcodeKeyAtRef.current = now
+      setFormData((prev) => ({
+        ...prev,
+        barcode: appendRetailBarcodeScan(prev.barcode || '', key.char, fresh && (prev.barcode || '').length > 0),
+      }))
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [editingProduct, isRetailForm, showAddModal])
 
   const onProductBarcodeScanKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
@@ -1363,8 +1405,9 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                           </label>
                           <div className="flex flex-col sm:flex-row gap-2">
                             <input
+                              ref={productBarcodeInputRef}
                               type="text"
-                              inputMode="text"
+                              inputMode="none"
                               enterKeyHint="next"
                               autoComplete="off"
                               data-no-capitalize="true"
