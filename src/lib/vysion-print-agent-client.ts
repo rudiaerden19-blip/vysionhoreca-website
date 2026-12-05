@@ -100,6 +100,11 @@ export type VysionPrintAgentBody = {
   reviewUrl?: string
   /** false = geen auto-keukenbon na kassabon (Print Agent companionKitchen). */
   companionKitchen?: boolean
+  /**
+   * Retail winkelkassa: één korte lade in dezelfde RAW-job vóór de bon.
+   * Gebruik met openDrawer: false — horeca blijft openDrawer gebruiken.
+   */
+  drawerKickTiming?: 'before_print'
 }
 
 /** Zelfde JSON als POST /print — Android-app (PrintBridgeActivity) verwacht identieke structuur. */
@@ -116,6 +121,7 @@ function buildAgentRequestPayload(body: VysionPrintAgentBody) {
     receiptMode: body.receiptMode || 'kassa',
     reviewUrl: body.reviewUrl,
     ...(body.companionKitchen === false ? { companionKitchen: false } : {}),
+    ...(body.drawerKickTiming === 'before_print' ? { drawerKickTiming: 'before_print' } : {}),
   }
 }
 

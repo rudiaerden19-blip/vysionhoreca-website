@@ -243,25 +243,30 @@ export async function printRetailKassaReceipt(opts: {
     ? undefined
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
-  const printResult = await sendToVysionPrintAgent({
-    winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-    bonInhoud: bonLines.join('\n'),
-    ...(printOrderData ? { orderData: printOrderData } : {}),
-    businessInfo: {
-      name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
-      address: tenantInfo?.address ?? undefined,
-      postalCode: tenantInfo?.postal_code ?? undefined,
-      city: tenantInfo?.city ?? undefined,
-      phone: tenantInfo?.phone ?? undefined,
-      vatNumber: tenantInfo?.btw_number ?? undefined,
-      website: tenantInfo?.website ?? undefined,
-      vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
+  const printResult = await sendToVysionPrintAgent(
+    {
+      winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+      bonInhoud: bonLines.join('\n'),
+      ...(printOrderData ? { orderData: printOrderData } : {}),
+      businessInfo: {
+        name: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
+        address: tenantInfo?.address ?? undefined,
+        postalCode: tenantInfo?.postal_code ?? undefined,
+        city: tenantInfo?.city ?? undefined,
+        phone: tenantInfo?.phone ?? undefined,
+        vatNumber: tenantInfo?.btw_number ?? undefined,
+        website: tenantInfo?.website ?? undefined,
+        vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
+      },
+      copies: 1,
+      openDrawer: false,
+      ...(isCash ? { drawerKickTiming: 'before_print' as const } : {}),
+      companionKitchen: false,
+      receiptMode: 'kassa',
     },
-    copies: 1,
-    openDrawer: isCash,
-    companionKitchen: false,
-    receiptMode: 'kassa',
-  })
+    'http://127.0.0.1:9742',
+    { postAttempts: 1 },
+  )
 
   if (printResult.ok) return { ok: true }
 
