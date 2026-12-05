@@ -100,8 +100,6 @@ export type VysionPrintAgentBody = {
   reviewUrl?: string
   /** false = geen auto-keukenbon na kassabon (Print Agent companionKitchen). */
   companionKitchen?: boolean
-  /** Alleen retail winkelkassa → agent: korte lade-puls vóór RAW-bon. */
-  drawerKickTiming?: 'before_print'
 }
 
 /** Zelfde JSON als POST /print — Android-app (PrintBridgeActivity) verwacht identieke structuur. */
@@ -118,7 +116,6 @@ function buildAgentRequestPayload(body: VysionPrintAgentBody) {
     receiptMode: body.receiptMode || 'kassa',
     reviewUrl: body.reviewUrl,
     ...(body.companionKitchen === false ? { companionKitchen: false } : {}),
-    ...(body.drawerKickTiming === 'before_print' ? { drawerKickTiming: 'before_print' } : {}),
   }
 }
 
@@ -577,7 +574,9 @@ export async function sendToVysionPrintAgent(
  */
 export async function openCashDrawer(
   originOrContext: string | VysionPrintAgentSendContext = DEFAULT_AGENT_ORIGIN,
+  opts?: { timeoutMs?: number },
 ): Promise<boolean> {
+  const timeoutMs = opts?.timeoutMs ?? 4000
   const context =
     originOrContext && typeof originOrContext === 'object' ? originOrContext : undefined
   if (context && shouldRoutePrintViaCloudQueue(context)) {
@@ -604,7 +603,7 @@ export async function openCashDrawer(
   const origin = await resolveOriginArg(originOrContext)
   const base = origin.replace(/\/$/, '')
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 4000)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const init: RequestInit = {
       method: 'POST',
