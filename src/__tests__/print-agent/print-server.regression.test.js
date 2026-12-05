@@ -175,6 +175,20 @@ describe('Print Agent server (mock hardware)', () => {
     )
     expect(result.ok).toBe(true)
   })
+
+  it('executePrintRequest retail short pulse before bon (mock)', () => {
+    const result = serverMod.executePrintRequest(
+      {
+        bonInhoud: 'Retail\n',
+        drawerKickTiming: 'before_print',
+        openDrawer: false,
+        copies: 1,
+        receiptMode: 'kassa',
+      },
+      { printerName: 'MockPrinter', kitchenPrinterName: '', printerProfile: 'epson' },
+    )
+    expect(result.ok).toBe(true)
+  })
 })
 
 describe('Print Agent config defaults (logic mirror)', () => {
