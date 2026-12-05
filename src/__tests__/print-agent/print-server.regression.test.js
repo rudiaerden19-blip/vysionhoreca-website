@@ -189,7 +189,6 @@ describe('Print Agent server (mock hardware)', () => {
     )
     expect(result.ok).toBe(true)
   })
-
 })
 
 describe('Print Agent config defaults (logic mirror)', () => {
