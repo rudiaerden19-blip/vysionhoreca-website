@@ -1,6 +1,6 @@
 {
   "name": "vysion-print-agent",
-  "version": "2.0.17-retail",
+  "version": "2.0.18-retail",
   "private": true,
   "author": "Vysion Horeca",
   "description": "Lokale USB/Windows bonprinter voor Ordervysion — dubbelklik installer, geen npm op de kassa.",
@@ -27,6 +27,7 @@
       "cloud-print-worker.js",
       "print-raw.ps1",
       "open-drawer.ps1",
+      "open-drawer-retail.ps1",
       "watchdog.vbs",
       "preload.js",
       "kassa-preload.js",
@@ -38,6 +39,7 @@
     "asarUnpack": [
       "print-raw.ps1",
       "open-drawer.ps1",
+      "open-drawer-retail.ps1",
       "watchdog.vbs"
     ],
     "nsis": {
