@@ -2,7 +2,16 @@
 
 import { Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { isRetailKassaLoginNextPath } from '@/lib/retail-kassa-login-osk'
+import {
+  isRetailKassaLoginNextPath,
+  readRetailKassaLoginNextFromWindow,
+} from '@/lib/retail-kassa-login-osk'
+import {
+  LoginRetailKassaOskChrome,
+  loginRetailOskInputProps,
+  useLoginRetailOskFieldHandlers,
+} from '@/app/login/LoginRetailKassaOskChrome'
+import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLanguage, Locale } from '@/i18n'
@@ -51,7 +60,15 @@ function stayOnMainDomainForShopSession(hostname: string): boolean {
 function LoginPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const retailKassaLoginOsk = isRetailKassaLoginNextPath(searchParams.get('next'))
+  const [bootRetailOsk] = useState(() => readRetailKassaLoginNextFromWindow())
+  const retailKassaLoginOsk =
+    bootRetailOsk || isRetailKassaLoginNextPath(searchParams.get('next'))
+  const retailOskField = useLoginRetailOskFieldHandlers(retailKassaLoginOsk)
+  const azertyOsk = useKassaAzertyOskChrome()
+  const oskPadBottom =
+    retailKassaLoginOsk && azertyOsk?.visible && azertyOsk.heightPx > 0
+      ? azertyOsk.heightPx + 24
+      : 0
   const { t, locale, setLocale, locales, localeNames } = useLanguage()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -384,11 +401,16 @@ function LoginPageContent() {
         <div className="flex flex-1 flex-col items-center justify-center px-5 pb-10 pt-4 sm:px-10 lg:px-16 xl:px-24">
           <div className="hidden w-full max-w-md justify-end lg:flex">{langMenu}</div>
 
-          <div className="mt-4 w-full max-w-md lg:mt-16">
+          <div
+            className="mt-4 w-full max-w-md lg:mt-16"
+            data-osk-scroll={retailKassaLoginOsk ? true : undefined}
+            style={oskPadBottom > 0 ? { paddingBottom: `${oskPadBottom}px` } : undefined}
+          >
             <h1 className="mb-10 text-center text-2xl font-light tracking-wide text-white/90 sm:text-3xl">
               {t('login.logInToAccount')}
             </h1>
 
+            <LoginRetailKassaOskChrome retailOsk={retailKassaLoginOsk}>
             <form
               onSubmit={handleSubmit}
               className="space-y-10"
@@ -406,12 +428,15 @@ function LoginPageContent() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  onPointerDown={retailOskField.onPointerDown}
+                  onFocus={retailOskField.onFocus}
                   required
                   autoComplete="username"
                   autoCorrect="off"
                   spellCheck={false}
                   placeholder={t('login.emailPlaceholder')}
                   className={LOGIN_FIELD}
+                  {...loginRetailOskInputProps(retailKassaLoginOsk)}
                 />
               </div>
 
@@ -427,10 +452,13 @@ function LoginPageContent() {
                     type={showPasswordVisible ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onPointerDown={retailOskField.onPointerDown}
+                    onFocus={retailOskField.onFocus}
                     required
                     autoComplete="current-password"
                     placeholder=""
                     className={`${LOGIN_FIELD} border-b-0 pr-12`}
+                    {...loginRetailOskInputProps(retailKassaLoginOsk)}
                   />
                   <button
                     type="button"
@@ -500,6 +528,7 @@ function LoginPageContent() {
                 {t('login.forgotPassword')}
               </Link>
             </form>
+            </LoginRetailKassaOskChrome>
 
             <Link
               href="/login/troubleshooting"

@@ -2,13 +2,20 @@
 
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { isRetailKassaLoginNextPath } from '@/lib/retail-kassa-login-osk'
+import {
+  isRetailKassaLoginNextPath,
+  readRetailKassaLoginNextFromWindow,
+} from '@/lib/retail-kassa-login-osk'
 import { LoginAzertyOskShell } from '@/app/login/LoginAzertyOskShell'
+import { useState } from 'react'
 
 function LoginLayoutClientInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const next = searchParams.get('next')
-  if (isRetailKassaLoginNextPath(next)) {
+  const [bootRetailOsk] = useState(() => readRetailKassaLoginNextFromWindow())
+  const retailOsk =
+    bootRetailOsk || isRetailKassaLoginNextPath(next)
+  if (retailOsk) {
     return <LoginAzertyOskShell>{children}</LoginAzertyOskShell>
   }
   return <>{children}</>

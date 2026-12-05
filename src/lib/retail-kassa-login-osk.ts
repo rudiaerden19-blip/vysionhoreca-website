@@ -8,8 +8,22 @@ export function isRetailKassaLoginNextPath(next: string | null | undefined): boo
   try {
     const decoded = decodeURIComponent(raw)
     const path = (decoded.startsWith('/') ? decoded : `/${decoded}`).split('?')[0] ?? ''
-    return /\/admin\/retail-kassa(?:\/|$)/i.test(path)
+    return retailKassaAdminPath(path)
   } catch {
-    return /\/admin\/retail-kassa(?:\/|$)/i.test(raw)
+    const path = (raw.startsWith('/') ? raw : `/${raw}`).split('?')[0] ?? ''
+    return retailKassaAdminPath(path)
   }
+}
+
+function retailKassaAdminPath(path: string): boolean {
+  if (/\/admin\/retail-kassa(?:\/|$)/i.test(path)) return true
+  /** Subdomein-login: `?next=/admin/retail-kassa` vóór canonicalisatie. */
+  if (/^\/admin\/retail-kassa(?:\/|$)/i.test(path)) return true
+  return false
+}
+
+/** Eerste client-paint: `useSearchParams` kan één frame achterlopen op /login. */
+export function readRetailKassaLoginNextFromWindow(): boolean {
+  if (typeof window === 'undefined') return false
+  return isRetailKassaLoginNextPath(new URLSearchParams(window.location.search).get('next'))
 }
