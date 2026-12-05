@@ -51,7 +51,7 @@ export function KlantschermQrPayView({
     <KlantschermDisplayShell className="items-center justify-center px-4 py-8 text-center">
       <div className="flex max-w-lg flex-col items-center">
         <div
-          className="shrink-0 rounded-[1.35rem] bg-white p-4 shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-2 ring-white/30"
+          className="shrink-0 rounded-xl bg-white p-4 shadow-md ring-1 ring-white/40"
           style={{ width: qrSize + 32 }}
         >
           <QRCode url={qrPayload} size={qrSize} bankScan className="mx-auto" />

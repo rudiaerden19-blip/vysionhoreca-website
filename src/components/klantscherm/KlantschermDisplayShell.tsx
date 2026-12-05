@@ -7,8 +7,8 @@ import styles from '@/components/klantscherm/klantscherm-display-shell.module.cs
 export function KlantschermDisplayShell({
   children,
   className = '',
-  /** `static` = welkom/idle zonder animatie en blur-blobs. */
-  visual = 'animated',
+  /** `static` = standaard (minder GPU); `animated` = oude bewegende gradient + blur-blobs. */
+  visual = 'static',
 }: {
   children: ReactNode
   className?: string
