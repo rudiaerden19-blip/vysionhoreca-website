@@ -856,17 +856,6 @@ function getDrawerScriptPath() { return getScriptPath('open-drawer.ps1') }
 
 /** Open de kassa-lade via PASSTHROUGH-escape (GDI) + RAW-write fallback.
  *  Werkt op Epson APD die normale RAW drawer-bytes filtert. */
-/**
- * Winkelkassa-only (drawerKickTiming before_print): één korte ESC p-puls vóór de bon.
- * Geen open-drawer.ps1 (4 kicks + GDI) — dat hield de lade te lang open.
- */
-function kickCashDrawerShortPulseSync(printerName) {
-  if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
-    return { ok: true, info: 'mock-drawer-short' }
-  }
-  return printRawWindows(printerName, DRAWER_KICK)
-}
-
 function openCashDrawerWindows(printerName) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer' }
@@ -1027,22 +1016,6 @@ function executePrintRequest(body, cfg) {
   const copies =
     typeof b.copies === 'number' && b.copies >= 1 ? Math.min(Math.max(Math.floor(b.copies), 1), 5) : 2
   const wantDrawer = b.openDrawer === true
-  const drawerBeforePrint =
-    receiptMode === 'kassa' && String(b.drawerKickTiming || '').toLowerCase() === 'before_print'
-
-  if (drawerBeforePrint) {
-    const dr = kickCashDrawerShortPulseSync(primary)
-    if (!dr.ok) {
-      console.error('[print] retail short drawer pulse →', dr.error)
-      return {
-        ok: false,
-        error: typeof dr.error === 'string' ? dr.error : 'Kassalade (korte puls) mislukt vóór bon.',
-        printedCopies: 0,
-        buddyPrinted: false,
-      }
-    }
-    sleepSyncMs(INTER_RECEIPT_COPY_PAUSE_MS)
-  }
 
   const orderLabel = b.orderData?.orderNumber
     ? `bon #${b.orderData.orderNumber}`
@@ -1054,7 +1027,7 @@ function executePrintRequest(body, cfg) {
   let lastError = null
 
   for (let i = 0; i < copies; i++) {
-    if (wantDrawer && i === 0 && receiptMode === 'kassa' && !drawerBeforePrint) {
+    if (wantDrawer && i === 0 && receiptMode === 'kassa') {
       kickCashDrawerWindowsParallel(primary)
     }
     const result = printRawWindows(targetPrinter, payloadMain)
