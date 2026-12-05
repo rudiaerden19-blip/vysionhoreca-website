@@ -126,7 +126,6 @@ export function priceRetailCart(
       productId: l.sku.productId,
       unitPrice: l.sku.price,
       quantity: l.quantity,
-      soldByWeightKg: l.sku.saleUnit === 'kg',
       promoBuy: l.sku.promoBuy,
       promoFree: l.sku.promoFree,
       promoFrom: l.sku.promoFrom,

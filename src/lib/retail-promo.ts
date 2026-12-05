@@ -7,7 +7,6 @@ export type RetailPromoCartLine = {
   productId: string
   unitPrice: number
   quantity: number
-  soldByWeightKg?: boolean
   promoBuy?: number | null
   promoFree?: number | null
   promoFrom?: string | null
@@ -84,17 +83,11 @@ export function retailItemPromoNote(
     retail_promo_buy?: number | null
     retail_promo_free?: number | null
     retail_promo_free_assigned?: number | null
-    retail_sale_unit?: string | null
   },
   quantity: number,
   choicesTotal: number,
   templates: { thirdFree: string; line: string },
 ): { payable: number; note: string | null } {
-  if (product.retail_sale_unit === 'kg') {
-    const unit = (Number(product.price) || 0) + (Number(choicesTotal) || 0)
-    const w = Math.max(0, Number(quantity) || 0)
-    return { payable: Math.round(unit * w * 100) / 100, note: null }
-  }
   const promo = parseRetailPromo(product.retail_promo_buy, product.retail_promo_free)
   const qty = Math.max(0, Math.floor(Number(quantity) || 0))
   const unit = (Number(product.price) || 0) + (Number(choicesTotal) || 0)
@@ -127,24 +120,15 @@ export function allocateRetailPromoCharges(
 ): Map<string, RetailPromoCharge> {
   const out = new Map<string, RetailPromoCharge>()
   for (const line of lines) {
-    if (line.soldByWeightKg) {
-      const w = Math.max(0, Number(line.quantity) || 0)
-      out.set(line.key, {
-        payable: Math.round(w * (Number(line.unitPrice) || 0) * 100) / 100,
-        freeQty: 0,
-      })
-    } else {
-      out.set(line.key, {
-        payable: Math.round(lineQty(line) * (Number(line.unitPrice) || 0) * 100) / 100,
-        freeQty: 0,
-      })
-    }
+    out.set(line.key, {
+      payable: Math.round(lineQty(line) * (Number(line.unitPrice) || 0) * 100) / 100,
+      freeQty: 0,
+    })
   }
 
   const used = new Set<string>()
   for (const anchor of lines) {
     if (used.has(anchor.key)) continue
-    if (anchor.soldByWeightKg) continue
     if (!retailPromoIsActive(anchor.promoFrom, anchor.promoUntil, today)) continue
     const promo = parseRetailPromo(anchor.promoBuy, anchor.promoFree)
     if (!promo) continue
@@ -154,7 +138,6 @@ export function allocateRetailPromoCharges(
     const partnerId = anchor.promoPartnerId || null
     for (const other of lines) {
       if (used.has(other.key)) continue
-      if (other.soldByWeightKg) continue
       const sameArticle = !partnerId && other.productId === anchor.productId && !other.promoPartnerId
       const paired =
         !!partnerId &&

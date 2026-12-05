@@ -703,14 +703,11 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
       let promoUntil: string | null = null
       let promoPartner: string | null = null
       if (saveMode === 'retail') {
-        const fruitPerKg = formData.retail_sale_unit === 'kg'
-        if (!fruitPerKg) {
-          const bc = normalizeProductBarcodeScan(formData.barcode || '')
-          if (!bc) {
-            setError(t('adminPages.producten.barcodeRequired'))
-            setSaving(false)
-            return
-          }
+        const bc = normalizeProductBarcodeScan(formData.barcode || '')
+        if (!bc) {
+          setError(t('adminPages.producten.barcodeRequired'))
+          setSaving(false)
+          return
         }
         const buyRaw = formData.retail_promo_buy
         const freeRaw = formData.retail_promo_free
@@ -1097,10 +1094,7 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                   <div className="grid grid-cols-1 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                        {isRetailForm && formData.retail_sale_unit === 'kg'
-                          ? t('adminPages.producten.pricePerKg')
-                          : t('adminPages.producten.price')}{' '}
-                        <span className="text-red-500">*</span>
+                        {t('adminPages.producten.price')} <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">€</span>
@@ -1405,25 +1399,7 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                       <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                         {t('adminPages.producten.retailFieldsTitle')}
                       </p>
-                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 touch-manipulation">
-                        <input
-                          type="checkbox"
-                          className="mt-1 size-5 shrink-0 accent-emerald-600"
-                          checked={formData.retail_sale_unit === 'kg'}
-                          onChange={(e) =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              retail_sale_unit: e.target.checked ? 'kg' : 'stuk',
-                              barcode: e.target.checked ? '' : prev.barcode,
-                            }))
-                          }
-                        />
-                        <span className="text-sm font-semibold text-emerald-950 leading-snug">
-                          {t('adminPages.producten.retailFruitPerKgToggle')}
-                        </span>
-                      </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {formData.retail_sale_unit === 'kg' ? null : (
                         <div className="sm:col-span-2">
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             {t('adminPages.producten.barcode')}{' '}
@@ -1481,7 +1457,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                             className="fixed left-0 top-0 h-px w-px opacity-0 overflow-hidden pointer-events-none"
                           />
                         </div>
-                        )}
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             {t('adminPages.producten.articleNumber')}
@@ -1525,7 +1500,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                           />
                         </div>
                       </div>
-                      {formData.retail_sale_unit === 'kg' ? null : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50/80 p-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1581,7 +1555,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                           </p>
                         </div>
                       </div>
-                      )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50/80 p-4">
                         <div className="sm:col-span-2">
                           <p className="text-sm font-medium text-gray-700">

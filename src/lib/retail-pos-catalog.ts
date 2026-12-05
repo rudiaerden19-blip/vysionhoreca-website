@@ -27,8 +27,6 @@ export type RetailPosSku = {
   promoFrom?: string | null
   promoUntil?: string | null
   promoPartnerId?: string | null
-  /** kg = fruit / prijs per kilo in kassa. */
-  saleUnit?: 'stuk' | 'doos' | 'bak' | 'pallet' | 'kg'
 }
 
 export type RetailCartLine = {
@@ -39,8 +37,7 @@ export type RetailCartLine = {
 
 const PRODUCT_SELECT =
   'id, name, description, price, image_url, category_id, article_number, barcode, size_label, color_label, track_stock, stock_quantity, low_stock_threshold'
-const PRODUCT_SELECT_UNIT = `${PRODUCT_SELECT}, retail_sale_unit`
-const PRODUCT_SELECT_PROMO = `${PRODUCT_SELECT_UNIT}, retail_promo_buy, retail_promo_free, retail_promo_from, retail_promo_until, retail_promo_partner_id`
+const PRODUCT_SELECT_PROMO = `${PRODUCT_SELECT}, retail_promo_buy, retail_promo_free, retail_promo_from, retail_promo_until, retail_promo_partner_id`
 
 const VARIANT_SELECT =
   'id, product_id, article_number, barcode, size_label, color_label, price_override, track_stock, stock_quantity, low_stock_threshold, is_active, sort_order'
@@ -64,13 +61,6 @@ type ProductRow = {
   retail_promo_from?: string | null
   retail_promo_until?: string | null
   retail_promo_partner_id?: string | null
-  retail_sale_unit?: string | null
-}
-
-function normalizeRetailSaleUnit(raw: string | null | undefined): RetailPosSku['saleUnit'] {
-  const u = (raw || '').trim().toLowerCase()
-  if (u === 'kg' || u === 'doos' || u === 'bak' || u === 'pallet') return u
-  return 'stuk'
 }
 
 type VariantRow = {
@@ -145,7 +135,6 @@ export function buildRetailSkusFromRows(products: ProductRow[], variants: Varian
           stock_quantity: Number(v.stock_quantity) || 0,
           low_stock_threshold: Number(v.low_stock_threshold) || 5,
           category_id: p.category_id,
-          saleUnit: normalizeRetailSaleUnit(p.retail_sale_unit),
           ...promoFields(p),
         })
       }
@@ -166,7 +155,6 @@ export function buildRetailSkusFromRows(products: ProductRow[], variants: Varian
         stock_quantity: Number(p.stock_quantity) || 0,
         low_stock_threshold: Number(p.low_stock_threshold) || 5,
         category_id: p.category_id,
-        saleUnit: normalizeRetailSaleUnit(p.retail_sale_unit),
         ...promoFields(p),
       })
     }
@@ -191,7 +179,7 @@ async function fetchRetailPosSkusFromDb(tenantSlug: string): Promise<RetailPosSk
   ])
   const prodRes =
     promoRes.error &&
-    /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id|retail_sale_unit/i.test(
+    /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(
       promoRes.error.message,
     )
       ? await supabase

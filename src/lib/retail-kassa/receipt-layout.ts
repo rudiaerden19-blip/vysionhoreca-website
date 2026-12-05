@@ -3,7 +3,6 @@ import type { KassaCartItem, KassaLastOrderReceipt } from '@/lib/kassa-cart-type
 import { normalizeCategoryVatPercent } from '@/lib/order-vat'
 import { escapeReceiptHtml } from '@/lib/print-receipt-html'
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
-import { formatRetailWeightKgDisplay } from '@/lib/retail-fruit-weight'
 import { retailItemPromoNote } from '@/lib/retail-promo'
 
 export const RETAIL_THERMAL_W = 42
@@ -116,10 +115,10 @@ function thermalCenter(text: string): string {
 }
 
 /** Print-agent herkent `Nx …`en zet extra witruimte tussen artikelregels. */
-function thermalItemRowQtyPrefix(prefixQty: string, name: string, lineTotal: number): string {
+function thermalItemRow(qty: number, name: string, lineTotal: number): string {
   const price = formatEuroThermal(lineTotal)
   const targetCol = RETAIL_THERMAL_W - price.length
-  const prefix = prefixQty
+  const prefix = `${qty}x `
   let productName = capitalizeProductName(name)
   const maxNameLen = Math.max(1, targetCol - prefix.length - 1)
   if (productName.length > maxNameLen) {
@@ -233,11 +232,7 @@ function appendItemsThermal(
 ): void {
   for (const item of order.items) {
     const charge = itemCharge(item, labels)
-    const qtyPrefix =
-      item.product.retail_sale_unit === 'kg'
-        ? `${formatRetailWeightKgDisplay(item.quantity, 'nl')} kg `
-        : `${item.quantity}x `
-    lines.push(thermalItemRowQtyPrefix(qtyPrefix, item.product.name, charge.payable))
+    lines.push(thermalItemRow(item.quantity, item.product.name, charge.payable))
     if (charge.note) {
       const note = thermalPlainLine(charge.note)
       if (note) lines.push(`  ${note}`.slice(0, RETAIL_THERMAL_W))
@@ -261,11 +256,7 @@ function appendItemsHtml(order: KassaLastOrderReceipt, labels?: RetailReceiptI18
       const note = charge.note
         ? `<div class="retail-item-extra">${escapeReceiptHtml(charge.note)}</div>`
         : ''
-      const qtyLabel =
-        i.product.retail_sale_unit === 'kg'
-          ? `${formatRetailWeightKgDisplay(i.quantity, 'nl')} kg`
-          : `${i.quantity}x`
-      return `<div class="retail-item"><span>${escapeReceiptHtml(qtyLabel)} ${escapeReceiptHtml(capitalizeProductName(i.product.name))}</span><span class="amt item-price-right">${formatEuroHtml(charge.payable)}</span></div>${note}${extras}`
+      return `<div class="retail-item"><span>${i.quantity}x ${escapeReceiptHtml(capitalizeProductName(i.product.name))}</span><span class="amt item-price-right">${formatEuroHtml(charge.payable)}</span></div>${note}${extras}`
     })
     .join('')
 }
