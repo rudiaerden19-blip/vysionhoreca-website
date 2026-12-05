@@ -2622,7 +2622,9 @@
       "retailPromoDateOrder": "終了日は開始日以降にしてください。",
       "retailPricePerScanStuk": "Price = per unit (1 scan = 1 unit).",
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
-      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit})."
+      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
+      "pricePerKg": "Price per kg (€)",
+      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, Fruit button on POS)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6734,7 +6736,14 @@
     "storeCreditErrorVoid": "Store credit invalid.",
     "storeCreditErrorInvalidCode": "Invalid code (897…).",
     "storeCreditErrorInsufficientBalance": "Insufficient credit.",
-    "storeCreditErrorRedeemFailed": "Could not apply store credit."
+    "storeCreditErrorRedeemFailed": "Could not apply store credit.",
+    "fruitButton": "Fruit",
+    "fruitDialogTitle": "Choose fruit",
+    "fruitDialogEmpty": "No fruit in the list. Check «Fruit per kg» on the product and set a price.",
+    "fruitWeightLabel": "Weight from scale (kg)",
+    "fruitAddToCart": "Add to cart",
+    "fruitWeightInvalid": "Enter a valid weight.",
+    "fruitPerKg": "/ kg"
   },
   "retailLoyalty": {
     "title": "Store pass & points",

@@ -2622,7 +2622,9 @@
       "retailPromoDateOrder": "La data finale deve essere uguale o successiva a quella iniziale.",
       "retailPricePerScanStuk": "Price = per unit (1 scan = 1 unit).",
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
-      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit})."
+      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
+      "pricePerKg": "Prezzo al chilo (€)",
+      "retailFruitPerKgToggle": "Frutta — vendita al kg (senza barcode, pulsante Frutta in cassa)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6734,7 +6736,14 @@
     "storeCreditErrorVoid": "Buono non valido.",
     "storeCreditErrorInvalidCode": "Codice non valido (897…).",
     "storeCreditErrorInsufficientBalance": "Saldo insufficiente.",
-    "storeCreditErrorRedeemFailed": "Impossibile applicare il buono."
+    "storeCreditErrorRedeemFailed": "Impossibile applicare il buono.",
+    "fruitButton": "Frutta",
+    "fruitDialogTitle": "Scegli frutta",
+    "fruitDialogEmpty": "Nessuna frutta. Sul prodotto: spunta «Frutta al kg» e inserisci il prezzo.",
+    "fruitWeightLabel": "Peso dalla bilancia (kg)",
+    "fruitAddToCart": "Nel carrello",
+    "fruitWeightInvalid": "Inserisci un peso valido.",
+    "fruitPerKg": "/ kg"
   },
   "retailLoyalty": {
     "title": "Tessera negozio e punti",

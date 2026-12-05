@@ -2122,7 +2122,9 @@
       "retailPromoDateOrder": "La date de fin doit être le jour de début ou après.",
       "retailPricePerScanStuk": "Price = per unit (1 scan = 1 unit).",
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
-      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit})."
+      "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
+      "pricePerKg": "Prix au kilo (€)",
+      "retailFruitPerKgToggle": "Fruits — vente au kg (pas de code-barres, bouton Fruits en caisse)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6757,7 +6759,14 @@
     "storeCreditErrorVoid": "Avoir invalide.",
     "storeCreditErrorInvalidCode": "Code invalide (897…).",
     "storeCreditErrorInsufficientBalance": "Solde insuffisant.",
-    "storeCreditErrorRedeemFailed": "Impossible d'appliquer l'avoir."
+    "storeCreditErrorRedeemFailed": "Impossible d'appliquer l'avoir.",
+    "fruitButton": "Fruits",
+    "fruitDialogTitle": "Choisir un fruit",
+    "fruitDialogEmpty": "Aucun fruit. Sur le produit : cochez « Fruit au kg » et indiquez un prix.",
+    "fruitWeightLabel": "Poids de la balance (kg)",
+    "fruitAddToCart": "Au panier",
+    "fruitWeightInvalid": "Saisissez un poids valide.",
+    "fruitPerKg": "/ kg"
   },
   "retailLoyalty": {
     "title": "Carte magasin & points",
