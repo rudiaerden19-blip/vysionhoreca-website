@@ -6504,8 +6504,6 @@
     "fruitDialogTitle": "Kies fruit",
     "fruitDialogEmpty": "Geen fruit in de lijst. Bij product: vink «Fruit per kilo» aan en vul een prijs in.",
     "fruitWeightLabel": "Gewicht van de weegschaal (kg)",
-    "fruitPricePerKgLine": "Prijs per kilo: €{price}",
-    "fruitTotalLine": "Te betalen: €{total}",
     "fruitAddToCart": "In mandje",
     "fruitWeightInvalid": "Vul een geldig gewicht in.",
     "fruitPerKg": "/ kg",

@@ -24,8 +24,6 @@ export function RetailFruitWeightDialog({
     title: string
     empty: string
     weightLabel: string
-    pricePerKgLine: string
-    totalLine: string
     add: string
     back: string
     invalidWeight: string
@@ -80,17 +78,11 @@ export function RetailFruitWeightDialog({
       setBadWeight(true)
       return
     }
-    const sku = picked
-    const kg = weightKg
-    setPicked(null)
-    setWeightDraft('')
-    setBadWeight(false)
-    onClose()
-    onAdd(sku, kg)
+    onAdd(picked, weightKg)
+    reset()
   }
 
   return (
-  <>
     <div
       className="fixed inset-0 z-[142] flex items-center justify-center bg-black/75 p-4"
       role="dialog"
@@ -99,118 +91,91 @@ export function RetailFruitWeightDialog({
     >
       <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#2a241e] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <h2 className="text-lg font-bold text-white">{labels.title}</h2>
-          <button type="button" className={`rounded-xl px-3 py-2 text-sm font-semibold ${btnClass}`} onClick={reset}>
-            ✕
+          <h2 className="text-lg font-bold text-white">
+            {picked ? picked.name : labels.title}
+          </h2>
+          <button type="button" className={`rounded-xl px-3 py-2 text-sm font-semibold ${btnClass}`} onClick={() => (picked ? setPicked(null) : reset())}>
+            {picked ? labels.back : '✕'}
           </button>
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-          {fruitSkus.length === 0 ? (
-            <li className="px-3 py-10 text-center text-sm text-white/75">{labels.empty}</li>
-          ) : (
-            fruitSkus.map((sku) => (
-              <li key={sku.lineKey}>
-                <button
-                  type="button"
-                  data-testid={`retail-fruit-pick-${sku.productId}`}
-                  className="mb-1 flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-4 text-left touch-manipulation hover:bg-white/5"
-                  onClick={() => {
-                    setPicked(sku)
-                    setWeightDraft('')
-                    setBadWeight(false)
-                  }}
-                >
-                  <span className="text-base font-bold text-white">{sku.name}</span>
-                  <span className="text-sm tabular-nums text-emerald-300">
-                    €{sku.price.toFixed(2)} {labels.perKg}
-                  </span>
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
-      </div>
-    </div>
 
-    {picked ? (
-      <div
-        className="fixed inset-0 z-[143] flex items-center justify-center bg-black/85 p-4"
-        role="dialog"
-        aria-modal="true"
-        data-testid="retail-fruit-weight-dialog"
-      >
-        <div className="flex w-full max-w-md flex-col gap-3 overflow-hidden rounded-2xl border border-emerald-500/40 bg-[#1f3328] p-4 shadow-2xl">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold text-white">{picked.name}</h2>
-              <p className="mt-1 text-base font-semibold tabular-nums text-emerald-300">
-                {labels.pricePerKgLine.replace('{price}', picked.price.toFixed(2))}
-              </p>
+        {!picked ? (
+          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+            {fruitSkus.length === 0 ? (
+              <li className="px-3 py-10 text-center text-sm text-white/75">{labels.empty}</li>
+            ) : (
+              fruitSkus.map((sku) => (
+                <li key={sku.lineKey}>
+                  <button
+                    type="button"
+                    data-testid={`retail-fruit-pick-${sku.productId}`}
+                    className="mb-1 flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-4 text-left touch-manipulation hover:bg-white/5"
+                    onClick={() => {
+                      setPicked(sku)
+                      setWeightDraft('')
+                      setBadWeight(false)
+                    }}
+                  >
+                    <span className="text-base font-bold text-white">{sku.name}</span>
+                    <span className="text-sm tabular-nums text-emerald-300">
+                      €{sku.price.toFixed(2)} {labels.perKg}
+                    </span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        ) : (
+          <div className="flex flex-col gap-3 p-4">
+            <p className="text-center text-sm text-white/80">{labels.weightLabel}</p>
+            <p className="text-center text-4xl font-bold tabular-nums text-white">
+              {weightDraft || '0,000'}
+              <span className="ml-2 text-lg font-normal text-white/60">kg</span>
+            </p>
+            {total != null ? (
+              <p className="text-center text-xl font-bold tabular-nums text-emerald-300">= €{total.toFixed(2)}</p>
+            ) : null}
+            {badWeight ? (
+              <p className="text-center text-sm font-semibold text-red-300">{labels.invalidWeight}</p>
+            ) : null}
+            <div className="grid grid-cols-3 gap-2">
+              {NUM_KEYS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`min-h-[3rem] rounded-xl text-xl font-bold ${btnClass}`}
+                  onClick={() => pushKey(k)}
+                >
+                  {k}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
+                onClick={() => setWeightDraft((w) => w.slice(0, -1))}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
+                onClick={() => setWeightDraft('')}
+              >
+                C
+              </button>
             </div>
             <button
               type="button"
-              className={`shrink-0 rounded-xl px-3 py-2 text-sm font-semibold ${btnClass}`}
-              onClick={() => {
-                setPicked(null)
-                setWeightDraft('')
-                setBadWeight(false)
-              }}
+              data-testid="retail-fruit-add"
+              className="min-h-[3.25rem] rounded-xl bg-emerald-600 text-lg font-bold text-white touch-manipulation"
+              onClick={confirm}
             >
-              {labels.back}
+              {labels.add}
+              {total != null ? ` · €${total.toFixed(2)}` : ''}
             </button>
           </div>
-
-          <p className="text-center text-sm font-medium text-white/90">{labels.weightLabel}</p>
-          <p className="text-center text-4xl font-bold tabular-nums text-white">
-            {weightDraft || '0,000'}
-            <span className="ml-2 text-lg font-normal text-white/60">kg</span>
-          </p>
-          {total != null ? (
-            <p className="text-center text-2xl font-bold tabular-nums text-emerald-300">
-              {labels.totalLine.replace('{total}', total.toFixed(2))}
-            </p>
-          ) : null}
-          {badWeight ? (
-            <p className="text-center text-sm font-semibold text-red-300">{labels.invalidWeight}</p>
-          ) : null}
-          <div className="grid grid-cols-3 gap-2">
-            {NUM_KEYS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={`min-h-[3rem] rounded-xl text-xl font-bold ${btnClass}`}
-                onClick={() => pushKey(k)}
-              >
-                {k}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
-              onClick={() => setWeightDraft((w) => w.slice(0, -1))}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
-              onClick={() => setWeightDraft('')}
-            >
-              C
-            </button>
-          </div>
-          <button
-            type="button"
-            data-testid="retail-fruit-add"
-            className="min-h-[3.5rem] rounded-xl bg-emerald-600 text-lg font-bold text-white touch-manipulation"
-            onClick={confirm}
-          >
-            {labels.add}
-            {total != null ? ` · €${total.toFixed(2)}` : ''}
-          </button>
-        </div>
+        )}
       </div>
-    ) : null}
-  </>
+    </div>
   )
 }
