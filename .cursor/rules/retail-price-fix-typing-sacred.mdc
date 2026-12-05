@@ -1,0 +1,43 @@
+---
+description: HEILIG — retail Verkoopprijs-popup, naam en prijs moeten typbaar blijven
+alwaysApply: true
+---
+
+# Retail-kassa — Verkoopprijs typen (HEILIG)
+
+**Status (eigenaar, dec 2026):** onbekende scan opent **Verkoopprijs**. Naam en prijs moeten typbaar zijn. **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
+
+Dit is op 1 december 2026 al eens hersteld en drie uur later weer kapotgezet door een AZERTY-scannerfix die `preventDefault` deed op elke letter en elk cijfer zolang de popup open was.
+
+## Ontgrendeling (verplicht in dezelfde gebruikersopdracht)
+
+Alleen wijzigen als de gebruiker letterlijk schrijft:
+
+- **«JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN»**
+
+Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit pad.
+
+## Vast gedrag
+
+1. Zolang `priceFixOpenRef` waar is, keert de window-`keydown` **meteen** terug via `retailPriceFixTypingOwnsKeyboard`. Geen `preventDefault`, geen `stopPropagation`, geen `pushKeyboardEvent`.
+2. Naam (`data-testid="retail-price-fix-name"`) en prijs (`data-testid="retail-price-fix-price"`) blijven gewone controlled inputs met `onChange`. Niet `readOnly`, niet `disabled`.
+3. De barcodescanner (AZERTY via `event.code`) blijft werken **als de popup dicht is**. Die logica zit in `src/lib/retail-barcode-wedge.ts` en mag de popup niet opnieuw “mee” nemen.
+
+## Beschermde paden
+
+- `src/lib/retail-price-fix-typing.ts`
+- `src/__tests__/lib/retail-price-fix-typing.test.ts`
+- In `src/components/retail-kassa/RetailKassaPosClient.tsx`: de `onKey`-tak van de Verkoopprijs-popup, en de twee invulvelden naam en prijs in die popup.
+
+## Multi-tenant
+
+Zelfde gedrag voor **alle** tenants. Geen `if (tenantSlug === '…')`.
+
+## Verplicht vóór commit als dit wél expliciet vrijgegeven is
+
+```bash
+npm test -- --testPathPatterns=retail-price-fix-typing
+npx tsc --noEmit
+```
+
+Faalt een test → geen commit.
