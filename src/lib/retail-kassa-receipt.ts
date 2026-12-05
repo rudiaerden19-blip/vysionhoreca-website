@@ -18,11 +18,7 @@ import {
   RETAIL_RECEIPT_PRINT_STYLES,
 } from '@/lib/retail-kassa/receipt-layout'
 import { buildRetailPrintAgentOrderData } from '@/lib/retail-print-agent-order-data'
-import {
-  isAndroidTabletPrintClient,
-  openCashDrawer,
-  sendToVysionPrintAgent,
-} from '@/lib/vysion-print-agent-client'
+import { isAndroidTabletPrintClient, sendToVysionPrintAgent } from '@/lib/vysion-print-agent-client'
 
 export type RetailReceiptI18n = {
   defaultBusinessName: string
@@ -247,10 +243,6 @@ export async function printRetailKassaReceipt(opts: {
     ? undefined
     : buildRetailPrintAgentOrderData(order, labels, tenantInfo)
 
-  if (isCash) {
-    void openCashDrawer('http://127.0.0.1:9742', { timeoutMs: 15_000 })
-  }
-
   const printResult = await sendToVysionPrintAgent({
     winkelnaam: formatStoreDisplayName(tenantInfo?.business_name || labels.defaultBusinessName),
     bonInhoud: bonLines.join('\n'),
@@ -266,7 +258,7 @@ export async function printRetailKassaReceipt(opts: {
       vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
     },
     copies: 1,
-    openDrawer: false,
+    openDrawer: isCash,
     companionKitchen: false,
     receiptMode: 'kassa',
   })
