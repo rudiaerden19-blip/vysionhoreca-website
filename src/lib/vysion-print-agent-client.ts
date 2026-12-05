@@ -94,6 +94,12 @@ export type VysionPrintAgentBody = {
   copies?: number
   /** Open kassa-lade (drawer-kick) na het printen. */
   openDrawer?: boolean
+  /** Retail: ESC p via RAW (geen GDI / geen strook). Horeca laat weg. */
+  drawerKickMode?: 'raw' | 'gdi'
+  /** Retail: kick vóór eerste bonbyte. */
+  drawerKickTiming?: 'before_print'
+  /** POST /drawer: zelfde RAW-pad als retail-bon. */
+  retailDrawer?: boolean
   /** "kassa" (default, volledige bon) of "keuken" (compacte keukenbon). */
   receiptMode?: 'kassa' |  'keuken'
   /** Alleen TD80-agent gebruikt dit (review-QR). Epson/Star negeren het veld. */
@@ -116,6 +122,11 @@ function buildAgentRequestPayload(body: VysionPrintAgentBody) {
     receiptMode: body.receiptMode || 'kassa',
     reviewUrl: body.reviewUrl,
     ...(body.companionKitchen === false ? { companionKitchen: false } : {}),
+    ...(body.drawerKickMode === 'raw' ? { drawerKickMode: 'raw' as const } : {}),
+    ...(body.drawerKickTiming === 'before_print'
+      ? { drawerKickTiming: 'before_print' as const }
+      : {}),
+    ...(body.retailDrawer === true ? { retailDrawer: true } : {}),
   }
 }
 
@@ -574,7 +585,7 @@ export async function sendToVysionPrintAgent(
  */
 export async function openCashDrawer(
   originOrContext: string | VysionPrintAgentSendContext = DEFAULT_AGENT_ORIGIN,
-  opts?: { timeoutMs?: number },
+  opts?: { timeoutMs?: number; /** Winkelkassa: RAW-lade zonder bon-strook */ retailDrawer?: boolean },
 ): Promise<boolean> {
   const timeoutMs = opts?.timeoutMs ?? 4000
   const context =
@@ -608,7 +619,11 @@ export async function openCashDrawer(
     const init: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json'},
-      body: '{}',
+      body: JSON.stringify(
+        opts?.retailDrawer === true
+          ? { retailDrawer: true, drawerKickMode: 'raw' }
+          : {},
+      ),
       mode: 'cors',
       credentials: 'omit',
       signal: controller.signal,

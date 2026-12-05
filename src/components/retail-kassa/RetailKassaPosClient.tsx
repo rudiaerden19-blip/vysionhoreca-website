@@ -4325,7 +4325,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                   <>
                     <button
                       type="button"
-                      onClick={() => void openCashDrawer()}
+                      onClick={() => void openCashDrawer(undefined, { retailDrawer: true })}
                       className={`flex items-center justify-center px-2 py-3 ${retailSidebarFooterActionMinH} ${kassaLayoutChromeBtnClass(kassaLayout, false)}`}
                       title={t('kassaApp.drawerOpen')}
                     >

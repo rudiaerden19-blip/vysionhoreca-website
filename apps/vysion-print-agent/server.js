@@ -854,9 +854,30 @@ function getScriptPath(scriptName) {
 function getPrintScriptPath() { return getScriptPath('print-raw.ps1') }
 function getDrawerScriptPath() { return getScriptPath('open-drawer.ps1') }
 
-/** Open de kassa-lade via PASSTHROUGH-escape (GDI) + RAW-write fallback.
- *  Werkt op Epson APD die normale RAW drawer-bytes filtert. */
-function openCashDrawerWindows(printerName) {
+function bodyWantsRawDrawerKick(body) {
+  const b = body && typeof body === 'object' ? body : {}
+  return (
+    b.drawerKickMode === 'raw' ||
+    b.retailDrawer === true ||
+    b.retailCashDrawer === true
+  )
+}
+
+/** Retail: alleen ESC p via print-raw — geen GDI StartPage (geen strookje bon). */
+function kickCashDrawerRawSync(printerName) {
+  if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
+    return { ok: true, info: 'mock-drawer-raw' }
+  }
+  return printRawWindows(printerName, DRAWER_KICK)
+}
+
+/** RAW eerst (retail), anders PASSTHROUGH-script (horeca/Epson APD). */
+function openCashDrawerWindows(printerName, body) {
+  if (bodyWantsRawDrawerKick(body)) {
+    const raw = kickCashDrawerRawSync(printerName)
+    if (raw.ok) return raw
+    console.warn('[drawer] RAW kick faalde → GDI fallback:', raw.error)
+  }
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer' }
   }
@@ -1016,6 +1037,7 @@ function executePrintRequest(body, cfg) {
   const copies =
     typeof b.copies === 'number' && b.copies >= 1 ? Math.min(Math.max(Math.floor(b.copies), 1), 5) : 2
   const wantDrawer = b.openDrawer === true
+  const drawerKickRaw = bodyWantsRawDrawerKick(b)
 
   const orderLabel = b.orderData?.orderNumber
     ? `bon #${b.orderData.orderNumber}`
@@ -1028,7 +1050,12 @@ function executePrintRequest(body, cfg) {
 
   for (let i = 0; i < copies; i++) {
     if (wantDrawer && i === 0 && receiptMode === 'kassa') {
-      kickCashDrawerWindowsParallel(primary)
+      if (drawerKickRaw) {
+        const kr = kickCashDrawerRawSync(primary)
+        if (!kr.ok) kickCashDrawerWindowsParallel(primary)
+      } else {
+        kickCashDrawerWindowsParallel(primary)
+      }
     }
     const result = printRawWindows(targetPrinter, payloadMain)
     if (!result.ok) {
@@ -1168,7 +1195,7 @@ function createApp(
     }
   })
 
-  app.post('/drawer', (_req, res) => {
+  app.post('/drawer', (req, res) => {
     const cfg = getPrintConfig() || {}
     const printerName =
       cfg.printerName && String(cfg.printerName).trim() ? String(cfg.printerName).trim() : null
@@ -1176,8 +1203,8 @@ function createApp(
       return res.status(400).json({ success: false, error: 'Geen printer geconfigureerd.' })
     }
     try {
-      // Gebruik PASSTHROUGH-escape (werkt op Epson APD); fallback in script naar RAW.
-      const r = openCashDrawerWindows(printerName)
+      const body = req.body && typeof req.body === 'object' ? req.body : {}
+      const r = openCashDrawerWindows(printerName, body)
       if (!r.ok) {
         console.error('[drawer] →', r.error)
         return res.status(500).json({ success: false, error: r.error })
@@ -1280,7 +1307,9 @@ module.exports = {
   encInline,
   printRawWindows,
   openCashDrawerWindows,
+  kickCashDrawerRawSync,
   kickCashDrawerWindowsParallel,
+  bodyWantsRawDrawerKick,
   listWindowsPrintersSync,
   sleepSyncMs,
   DRAWER_KICK,

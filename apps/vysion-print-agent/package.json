@@ -1,6 +1,6 @@
 {
   "name": "vysion-print-agent",
-  "version": "2.0.16-pilot",
+  "version": "2.0.17-retail",
   "private": true,
   "author": "Vysion Horeca",
   "description": "Lokale USB/Windows bonprinter voor Ordervysion — dubbelklik installer, geen npm op de kassa.",
@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist:retail": "electron-builder --win nsis --x64 --publish never --config.productName=\"Vysion Retail Print Agent\" --config.executableName=\"Vysion Retail Print Agent\" --config.appId=com.vysionhoreca.retailprintagent --config.nsis.artifactName=Vysion-Retail-Print-Agent-Setup-${version}.${ext}"
   },
   "build": {
     "appId": "com.vysionhoreca.printagent",
