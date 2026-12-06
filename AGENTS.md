@@ -15,13 +15,14 @@ De **horeca-kassa** (`src/app/shop/[tenant]/admin/kassa/`) **nooit aanraken**
 ### Standaardcommando's (zie `package.json` scripts)
 - Dev server: `npm run dev` → http://localhost:3000
 - Lint: `npm run lint` · Types: `npx tsc --noEmit` · Tests: `npm test`
+- **Lockfile / GitHub Actions:** runners gebruiken **npm 10** (niet per se jouw lokale npm 11). Na `package.json`-deps wijzigen: `npm run lockfile:sync-ci` en `package-lock.json` committen; check: `npm run lockfile:verify-ci`.
 - Vóór wijzigingen aan de kassa-flow verplicht (zie `.cursor/rules/kassa-park-to-table-sacred.mdc`):
  `npm test -- --testPathPatterns=kassa-table-park-flow` en `npm test -- --testPathPatterns=controlled-number-input`.
 - Vóór wijzigingen aan **op rekening v2** (zie `.cursor/rules/kassa-name-account-v2-sacred.mdc`):
   `npm test -- --testPathPatterns=kassa-name-account` en `npm test -- --testPathPatterns=kassa-name-tabs-cache` en `npm test -- --testPathPatterns=kassa-name-account-modal-ui`.
 - **AZERTY-toetsenbord + snelteksten + numpad-opmerking (nov 2026 werkend): NOOIT AANRAKEN** zonder ontgrendeling in de opdracht («JE MAG HET TOETSENBORD / OSK / SNELTEKSTEN WIJZIGEN»). Zie `.cursor/rules/kassa-osk-snelteksten-sacred.mdc`. Zelfde OSK-code voor **alle** tenants. Verplichte tests bij wél wijzigen:
   `npm test -- --testPathPatterns=kassa-osk-line-shortcuts`, `kassa-azerty-osk`, `kassa-numpad-custom-amount`, `kassa-cart-line-key`.
-- **Retail Verkoopprijs (dec 2026, werkend): NOOIT AANRAKEN** zonder «JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN». Zie `.cursor/rules/retail-price-fix-typing-sacred.mdc`. Touch → AZERTY op naam/prijs, `bindActiveField`, hoofdletter productnaam. Tests: `retail-price-fix-typing`, `retail-verkoopprijs-sacred-contract`, `retail-system-keyboard`. CI: `.github/workflows/retail-verkoopprijs-sacred.yml`.
+- **Retail Verkoopprijs (dec 2026, werkend): NOOIT AANRAKEN** zonder «JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN». Zie `.cursor/rules/retail-price-fix-typing-sacred.mdc`. Touch → AZERTY op naam/prijs, `bindActiveField`, hoofdletter productnaam. Tests: `npm run test:retail-verkoopprijs-sacred`. CI: `.github/workflows/retail-verkoopprijs-sacred.yml`.
 - **Retail Nieuw product — barcode-scan (dec 2026): NOOIT AANRAKEN** zonder ontgrendeling («JE MAG DE RETAIL PRODUCT-BARCODE SCAN WIJZIGEN»). Zie `.cursor/rules/retail-product-barcode-sacred.mdc`. Scan moet in `data-testid="retail-product-barcode"`. Test: `npm test -- --testPathPatterns=retail-product-barcode-key`.
 - **Retail fruit per kilo (dec 2026): NOOIT AANRAKEN** zonder ontgrendeling («JE MAG DE RETAIL FRUIT FLOW WIJZIGEN»). Zie `.cursor/rules/retail-fruit-per-kg-sacred.mdc`. Knop Fruit, kg-catalogus, gewicht-popup, admin-vinkje. Test: `npm test -- --testPathPatterns=retail-fruit-weight`.
 - **Retail Print Agent / TD80-lade / USB Mirams (dec 2026): NOOIT AANRAKEN** zonder «JE MAG DE RETAIL PRINT AGENT WIJZIGEN». Zie `.cursor/rules/retail-print-agent-sacred.mdc`. Horeca-kassa (`admin/kassa`) en andere tenants niet mee wijzigen. Tests: `retail-print-agent-sacred-contract`, `retail-kassa-receipt-print`, `print-agent-horeca-retail-isolation`.

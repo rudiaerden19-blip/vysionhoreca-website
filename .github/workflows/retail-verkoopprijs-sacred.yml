@@ -31,10 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          # Geen npm-cache: voorkomt kapotte node_modules + npm ci mismatch op CI.
+
+      - name: Pin npm (zelfde als lockfile:sync-ci lokaal)
+        run: npm install -g npm@10.9.2
 
       - name: Install dependencies
-        # GitHub Node 22 ≈ npm 10 — lockfile moet daarmee in sync zijn (niet alleen npm 11 lokaal).
         run: npm ci
 
       - name: Verkoopprijs sacred contract tests

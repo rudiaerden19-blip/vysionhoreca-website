@@ -9,6 +9,8 @@
     "lint": "next lint",
     "test": "jest",
     "test:retail-verkoopprijs-sacred": "jest --testPathPatterns='retail-price-fix-typing|retail-verkoopprijs-sacred-contract|retail-system-keyboard' --watchman=false",
+    "lockfile:sync-ci": "npx -y npm@10.9.2 install --package-lock-only --ignore-scripts",
+    "lockfile:verify-ci": "npx -y npm@10.9.2 install --package-lock-only --ignore-scripts && git diff --exit-code package-lock.json",
     "test:kassa-kitchen-queue": "jest src/__tests__/lib/kitchen-queue-orders.test.ts",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
