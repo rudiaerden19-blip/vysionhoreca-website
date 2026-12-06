@@ -101,7 +101,7 @@ import {
 import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
-import { RetailDiepvriesPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
+import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -2748,21 +2748,33 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         </div>
       ) : null}
 
-      <RetailDiepvriesPickDialog
-        open={kassaNavOpen === 'diepvries'}
-        skus={skus}
-        btnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
-        labels={{
-          title: t('retailKassaPage.diepvriesDialogTitle'),
-          empty: t('retailKassaPage.diepvriesDialogEmpty'),
-          pricePack: t('retailKassaPage.diepvriesPricePack'),
-        }}
-        onClose={() => setKassaNavOpen(null)}
-        onPick={(sku) => {
-          addToCart(sku, 1)
-          setKassaNavOpen(null)
-        }}
-      />
+      {(['diepvries', 'snacks_diepvries'] as const).map((packNav) => (
+        <RetailPackNavPickDialog
+          key={packNav}
+          packNav={packNav}
+          open={kassaNavOpen === packNav}
+          skus={skus}
+          btnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
+          labels={{
+            title: t(
+              packNav === 'snacks_diepvries'
+                ? 'retailKassaPage.snacksDiepvriesDialogTitle'
+                : 'retailKassaPage.diepvriesDialogTitle',
+            ),
+            empty: t(
+              packNav === 'snacks_diepvries'
+                ? 'retailKassaPage.snacksDiepvriesDialogEmpty'
+                : 'retailKassaPage.diepvriesDialogEmpty',
+            ),
+            pricePack: t('retailKassaPage.diepvriesPricePack'),
+          }}
+          onClose={() => setKassaNavOpen(null)}
+          onPick={(sku) => {
+            addToCart(sku, 1)
+            setKassaNavOpen(null)
+          }}
+        />
+      ))}
       {(['groente', 'vis'] as const).map((nav) => (
         <RetailFruitWeightDialog
           key={nav}
@@ -3623,7 +3635,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               {t('retailKassaPage.customersButton')}
             </button>
             {mode === 'sales'
-              ? (['groente', 'vis', 'diepvries'] as const).map((nav) => (
+              ? (['groente', 'vis', 'diepvries', 'snacks_diepvries'] as const).map(
+                  (nav) => (
                   <button
                     key={nav}
                     type="button"
@@ -3632,7 +3645,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         ? 'retail-nav-vis'
                         : nav === 'diepvries'
                           ? 'retail-nav-diepvries'
-                          : 'retail-nav-groente'
+                          : nav === 'snacks_diepvries'
+                            ? 'retail-nav-snacks-diepvries'
+                            : 'retail-nav-groente'
                     }
                     aria-pressed={kassaNavOpen === nav}
                     onClick={() => {
@@ -3642,7 +3657,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                       setKassaNavOpen(nav)
                     }}
                     className={
-                      nav === 'diepvries'
+                      nav === 'diepvries' || nav === 'snacks_diepvries'
                         ? retailDiepvriesTopNavBtnClass(kassaNavOpen === nav)
                         : retailFruitTopNavBtnClass
                     }
@@ -3652,10 +3667,13 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         ? 'retailKassaPage.visButton'
                         : nav === 'diepvries'
                           ? 'retailKassaPage.diepvriesButton'
-                          : 'retailKassaPage.groenteButton',
+                          : nav === 'snacks_diepvries'
+                            ? 'retailKassaPage.snacksDiepvriesButton'
+                            : 'retailKassaPage.groenteButton',
                     )}
                   </button>
-                ))
+                ),
+                )
               : null}
             {showKassaStaffClockButton && clockedInStaff.length > 0 ? (
               <>

@@ -49,7 +49,10 @@ ALTER TABLE public.menu_products
 
 ALTER TABLE public.menu_products
   ADD CONSTRAINT menu_products_retail_kg_nav_check
-  CHECK (retail_kg_nav IS NULL OR retail_kg_nav IN ('groente', 'vis', 'diepvries'));
+  CHECK (
+    retail_kg_nav IS NULL
+    OR retail_kg_nav IN ('groente', 'vis', 'diepvries', 'snacks_diepvries')
+  );
 
 UPDATE public.menu_products
 SET retail_kg_nav = 'groente'

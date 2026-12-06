@@ -30,7 +30,7 @@ export type RetailPosSku = {
   /** kg = gewicht in kassa (Groente / Vis). */
   saleUnit?: 'stuk' | 'doos' | 'bak' | 'pallet' | 'kg'
   /** Kassa-knop groente / vis (kg) of diepvries (verpakking). */
-  kgNav?: 'groente' | 'vis' | 'diepvries' | null
+  kgNav?: 'groente' | 'vis' | 'diepvries' | 'snacks_diepvries' | null
 }
 
 export type RetailCartLine = {
@@ -74,7 +74,8 @@ type ProductRow = {
 
 function kgNavFromRow(raw: string | null | undefined): RetailPosSku['kgNav'] {
   const v = (raw || '').trim().toLowerCase()
-  if (v === 'vis' || v === 'diepvries' || v === 'groente') return v
+  if (v === 'vis' || v === 'diepvries' || v === 'snacks_diepvries' || v === 'groente')
+    return v
   return null
 }
 

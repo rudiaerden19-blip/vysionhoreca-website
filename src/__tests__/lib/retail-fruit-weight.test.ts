@@ -1,6 +1,7 @@
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 import {
   filterRetailDiepvriesSkus,
+  filterRetailPackNavSkus,
   filterRetailFruitSkus,
   filterRetailWeightSkus,
   parseRetailWeightKgInput,
@@ -59,6 +60,16 @@ describe('retail-fruit-weight', () => {
       sku({ productId: 'd', saleUnit: 'stuk', price: 4, kgNav: 'groente' }),
     ]
     expect(filterRetailDiepvriesSkus(list).map((s) => s.productId)).toEqual(['a'])
+  })
+
+  it('filterRetailPackNavSkus snacks_diepvries', () => {
+    const list = [
+      sku({ productId: 's1', saleUnit: 'stuk', price: 2.2, kgNav: 'snacks_diepvries' }),
+      sku({ productId: 's2', saleUnit: 'stuk', price: 2.2, kgNav: 'diepvries' }),
+    ]
+    expect(filterRetailPackNavSkus(list, 'snacks_diepvries').map((s) => s.productId)).toEqual([
+      's1',
+    ])
   })
 
   it('weighted lines get unique cart keys', () => {
