@@ -8,6 +8,7 @@ import { getMenuCategories, MenuCategory } from '@/lib/admin-api'
 import { buildRetailSkusFromRows, type RetailPosSku } from '@/lib/retail-pos-catalog'
 import { useLanguage } from '@/i18n'
 import { ControlledNumberInput } from '@/components/ControlledNumberInput'
+import { useAdminAzertyOskPageChrome } from '@/hooks/useAdminAzertyOskPageChrome'
 
 type FilterType = 'all' |  'tracked' |  'low' |  'out'
 
@@ -41,6 +42,10 @@ export default function VoorraadPage({ params }: { params: { tenant: string } })
     stock_quantity: 0,
   })
   const [addingVariant, setAddingVariant] = useState(false)
+
+  const { pageRootProps } = useAdminAzertyOskPageChrome({
+    scrollDeps: [editingKey],
+  })
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -242,7 +247,7 @@ export default function VoorraadPage({ params }: { params: { tenant: string } })
   }, [skus])
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto" {...pageRootProps}>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900"> {t('stockPage.title')}</h1>
         <p className="text-sm text-gray-500 mt-0.5">{t('stockPage.subtitle')}</p>
