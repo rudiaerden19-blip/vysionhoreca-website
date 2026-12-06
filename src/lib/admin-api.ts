@@ -221,8 +221,6 @@ export interface TenantSettings {
   dark_mode?: boolean
   /** Welke EU-allergenen-id's actief zijn voor deze zaak (admin producten / kassa); null = app-defaults */
   allergens_config?: string[] | null
-  /** Retail-kassa: kerstslee-animatie (pilot / per tenant) */
-  retail_kassa_seasonal_sleigh_enabled?: boolean
   /** Medewerkers mogen op de kassa met PIN in-/uitklokken (instelling: Personeel) */
   kassa_staff_clock_enabled?: boolean
   /** Plattegrond op het verkoopscherm — realtime/polls naar floor_plan_* (aanbevolen aan; uit voor zwakkere terminals) */

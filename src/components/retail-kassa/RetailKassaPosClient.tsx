@@ -104,11 +104,6 @@ import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailPackNavPickDialog'
 import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
-import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
-import {
-  kassaSeasonalSleighEnabledForTenant,
-  kassaSeasonalSleighShouldOpenQuickMenu,
-} from '@/lib/kassa-seasonal-sleigh'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -309,10 +304,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const [tenantInfo, setTenantInfo] = useState<TenantSettings | null>(null)
   const staffClockEnabled = !!tenantInfo?.kassa_staff_clock_enabled
-  const retailSeasonalSleighEnabled = kassaSeasonalSleighEnabledForTenant(
-    tenant,
-    tenantInfo?.retail_kassa_seasonal_sleigh_enabled,
-  )
   const staffClockErrorText = useCallback(
     (code: string) => {
       const key = `staffClock.errors.${code}`
@@ -409,17 +400,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importBusy, setImportBusy] = useState(false)
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
-  const [quickMenuOpen, setQuickMenuOpen] = useState(() =>
-    kassaSeasonalSleighShouldOpenQuickMenu(tenant),
-  )
-  const retailSleighTilesReady = useMemo(
-    () =>
-      retailSeasonalSleighEnabled &&
-      soundActivated &&
-      mode === 'sales' &&
-      quickMenuOpen,
-    [retailSeasonalSleighEnabled, soundActivated, mode, quickMenuOpen],
-  )
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false)
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
   const [addOkFlash, setAddOkFlash] = useState(false)
@@ -4650,11 +4631,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </div>
         </div>
       </div>
-      <RetailKassaChristmasSleighOverlay
-        enabled={retailSeasonalSleighEnabled}
-        layoutReady={retailSleighTilesReady}
-        tenantSlug={tenant}
-      />
     </div>
   )
 }
