@@ -32,8 +32,8 @@ export interface MenuProduct {
   catalog_mode?: 'horeca' |  'retail'| null
   /** Retail: stuk / doos / bak / pallet — prijs geldt per 1 scan (= 1 eenheid). */
   retail_sale_unit?: 'stuk' |  'doos' |  'bak' |  'pallet' |  'kg'| null
-  /** Bij kg: kassa-knop Groente of Vis. */
-  retail_kg_nav?: 'groente' | 'vis' | null
+  /** Kassa: groente/vis (kg) of diepvries (verpakking). */
+  retail_kg_nav?: 'groente' | 'vis' | 'diepvries' | null
   /** Retail: bv. 24 flesjes in deze doos (informatief + bon). */
   retail_unit_quantity?: number | null
   /** Retail: koop zoveel, dan is het volgende aantal gratis (2 + 1). */

@@ -2966,7 +2966,8 @@
       "retailKgPerToggle": "Verkopen per kilo (Groente of Vis op kassa, geen barcode)",
       "retailKgNavLabel": "Tonen op kassa-knop",
       "retailKgNavGroente": "Groente",
-      "retailKgNavVis": "Vis"
+      "retailKgNavVis": "Vis",
+      "retailDiepvriesToggle": "Groenten diepvries — verpakking (geen barcode, kassa-knop Diepvries)"
     },
     "productIntake": {
       "title": "Scan met telefoon",
@@ -6636,6 +6637,10 @@
     "fruitButton": "Fruit",
     "groenteButton": "Groente",
     "visButton": "Vis",
+    "diepvriesButton": "Diepvries",
+    "diepvriesDialogTitle": "Kies diepvries",
+    "diepvriesDialogEmpty": "Geen diepvries in de lijst. Bij product: vink «Groenten diepvries» aan, prijs per verpakking.",
+    "diepvriesPricePack": "/ pak",
     "fruitDialogTitle": "Kies fruit",
     "groenteDialogTitle": "Kies groente",
     "visDialogTitle": "Kies vis",
