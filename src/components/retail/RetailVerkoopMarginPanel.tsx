@@ -3,23 +3,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/i18n'
 import { authFetch } from '@/lib/auth-headers'
+import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
+import { scheduleScrollInputAboveKeyboard } from '@/lib/scroll-input-above-keyboard'
 import {
   RETAIL_MARGIN_BTW_OPTIONS,
   normalizeRetailMarginBtw,
+  parseRetailMarginCostInput,
   retailMarginFromPrices,
 } from '@/lib/retail-product-margin'
 import type { RetailMarginProductRow } from '@/lib/retail-product-margin'
 
 export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
+  const oskField = useRetailAdminOskFieldHandlers()
   const [products, setProducts] = useState<RetailMarginProductRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [migrationHint, setMigrationHint] = useState(false)
   const [filter, setFilter] = useState('')
+  const [draftCost, setDraftCost] = useState<Record<string, string>>({})
+  const [draftBtw, setDraftBtw] = useState<Record<string, number>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
+    setMigrationHint(false)
     try {
       const res = await authFetch(
         `/api/retail/backoffice?tenant=${encodeURIComponent(tenant)}&op=margin-products`,
@@ -28,17 +36,17 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
         ok?: boolean
         products?: RetailMarginProductRow[]
         error?: string
+        marginBtwColumn?: boolean
       }
       if (!json.ok) {
-        setError(
-          json.error === 'migration_required'
-            ? t('salesPage.retailMargin.migrationHint')
-            : json.error || t('salesPage.retailMargin.loadError'),
-        )
+        setError(json.error || t('salesPage.retailMargin.loadError'))
         setProducts([])
         return
       }
       setProducts(json.products ?? [])
+      setMigrationHint(json.marginBtwColumn === false)
+      setDraftCost({})
+      setDraftBtw({})
     } catch {
       setError(t('salesPage.retailMargin.loadError'))
     } finally {
@@ -49,6 +57,12 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
   useEffect(() => {
     void load()
   }, [load])
+
+  function scrollField(el: HTMLInputElement | HTMLTextAreaElement) {
+    window.requestAnimationFrame(() => {
+      scheduleScrollInputAboveKeyboard(el)
+    })
+  }
 
   async function save(
     product: RetailMarginProductRow,
@@ -66,11 +80,42 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
     })
     const json = (await res.json()) as { ok?: boolean; error?: string }
     if (!json.ok) {
+      if (patch.marginBtwPercent !== undefined && /retail_margin_btw_percentage|column/i.test(json.error || '')) {
+        setMigrationHint(true)
+      }
       setError(json.error || t('salesPage.retailMargin.saveError'))
       return
     }
     setError('')
-    void load()
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== product.id) return p
+        let next = { ...p }
+        if (patch.costPrice !== undefined) {
+          const parsed = parseRetailMarginCostInput(patch.costPrice)
+          next = { ...next, cost_price: parsed }
+        }
+        if (patch.marginBtwPercent !== undefined) {
+          const btw = normalizeRetailMarginBtw(patch.marginBtwPercent, next.effective_margin_btw)
+          next = {
+            ...next,
+            retail_margin_btw_percentage: btw,
+            effective_margin_btw: btw,
+          }
+        }
+        return next
+      }),
+    )
+    setDraftCost((prev) => {
+      const copy = { ...prev }
+      delete copy[product.id]
+      return copy
+    })
+    setDraftBtw((prev) => {
+      const copy = { ...prev }
+      delete copy[product.id]
+      return copy
+    })
   }
 
   const filtered = useMemo(() => {
@@ -83,20 +128,22 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
     let withCost = 0
     let sumIncl = 0
     for (const p of filtered) {
-      const { profitIncl } = retailMarginFromPrices(
-        p.price,
-        p.cost_price,
-        p.effective_margin_btw,
-      )
+      const costStr = draftCost[p.id] ?? (p.cost_price != null ? String(p.cost_price) : '')
+      const cost = parseRetailMarginCostInput(costStr)
+      const btw = draftBtw[p.id] ?? p.retail_margin_btw_percentage ?? p.effective_margin_btw
+      const { profitIncl } = retailMarginFromPrices(p.price, cost, btw)
       if (profitIncl == null) continue
       withCost += 1
       sumIncl += profitIncl
     }
     return { withCost, sumIncl: Math.round(sumIncl * 100) / 100 }
-  }, [filtered])
+  }, [filtered, draftCost, draftBtw])
 
   return (
-    <div className="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+    <div
+      className="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm"
+      data-osk-next="true"
+    >
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">{t('salesPage.retailMargin.title')}</h2>
@@ -108,9 +155,17 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t('salesPage.retailMargin.searchPlaceholder')}
           className="w-full max-w-xs rounded-xl border border-gray-200 px-3 py-2 text-sm"
+          {...oskField}
+          onPointerDown={(e) => {
+            oskField.onPointerDown(e)
+            scrollField(e.currentTarget)
+          }}
         />
       </div>
 
+      {migrationHint ? (
+        <p className="mb-3 text-sm text-amber-700">{t('salesPage.retailMargin.migrationHint')}</p>
+      ) : null}
       {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
 
       {loading ? (
@@ -132,11 +187,17 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
               </thead>
               <tbody>
                 {filtered.map((product) => {
+                  const costStr =
+                    draftCost[product.id] ??
+                    (product.cost_price != null ? String(product.cost_price) : '')
+                  const costParsed = parseRetailMarginCostInput(costStr)
                   const btw =
-                    product.retail_margin_btw_percentage ?? product.effective_margin_btw
+                    draftBtw[product.id] ??
+                    product.retail_margin_btw_percentage ??
+                    product.effective_margin_btw
                   const { profitIncl, profitExcl } = retailMarginFromPrices(
                     product.price,
-                    product.cost_price,
+                    costParsed,
                     btw,
                   )
                   return (
@@ -146,11 +207,18 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
                       </td>
                       <td className="px-3 py-2">
                         <input
-                          key={`${product.id}-cost-${product.cost_price}`}
                           type="text"
-                          inputMode="decimal"
-                          defaultValue={product.cost_price ?? ''}
+                          value={costStr}
                           className="w-28 rounded-lg border border-gray-200 px-2 py-1 tabular-nums"
+                          {...oskField}
+                          onPointerDown={(e) => {
+                            oskField.onPointerDown(e)
+                            scrollField(e.currentTarget)
+                          }}
+                          onChange={(e) => {
+                            const v = e.target.value
+                            setDraftCost((prev) => ({ ...prev, [product.id]: v }))
+                          }}
                           onBlur={(e) => void save(product, { costPrice: e.target.value })}
                         />
                       </td>
@@ -161,9 +229,11 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
                         <select
                           className="rounded-lg border border-gray-200 px-2 py-1"
                           value={String(normalizeRetailMarginBtw(btw, 21))}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const v = Number(e.target.value)
+                            setDraftBtw((prev) => ({ ...prev, [product.id]: v }))
                             void save(product, { marginBtwPercent: e.target.value })
-                          }
+                          }}
                         >
                           {RETAIL_MARGIN_BTW_OPTIONS.map((v) => (
                             <option key={v} value={v}>
@@ -178,7 +248,9 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
                         ) : (
                           <span
                             className={
-                              profitIncl < 0 ? 'font-semibold text-red-600' : 'font-semibold text-emerald-700'
+                              profitIncl < 0
+                                ? 'font-semibold text-red-600'
+                                : 'font-semibold text-emerald-700'
                             }
                           >
                             €{profitIncl.toFixed(2)}
