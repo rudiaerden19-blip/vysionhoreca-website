@@ -148,6 +148,8 @@ import {
   ONTBIJTHUISJE_HOTMIX_URL,
 } from '@/lib/kassa-ontbijthuisje-hotmix'
 import { KassaSoundActivationScreen } from '@/components/kassa/KassaSoundActivationGate'
+import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
+import { kassaSeasonalSleighEnabledForTenant } from '@/lib/kassa-seasonal-sleigh'
 import { useKassaHelpVideoSession } from '@/components/kassa/KassaHelpVideoSession'
 import {
   kassaUiLayoutUsesPosLuxury,
@@ -1538,8 +1540,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const [numpadLineNote, setNumpadLineNote] = useState('')
   /** Alleen zichtbaar na druk op Num pad; bij opstart/login uit. */
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
-  /** Snelmenu-balk: standaard dicht; alleen open via knop «Snel menu» (niet na refresh). */
-  const [kassaQuickMenuVisible, setKassaQuickMenuVisible] = useState(false)
+  /** Snelmenu: bij kerstslee open voor tegel-layout; anders dicht tot «Snel menu». */
+  const [kassaQuickMenuVisible, setKassaQuickMenuVisible] = useState(() =>
+    kassaSeasonalSleighEnabledForTenant(tenant),
+  )
   const [showNameAccountModal, setShowNameAccountModal] = useState(false)
   const [ownerCanDeleteOpenNameTab, setOwnerCanDeleteOpenNameTab] = useState(false)
   useEffect(() => {
@@ -2143,6 +2147,25 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const kassaFloorPlanEnabled = tenantInfo?.kassa_floor_plan_enabled ?? true
   /** Tabs op naam + op rekening v2 (tenant_settings; default uit). */
   const kassaNameAccountV2 = tenantInfo?.kassa_name_account_v2 === true
+
+  const kassaSeasonalSleighEnabled = kassaSeasonalSleighEnabledForTenant(
+    tenant,
+    tenantInfo?.retail_kassa_seasonal_sleigh_enabled,
+  )
+  const kassaSleighTilesReady = useMemo(
+    () =>
+      kassaSeasonalSleighEnabled &&
+      soundActivated &&
+      kassaQuickMenuVisible &&
+      !demoViewOnly,
+    [kassaSeasonalSleighEnabled, soundActivated, kassaQuickMenuVisible, demoViewOnly],
+  )
+
+  useEffect(() => {
+    if (kassaSeasonalSleighEnabled) {
+      setKassaQuickMenuVisible(true)
+    }
+  }, [kassaSeasonalSleighEnabled])
 
   const lagoonKassaMenuPinRequiredFlag = useMemo(
     () =>
@@ -9206,6 +9229,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           }}
         />
       ) : null}
+
+      <RetailKassaChristmasSleighOverlay
+        enabled={kassaSeasonalSleighEnabled}
+        layoutReady={kassaSleighTilesReady}
+      />
 
       {/* ── ORANJE SCHERM: Nieuwe online bestelling (exact donor) ── */}
       {newOrderAlert && !demoViewOnly && (
