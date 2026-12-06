@@ -1,0 +1,12 @@
+VYSION-WEG-ALLES.bat
+====================
+
+Gebruik als:
+- Verwijderen in Windows faalt ("Uninstall ... exe niet gevonden")
+- Nog steeds "Vysion Retail Print Agent" in geinstalleerde apps
+- Twee iconen / oude agent + retail tegelijk
+
+Dubbelklik VYSION-WEG-ALLES.bat → een toets → wachten tot "KLAAR".
+Instellingen (apps) even sluiten en opnieuw openen.
+
+Geen commit nodig op kassa — bestand staat op deze USB-stick.

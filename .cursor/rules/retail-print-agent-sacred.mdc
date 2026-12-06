@@ -1,0 +1,103 @@
+---
+description: HEILIG — Mirams/retail Print Agent, TD80-lade, één bureaublad-icoon (dec 2026)
+alwaysApply: true
+---
+
+# Retail Print Agent + winkelkassa-print (HEILIG)
+
+**Status (eigenaar, dec 2026):** USB **Vysion-Retail-Print-Agent** (Mirams, **TD80**), tray + **één** bureaublad-«Vysion Kassa» (`--open-kassa`), **Lade open** via RAW **TD80** (`DLE DC4`), contant = lade in bon-stream (`retailIntegratedDrawer`). **Horeca-kassa en andere tenants: niet mee wijzigen.**
+
+## Ontgrendeling (verplicht in dezelfde gebruikersopdracht)
+
+Alleen wijzigen als de gebruiker letterlijk schrijft:
+
+- **«JE MAG DE RETAIL PRINT AGENT WIJZIGEN»**
+
+Zonder die zin: **geen writes** onder de beschermde paden hieronder — ook geen “sync met website”, geen shortcut fix, geen drawer-tweak, geen USB-map hernoemen.
+
+Zie ook `no-print-agent.mdc` (algemeen agent-verbod); deze regel is **retail-specifiek** en verduidelijkt het vastgelegde gedrag.
+
+## Vast gedrag (niet onderhandelbaar)
+
+### Windows retail-agent (USB-build)
+
+1. **Eén map op USB:** `Vysion-Retail-Print-Agent` — **geen** versiemappen (`…-2.0.20`) ernaast; alleen bestaande map bijwerken.
+2. **Installer:** `createDesktopShortcut=false` — **geen** tweede icoon van NSIS.
+3. **Bureaublad:** precies **één** `Vysion Kassa.lnk` via `ensureDesktopShortcut()`, met `Arguments = --open-kassa` (retail).
+4. **Opstart:** retail **niet** auto `openKassa()` behalve bij `--open-kassa` of gebruiker (tray/menu); anders alleen tray (+ instellingen als printer/URL ontbreekt).
+5. **Profiel:** nieuwe retail-config zonder `printerProfile` → default **`td80`** (niet Epson aannemen voor Mirams).
+6. **Lade knop «Lade open»:** POST `/drawer` met `retailDrawer` + `drawerKickMode: raw`; agent gebruikt **`open-drawer-retail.ps1`** met **`-PrinterProfile td80`** (DLE DC4 + korte ESC p), **nooit** horeca `open-drawer.ps1` (GDI/strook/late kick) op retail-build.
+7. **Contant bon:** website `openDrawer: false` + `retailIntegratedDrawer: true`; agent `shouldEmbedRetailDrawerInBon` + `embedRetailDrawerAfterInit` met **profile-aware** kick bytes.
+8. **`VYSION-WEG-OP-WINDOWS-KASSA`:** spook uninstall + register — map niet verwijderen zonder eigenaar.
+
+### Website (alle retail-tenants, geen slug-hacks)
+
+1. **Alleen** `src/components/retail-kassa/**`, `src/lib/retail-kassa-receipt.ts`, retail-takken in `vysion-print-agent-client.ts` (`retailDrawer`, `retailIntegratedDrawer`, `drawerKickMode`).
+2. **Retail POS:** `openCashDrawer(..., { retailDrawer: true })` op lade-knop.
+3. **Verboden:** `src/app/shop/[tenant]/admin/kassa/**`, keuken/bestellingen-print gedrag wijzigen “voor retail”, `drawerKickTiming` in horeca-POS.
+
+## Beschermde paden (geen writes zonder ontgrendeling)
+
+**Lokale agent (retail USB / dist:retail)**
+
+- `apps/vysion-print-agent/main.js` — retail shortcut, `--open-kassa`, retail opstart, `doTestDrawer` body
+- `apps/vysion-print-agent/server.js` — `isRetailAgentBuild`, `shouldEmbedRetailDrawerInBon`, `embedRetailDrawerAfterInit`, `openCashDrawerRetailWindows`, `retailDrawerKickForProfile`, `/drawer` profile
+- `apps/vysion-print-agent/open-drawer-retail.ps1`
+- `apps/vysion-print-agent/package.json` — `dist:retail`, `retail-agent.marker`, NSIS retail flags
+- `apps/vysion-print-agent/VYSION-WEG-OP-WINDOWS-KASSA/**`
+- `apps/vysion-print-agent/retail-agent.marker` (build artefact)
+
+**Niet retail-agent bouwen tenzij ontgrendeld:** overige `apps/vysion-print-agent/**` blijft onder `no-print-agent.mdc`.
+
+**Website**
+
+- `src/lib/retail-kassa-receipt.ts`
+- `src/lib/vysion-print-agent-client.ts` — alleen velden/gedrag `retailDrawer`, `retailIntegratedDrawer`, `drawerKickMode`, `openCashDrawer` retail-optie
+- `src/components/retail-kassa/RetailKassaPosClient.tsx` — alleen lade-knop / print-aanroep retail
+
+**Tests (contract)**
+
+- `src/__tests__/lib/retail-kassa-receipt-print.test.ts`
+- `src/__tests__/lib/print-agent-horeca-retail-isolation.test.ts`
+- `src/__tests__/lib/retail-print-agent-sacred-contract.test.ts`
+
+## Verboden
+
+```typescript
+// NOOIT — retail weer zonder bureaublad-icoon
+if (isRetailAgentInstall()) return // in ensureDesktopShortcut
+
+// NOOIT — dubbele USB-map
+Vysion-Retail-Print-Agent-2.0.xx/  // nieuwe root op stick
+
+// NOOIT — TD80-lade alleen Epson
+$kick = [byte[]](0x1B, 0x70, ...) // zonder td80 DLE DC4 tak
+
+// NOOIT — retail lade via horeca GDI op retail-build
+open-drawer.ps1 voor /drawer wanneer isRetailAgentBuild()
+
+// NOOIT — horeca meenemen
+import ... from 'retail-kassa-receipt' in admin/kassa/page.tsx
+if (tenantSlug === 'mirams-market') in agent of horeca-kassa
+```
+
+## Scope-afbakening
+
+- **Geen** wijzigingen `src/app/shop/[tenant]/admin/kassa/**` (horeca).
+- **Geen** jetons, fruit, verkoopprijs-popup, product-barcode sacred pads — tenzij die eigen ontgrendeling in dezelfde opdracht.
+- **Multi-tenant:** retail-print gedrag identiek voor **alle** retail-tenants; alleen data (URL/printer) per zaak in agent-config.
+
+## Verplicht vóór commit als retail print agent wél expliciet vrijgegeven is
+
+```bash
+npm test -- --testPathPatterns=retail-kassa-receipt-print
+npm test -- --testPathPatterns=print-agent-horeca-retail-isolation
+npm test -- --testPathPatterns=retail-print-agent-sacred-contract
+```
+
+Faalt een test → geen commit.
+
+## Git staging
+
+- Taken die **niet** over retail print/lade/USB gaan: `git diff` op bovenstaande paden moet **leeg** zijn.
+- **Geen** `apps/vysion-print-agent/**` in commits van andere taken (zie `no-print-agent.mdc`).

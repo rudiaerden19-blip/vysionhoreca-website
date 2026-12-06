@@ -1,6 +1,6 @@
 {
   "name": "vysion-print-agent",
-  "version": "2.0.18-retail",
+  "version": "2.0.21-retail",
   "private": true,
   "author": "Vysion Horeca",
   "description": "Lokale USB/Windows bonprinter voor Ordervysion — dubbelklik installer, geen npm op de kassa.",
@@ -9,7 +9,8 @@
     "start": "electron .",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis --x64 --publish never",
-    "dist:retail": "electron-builder --win nsis --x64 --publish never --config.productName=\"Vysion Retail Print Agent\" --config.executableName=\"Vysion Retail Print Agent\" --config.appId=com.vysionhoreca.retailprintagent --config.nsis.artifactName=Vysion-Retail-Print-Agent-Setup-${version}.${ext}"
+    "predist:retail": "printf 'retail-only-install' > retail-agent.marker",
+    "dist:retail": "npm run predist:retail && electron-builder --win nsis --x64 --publish never --config.productName=\"Vysion Retail Print Agent\" --config.executableName=\"Vysion Retail Print Agent\" --config.appId=com.vysionhoreca.retailprintagent --config.nsis.createDesktopShortcut=false --config.nsis.artifactName=Vysion-Retail-Print-Agent-Setup-\\${version}.\\${ext}"
   },
   "build": {
     "appId": "com.vysionhoreca.printagent",
@@ -28,6 +29,7 @@
       "print-raw.ps1",
       "open-drawer.ps1",
       "open-drawer-retail.ps1",
+      "retail-agent.marker",
       "watchdog.vbs",
       "preload.js",
       "kassa-preload.js",

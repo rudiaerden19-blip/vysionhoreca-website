@@ -190,6 +190,18 @@ function to7bitAsciiLine(s) {
 const DRAWER_KICK     = Buffer.from([ESC, 0x70, 0x00, 0x32, 0x32])
 /** Retail: korte puls (~50ms aan) — lade springt terug; geen dubbele 4× kick. */
 const DRAWER_KICK_RETAIL = Buffer.from([ESC, 0x70, 0x00, 0x19, 0xfa])
+/** TD80 (Chinees): DLE DC4 — ESC p alleen opent de lade vaak niet. */
+const DRAWER_KICK_TD80_RETAIL = Buffer.from([
+  0x10, 0x14, 0x01, 0x00, 0x01,
+  0x10, 0x14, 0x01, 0x01, 0x01,
+  0x1b, 0x70, 0x00, 0x19, 0xfa,
+])
+
+function retailDrawerKickForProfile(printerProfile) {
+  return normalizePrinterProfile(printerProfile) === PRINTER_PROFILE_TD80
+    ? DRAWER_KICK_TD80_RETAIL
+    : DRAWER_KICK_RETAIL
+}
 
 /**
  * Encodeer tekst naar bytes voor de printer:
@@ -857,6 +869,15 @@ function getPrintScriptPath() { return getScriptPath('print-raw.ps1') }
 function getDrawerScriptPath() { return getScriptPath('open-drawer.ps1') }
 function getRetailDrawerScriptPath() { return getScriptPath('open-drawer-retail.ps1') }
 
+/** Retail-installer op USB: nooit horeca-GDI-lade; bon + lade in één stream. */
+function isRetailAgentBuild() {
+  try {
+    return fs.existsSync(path.join(__dirname, 'retail-agent.marker'))
+  } catch {
+    return false
+  }
+}
+
 function bodyWantsRawDrawerKick(body) {
   const b = body && typeof body === 'object' ? body : {}
   return (
@@ -866,27 +887,37 @@ function bodyWantsRawDrawerKick(body) {
   )
 }
 
-/** Retail knop «Lade open»: één korte RAW-job (apart van bon). */
-function kickCashDrawerRawSync(printerName) {
+/** Retail knop «Lade open» — géén 5-byte printjob (strook); alleen retail-RAW script. */
+function kickCashDrawerRawSync(printerName, printerProfile) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer-raw' }
   }
-  const r = printRawWindows(printerName, DRAWER_KICK_RETAIL)
-  if (r.ok) return r
-  return openCashDrawerRetailWindows(printerName)
+  return openCashDrawerRetailWindows(printerName, printerProfile)
 }
 
-function openCashDrawerRetailWindows(printerName) {
+function openCashDrawerRetailWindows(printerName, printerProfile) {
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer-retail' }
   }
+  const profile =
+    normalizePrinterProfile(printerProfile) === PRINTER_PROFILE_TD80 ? 'td80' : 'epson'
   const ps1 = getRetailDrawerScriptPath()
   if (!fs.existsSync(ps1)) {
     return { ok: false, error: 'open-drawer-retail.ps1 niet gevonden.' }
   }
   const r = spawnSync(
     'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-PrinterName', printerName],
+    [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      ps1,
+      '-PrinterName',
+      printerName,
+      '-PrinterProfile',
+      profile,
+    ],
     { encoding: 'utf-8', maxBuffer: 1024 * 1024, timeout: 6000, windowsHide: true },
   )
   if (r.error) return { ok: false, error: String(r.error.message || r.error) }
@@ -897,14 +928,29 @@ function openCashDrawerRetailWindows(printerName) {
   return { ok: true, info: (r.stdout || '').trim() }
 }
 
-function prependRetailDrawerKick(payload) {
-  return Buffer.concat([DRAWER_KICK_RETAIL, payload])
+/** Lade na ESC @ in dezelfde bon-stream — geen losse mini-printjob (strook). */
+function embedRetailDrawerAfterInit(payload, printerProfile) {
+  const kick = retailDrawerKickForProfile(printerProfile)
+  if (payload.length >= 2 && payload[0] === ESC && payload[1] === 0x40) {
+    return Buffer.concat([payload.subarray(0, 2), kick, payload.subarray(2)])
+  }
+  return Buffer.concat([ESC_INIT, kick, payload])
 }
 
-/** Retail: alleen retail-pad (geen horeca open-drawer.ps1 met 4× kick). Horeca: GDI-script. */
-function openCashDrawerWindows(printerName, body) {
-  if (bodyWantsRawDrawerKick(body)) {
-    return kickCashDrawerRawSync(printerName)
+function shouldEmbedRetailDrawerInBon(body) {
+  const b = body && typeof body === 'object' ? body : {}
+  const wants =
+    b.openDrawer === true ||
+    b.retailIntegratedDrawer === true
+  if (!wants) return false
+  if (isRetailAgentBuild()) return true
+  return bodyWantsRawDrawerKick(b) && wants
+}
+
+/** Retail-build of raw-flag: geen horeca open-drawer.ps1 (strook + late lade). */
+function openCashDrawerWindows(printerName, body, printerProfile) {
+  if (bodyWantsRawDrawerKick(body) || isRetailAgentBuild()) {
+    return kickCashDrawerRawSync(printerName, printerProfile)
   }
   if (process.env.VYSION_AGENT_MOCK_PRINT === '1') {
     return { ok: true, info: 'mock-drawer' }
@@ -1064,8 +1110,9 @@ function executePrintRequest(body, cfg) {
 
   const copies =
     typeof b.copies === 'number' && b.copies >= 1 ? Math.min(Math.max(Math.floor(b.copies), 1), 5) : 2
-  const wantDrawer = b.openDrawer === true
-  const drawerKickRaw = bodyWantsRawDrawerKick(b)
+  const embedDrawerInBon = shouldEmbedRetailDrawerInBon(b)
+  const horecaParallelDrawer =
+    b.openDrawer === true && !embedDrawerInBon && !isRetailAgentBuild()
 
   const orderLabel = b.orderData?.orderNumber
     ? `bon #${b.orderData.orderNumber}`
@@ -1078,11 +1125,10 @@ function executePrintRequest(body, cfg) {
 
   for (let i = 0; i < copies; i++) {
     let payloadForCopy = payloadMain
-    if (wantDrawer && i === 0 && receiptMode === 'kassa') {
-      if (drawerKickRaw) {
-        /** Eén RAW-job: ladekick + bon (Epson APD slikt losse drawer-bytes soms niet). */
-        payloadForCopy = prependRetailDrawerKick(payloadMain)
-      } else {
+    if (i === 0 && receiptMode === 'kassa') {
+      if (embedDrawerInBon) {
+        payloadForCopy = embedRetailDrawerAfterInit(payloadMain, cfg.printerProfile)
+      } else if (horecaParallelDrawer) {
         kickCashDrawerWindowsParallel(primary)
       }
     }
@@ -1196,6 +1242,9 @@ function createApp(
     res.json({
       ok: true,
       service: 'vysion-print-agent',
+      agentVersion: '2.0.21-retail',
+      retailAgent: isRetailAgentBuild(),
+      retailIntegratedDrawer: true,
       listenHost: meta.bindHost || '127.0.0.1',
       printerConfigured: !!name,
       printerName: name || null,
@@ -1233,7 +1282,8 @@ function createApp(
     }
     try {
       const body = req.body && typeof req.body === 'object' ? req.body : {}
-      const r = openCashDrawerWindows(printerName, body)
+      const profile = normalizePrinterProfile(cfg.printerProfile)
+      const r = openCashDrawerWindows(printerName, body, profile)
       if (!r.ok) {
         console.error('[drawer] →', r.error)
         return res.status(500).json({ success: false, error: r.error })
@@ -1343,6 +1393,8 @@ module.exports = {
   sleepSyncMs,
   DRAWER_KICK,
   DRAWER_KICK_RETAIL,
-  prependRetailDrawerKick,
+  embedRetailDrawerAfterInit,
+  shouldEmbedRetailDrawerInBon,
+  isRetailAgentBuild,
   openCashDrawerRetailWindows,
 }

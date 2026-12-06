@@ -1,10 +1,19 @@
 # Retail: één korte ESC p (pin 2) via RAW — geen GDI-pagina, geen 4x kick, geen strook.
 param(
-  [Parameter(Mandatory = $true)][string]$PrinterName
+  [Parameter(Mandatory = $true)][string]$PrinterName,
+  [string]$PrinterProfile = 'epson'
 )
 
 $ErrorActionPreference = 'Stop'
-$kick = [byte[]](0x1B, 0x70, 0x00, 0x19, 0xFA)
+if ($PrinterProfile -eq 'td80') {
+  $kick = [byte[]](
+    0x10, 0x14, 0x01, 0x00, 0x01,
+    0x10, 0x14, 0x01, 0x01, 0x01,
+    0x1B, 0x70, 0x00, 0x19, 0xFA
+  )
+} else {
+  $kick = [byte[]](0x1B, 0x70, 0x00, 0x19, 0xFA)
+}
 
 Add-Type -TypeDefinition @'
 using System;
