@@ -21,6 +21,7 @@ import { kassaUiLayoutUsesPosLuxury } from '@/lib/kassa-ui-layout'
 import {
   RETAIL_GRAY_BTN_FACE,
   kassaLayoutCheckoutBtnClass,
+  kassaLayoutPosChrome,
   kassaLayoutChromeBtnClass,
   kassaLayoutHamburgerMenuHeaderBg,
   kassaLayoutHeaderBarClass,
@@ -40,6 +41,7 @@ import {
   KASSA_POS_BTN_SHAPE,
   KASSA_SIDEBAR_FOOTER_LEFT_COL,
   KASSA_NUMPAD_PANEL_SLIDE_MOTION,
+  kassaPosRemoveButtonClass,
 } from '@/lib/kassa-pos-surface'
 
 const RETAIL_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '×', 'C', '0', '.', '='] as const
@@ -1015,6 +1017,12 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     'min-w-[7.25rem] w-[7.25rem] max-w-[7.25rem] justify-center sm:min-w-[7.75rem] sm:w-[7.75rem] sm:max-w-[7.75rem]'
   const retailScanRowActionBtnClass = (selected: boolean) =>
     `${retailScanRowBtnClass(selected)} ${retailScanRowActionSizeClass}`
+
+  const retailFruitTopNavBtnClass = `${retailTopNavShellClass} min-w-[7.25rem] px-4 sm:min-w-[8rem] sm:px-6 ${kassaLayoutCheckoutBtnClass(kassaLayout)}`
+
+  const retailFooterRemoveBtnClass = kassaUiLayoutUsesPosLuxury(kassaLayout)
+    ? kassaPosRemoveButtonClass(kassaLayoutPosChrome(kassaLayout))
+    : 'rounded-xl bg-red-900 font-bold text-white active:bg-red-950 [@media(hover:hover)]:hover:bg-red-800 disabled:opacity-50'
 
   const headerQuickLinkBtnClass = kassaLayoutHeaderQuickLinkClass(kassaLayout)
 
@@ -3562,7 +3570,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                   invalidateRetailPosSkuCache(tenant)
                   setFruitDialogOpen(true)
                 }}
-                className={retailTopNavBtnClass(fruitDialogOpen)}
+                className={retailFruitTopNavBtnClass}
               >
                 {t('retailKassaPage.fruitButton')}
               </button>
@@ -4384,7 +4392,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                       type="button"
                       onClick={clearCart}
                       disabled={cart.length === 0}
-                      className={`flex items-center justify-center px-2 py-3 ${retailSidebarFooterActionMinH} ${kassaLayoutChromeBtnClass(kassaLayout, false)}`}
+                      className={`flex items-center justify-center px-2 py-3 ${retailSidebarFooterActionMinH} ${retailFooterRemoveBtnClass}`}
                       title={t('kassaApp.remove')}
                     >
                       <span className={kassaSidebarActionLabelClass}>{t('kassaApp.remove')}</span>
