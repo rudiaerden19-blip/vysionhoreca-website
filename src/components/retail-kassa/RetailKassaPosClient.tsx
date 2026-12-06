@@ -1042,6 +1042,13 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     ? `${retailTopNavShellClass} min-w-[7.25rem] px-4 !text-white sm:min-w-[8rem] sm:px-6 rounded-xl ${kassaSpeelsGreenGlossButtonClass(false)} ${KASSA_POS_BTN_DISABLED_SAME_LOOK}`
     : `${retailTopNavShellClass} min-w-[7.25rem] px-4 text-white sm:min-w-[8rem] sm:px-6 rounded-xl font-bold ${KASSA_LIGHT_CHECKOUT_BTN_FACE}`
 
+  const retailDiepvriesTopNavBtnClass = (selected: boolean) => {
+    const skyFace = selected
+      ? 'bg-sky-500 ring-2 ring-sky-200/90 shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      : 'bg-sky-400 active:bg-sky-500 [@media(hover:hover)]:hover:bg-sky-500'
+    return `${retailTopNavShellClass} min-w-[7.25rem] max-w-[11rem] px-3 text-white sm:min-w-[9.5rem] sm:max-w-none sm:px-4 rounded-xl font-bold whitespace-normal text-center leading-tight ${skyFace}`
+  }
+
   const retailFooterRemoveBtnClass = kassaUiLayoutUsesPosLuxury(kassaLayout)
     ? kassaPosRemoveButtonClass(kassaLayoutPosChrome(kassaLayout))
     : 'rounded-xl bg-red-900 font-bold text-white active:bg-red-950 [@media(hover:hover)]:hover:bg-red-800 disabled:opacity-50'
@@ -3634,7 +3641,11 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                       invalidateRetailPosSkuCache(tenant)
                       setKassaNavOpen(nav)
                     }}
-                    className={retailFruitTopNavBtnClass}
+                    className={
+                      nav === 'diepvries'
+                        ? retailDiepvriesTopNavBtnClass(kassaNavOpen === nav)
+                        : retailFruitTopNavBtnClass
+                    }
                   >
                     {t(
                       nav === 'vis'
