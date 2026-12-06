@@ -90,7 +90,10 @@ import {
   isPlausibleRetailScanCode,
   normalizeRetailWedgeCode,
 } from '@/lib/retail-barcode-wedge'
-import { retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
+import {
+  retailPriceFixTypingOwnsKeyboard,
+  retailProductNameLeadingCapital,
+} from '@/lib/retail-price-fix-typing'
 import {
   focusRetailInputWithoutSystemKeyboard,
   retailTouchShouldSuppressSystemKeyboard,
@@ -1931,7 +1934,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   async function savePriceFix(nameRaw: string, priceRaw: string) {
     if (!priceFixSku || priceFixSaving) return
-    const name = nameRaw.trim()
+    const name = retailProductNameLeadingCapital(nameRaw.trim())
     if (!name) {
       alert(t('retailKassaPage.unknownScanNameRequired'))
       return
