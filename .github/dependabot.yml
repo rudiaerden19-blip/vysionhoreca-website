@@ -1,0 +1,24 @@
+# Alleen dependency-PR’s voor de website-root (Next.js). Geen auto-merge.
+# Alerts zelf: GitHub → Settings → Security → Dependabot alerts → Enable.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm-development:
+        dependency-type: development
+        patterns:
+          - '*'
+      npm-production-patch:
+        dependency-type: production
+        update-types:
+          - patch
