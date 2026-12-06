@@ -149,7 +149,10 @@ import {
 } from '@/lib/kassa-ontbijthuisje-hotmix'
 import { KassaSoundActivationScreen } from '@/components/kassa/KassaSoundActivationGate'
 import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
-import { kassaSeasonalSleighEnabledForTenant } from '@/lib/kassa-seasonal-sleigh'
+import {
+  kassaSeasonalSleighEnabledForTenant,
+  kassaSeasonalSleighShouldOpenQuickMenu,
+} from '@/lib/kassa-seasonal-sleigh'
 import { useKassaHelpVideoSession } from '@/components/kassa/KassaHelpVideoSession'
 import {
   kassaUiLayoutUsesPosLuxury,
@@ -1542,7 +1545,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   /** Snelmenu: bij kerstslee open voor tegel-layout; anders dicht tot «Snel menu». */
   const [kassaQuickMenuVisible, setKassaQuickMenuVisible] = useState(() =>
-    kassaSeasonalSleighEnabledForTenant(tenant),
+    kassaSeasonalSleighShouldOpenQuickMenu(tenant),
   )
   const [showNameAccountModal, setShowNameAccountModal] = useState(false)
   const [ownerCanDeleteOpenNameTab, setOwnerCanDeleteOpenNameTab] = useState(false)
@@ -2160,12 +2163,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       !demoViewOnly,
     [kassaSeasonalSleighEnabled, soundActivated, kassaQuickMenuVisible, demoViewOnly],
   )
-
-  useEffect(() => {
-    if (kassaSeasonalSleighEnabled) {
-      setKassaQuickMenuVisible(true)
-    }
-  }, [kassaSeasonalSleighEnabled])
 
   const lagoonKassaMenuPinRequiredFlag = useMemo(
     () =>
@@ -9233,6 +9230,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       <RetailKassaChristmasSleighOverlay
         enabled={kassaSeasonalSleighEnabled}
         layoutReady={kassaSleighTilesReady}
+        tenantSlug={tenant}
       />
 
       {/* ── ORANJE SCHERM: Nieuwe online bestelling (exact donor) ── */}
