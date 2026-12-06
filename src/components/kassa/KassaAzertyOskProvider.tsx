@@ -825,19 +825,21 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
             }
           >
             {!showLineShortcutsColumn ? (
-              <button
-                type="button"
-                className={
-                  speelsDarkOsk
-                    ? 'absolute right-1.5 top-1.5 z-20 flex h-8 w-8 touch-manipulation items-center justify-center text-xl font-bold leading-none text-[#b0b0b0] active:opacity-80'
-                    : 'absolute right-1.5 top-1.5 z-20 flex h-8 w-8 touch-manipulation items-center justify-center text-xl font-bold leading-none text-neutral-300 active:text-white'
-                }
-                aria-label={t('kassaApp.azertyOskClose')}
-                data-testid="kassa-azerty-osk-close"
-                onClick={() => hideKeyboard(true)}
-              >
-                ✕
-              </button>
+              <div className="mb-1 flex h-8 shrink-0 items-center justify-end">
+                <button
+                  type="button"
+                  className={
+                    speelsDarkOsk
+                      ? 'flex h-8 min-w-[2.5rem] touch-manipulation items-center justify-center rounded-lg px-2 text-xl font-bold leading-none text-[#b0b0b0] active:opacity-80'
+                      : 'flex h-8 min-w-[2.5rem] touch-manipulation items-center justify-center rounded-lg px-2 text-xl font-bold leading-none text-neutral-300 active:text-white'
+                  }
+                  aria-label={t('kassaApp.azertyOskClose')}
+                  data-testid="kassa-azerty-osk-close"
+                  onClick={() => hideKeyboard(true)}
+                >
+                  ✕
+                </button>
+              </div>
             ) : null}
           <div
             className={`relative flex w-full min-w-0 gap-0 ${azertyKassaStretchRows ? 'items-stretch' : 'items-start'}`}
