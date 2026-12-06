@@ -12,6 +12,8 @@ import {
   splitCustomerFullName,
 } from '@/lib/retail-loyalty/card-holder-search'
 import { ControlledNumberInput } from '@/components/ControlledNumberInput'
+import { useAdminAzertyOskPageChrome } from '@/hooks/useAdminAzertyOskPageChrome'
+import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 
 type CardFileMember = RetailLoyaltyMemberPos & { is_active: boolean }
 
@@ -33,6 +35,7 @@ function MemberManagePanel({
   onUpdated: () => void | Promise<void>
 }) {
   const { t } = useLanguage()
+  const oskField = useRetailAdminOskFieldHandlers()
   const initialName = splitCustomerFullName(member.customer_name || member.display_name)
   const [firstName, setFirstName] = useState(initialName.firstName)
   const [lastName, setLastName] = useState(initialName.lastName)
@@ -175,6 +178,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={firstName}
+            {...oskField}
             onChange={(e) => setFirstName(e.target.value)}
             placeholder={t('retailLoyalty.fieldFirstName')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -182,6 +186,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={lastName}
+            {...oskField}
             onChange={(e) => setLastName(e.target.value)}
             placeholder={t('retailLoyalty.fieldLastName')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -189,6 +194,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={street}
+            {...oskField}
             onChange={(e) => setStreet(e.target.value)}
             placeholder={t('retailLoyalty.fieldStreet')}
             className="rounded-lg border px-3 py-2 text-sm sm:col-span-2"
@@ -196,6 +202,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={postalCode}
+            {...oskField}
             onChange={(e) => setPostalCode(e.target.value)}
             placeholder={t('retailLoyalty.fieldPostalCode')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -203,6 +210,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={city}
+            {...oskField}
             onChange={(e) => setCity(e.target.value)}
             placeholder={t('retailLoyalty.fieldCity')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -210,6 +218,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={btwNumber}
+            {...oskField}
             onChange={(e) => setBtwNumber(e.target.value)}
             placeholder={t('retailLoyalty.fieldBtwNumber')}
             className="rounded-lg border px-3 py-2 text-sm sm:col-span-2"
@@ -225,6 +234,7 @@ function MemberManagePanel({
           <input
             type="tel"
             value={phone}
+            {...oskField}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t('retailLoyalty.fieldPhone')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -232,6 +242,7 @@ function MemberManagePanel({
           <input
             type="email"
             value={email}
+            {...oskField}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('retailLoyalty.fieldEmail')}
             className="rounded-lg border px-3 py-2 text-sm"
@@ -276,6 +287,7 @@ function MemberManagePanel({
           <input
             type="text"
             value={adjustNote}
+            {...oskField}
             onChange={(e) => setAdjustNote(e.target.value)}
             placeholder={t('retailLoyalty.adjustPointsNotePlaceholder')}
             className="min-w-[10rem] flex-1 rounded-lg border px-3 py-2 text-sm"
@@ -336,6 +348,11 @@ export default function RetailLoyaltyAdminPage({ params }: { params: { tenant: s
   const [showInactive, setShowInactive] = useState(false)
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null)
   const [mailingMemberId, setMailingMemberId] = useState<string | null>(null)
+
+  const { pageRootProps } = useAdminAzertyOskPageChrome({
+    scrollDeps: [managePassId, expandedPassId],
+  })
+  const memberSearchOsk = useRetailAdminOskFieldHandlers()
 
   const loadMembers = useCallback(async () => {
     const res = await authFetch(
@@ -453,7 +470,7 @@ export default function RetailLoyaltyAdminPage({ params }: { params: { tenant: s
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-4 sm:p-6">
+    <div className="mx-auto max-w-3xl p-4 sm:p-6" {...pageRootProps}>
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <Link
           href={`${baseUrl}/retail-kassa`}
@@ -550,6 +567,7 @@ export default function RetailLoyaltyAdminPage({ params }: { params: { tenant: s
         <input
           type="search"
           value={memberQuery}
+          {...memberSearchOsk}
           onChange={(e) => setMemberQuery(e.target.value)}
           placeholder={t('retailLoyalty.memberFileSearch')}
           className="mb-3 w-full rounded-lg border px-3 py-2 text-sm"
