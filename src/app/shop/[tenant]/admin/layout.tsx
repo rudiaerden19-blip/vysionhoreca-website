@@ -1,7 +1,14 @@
 'use client'
 
 import './kassa-help-modal-bounds.css'
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -450,16 +457,19 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
     if (isVysionMusic) {
       if (demoPublicUnauthenticated) return <>{children}</>
       if (typeof window !== 'undefined' && isSuperAdminLoggedIn()) return <>{children}</>
-      if (!modulesLoading && !isAdminSubmenuEnabled('sm_kassa_muziek', params.tenant, moduleAccess, enabledModulesJson)) {
-        return (
-          <RedirectToFirstAccessibleModule
-            tenant={params.tenant}
-            access={moduleAccess}
-            enabledModulesJson={enabledModulesJson}
-          />
-        )
-      }
-      return <>{children}</>
+      const musicAllowed =
+        modulesLoading ||
+        isAdminSubmenuEnabled('sm_kassa_muziek', params.tenant, moduleAccess, enabledModulesJson)
+      return (
+        <KassaPosSilentModuleRedirect
+          tenant={params.tenant}
+          access={moduleAccess}
+          enabledModulesJson={enabledModulesJson}
+          redirectWhen={!musicAllowed}
+        >
+          {children}
+        </KassaPosSilentModuleRedirect>
+      )
     }
     if (isHorecaKassaPos) {
       if (demoPublicUnauthenticated) {
@@ -468,32 +478,33 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
       if (typeof window !== 'undefined' && isSuperAdminLoggedIn()) {
         return <>{children}</>
       }
-      if (!modulesLoading && !isHorecaKassaPosScreenEnabled(moduleAccess)) {
-        return (
-          <RedirectToFirstAccessibleModule
-            tenant={params.tenant}
-            access={moduleAccess}
-            enabledModulesJson={enabledModulesJson}
-          />
-        )
-      }
-      return <>{children}</>
+      const horecaAllowed = modulesLoading || isHorecaKassaPosScreenEnabled(moduleAccess)
+      return (
+        <KassaPosSilentModuleRedirect
+          tenant={params.tenant}
+          access={moduleAccess}
+          enabledModulesJson={enabledModulesJson}
+          redirectWhen={!horecaAllowed}
+        >
+          {children}
+        </KassaPosSilentModuleRedirect>
+      )
     }
 
     if (isRetailKassaPos) {
-      if (
-        !modulesLoading &&
-        !isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson)
-      ) {
-        return (
-          <RedirectToFirstAccessibleModule
-            tenant={params.tenant}
-            access={moduleAccess}
-            enabledModulesJson={enabledModulesJson}
-          />
-        )
-      }
-      return <>{children}</>
+      const retailAllowed =
+        modulesLoading ||
+        isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson)
+      return (
+        <KassaPosSilentModuleRedirect
+          tenant={params.tenant}
+          access={moduleAccess}
+          enabledModulesJson={enabledModulesJson}
+          redirectWhen={!retailAllowed}
+        >
+          {children}
+        </KassaPosSilentModuleRedirect>
+      )
     }
 
     return null
@@ -741,6 +752,39 @@ function ReservationOnlineTopBarLink({
   )
 }
 
+function adminPathForRedirectCompare(pathname: string): string {
+  return pathname.split('?')[0].replace(/\/$/, '')
+}
+
+/**
+ * Kassa-POS: geen blauw «Doorverwijzen…»-scherm — behoud audioscherm/kassa tijdens stille router.replace.
+ */
+function KassaPosSilentModuleRedirect({
+  tenant,
+  access,
+  enabledModulesJson,
+  redirectWhen,
+  children,
+}: {
+  tenant: string
+  access: Record<TenantModuleId, boolean>
+  enabledModulesJson: Record<string, boolean> | null
+  redirectWhen: boolean
+  children: ReactNode
+}) {
+  const router = useRouter()
+  const pathname = usePathname()
+
+  useEffect(() => {
+    if (!redirectWhen) return
+    const dest = getFirstAccessibleAdminPath(tenant, access, enabledModulesJson)
+    if (adminPathForRedirectCompare(pathname) === adminPathForRedirectCompare(dest)) return
+    router.replace(dest)
+  }, [redirectWhen, tenant, access, enabledModulesJson, pathname, router])
+
+  return <>{children}</>
+}
+
 function RedirectToFirstAccessibleModule({
   tenant,
   access,
@@ -751,13 +795,14 @@ function RedirectToFirstAccessibleModule({
   enabledModulesJson: Record<string, boolean> | null
 }) {
   const router = useRouter()
+  const { t } = useLanguage()
   useEffect(() => {
     router.replace(getFirstAccessibleAdminPath(tenant, access, enabledModulesJson))
   }, [tenant, router, access, enabledModulesJson])
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-3 text-white">
-      <div className="w-10 h-10 border-4 border-accent border-t-transparent rounded-full animate-spin" />
-      <p className="text-sm text-slate-400">Doorverwijzen…</p>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-gray-100 text-gray-600">
+      <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+      <p className="text-sm">{t('adminLayout.loading')}</p>
     </div>
   )
 }

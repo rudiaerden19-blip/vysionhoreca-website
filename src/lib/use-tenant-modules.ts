@@ -143,10 +143,66 @@ const DEFAULT_FLAGS: TenantModuleFlagsResult = {
   needsPostTrialModulePicker: false,
 }
 
+function buildTenantModuleFlagsResult(
+  slug: string,
+  rawRow: RawModuleFlagRow,
+  rawSub: RawModuleFlagSub,
+): TenantModuleFlagsResult {
+  let row = rawRow
+  let sub = rawSub
+  if (isAdminTenant(slug)) {
+    if (row) {
+      row = {
+        ...row,
+        plan: 'pro',
+        subscription_status: 'active',
+        trial_ends_at: null,
+      }
+    }
+    if (sub) {
+      sub = { ...sub, plan: 'pro', status: 'active', trial_ends_at: null }
+    }
+  }
+  const enabled = parseEnabledModulesJson(row?.enabled_modules)
+  const moduleAccess = resolveTenantModules({
+    tenantSlug: slug,
+    enabledModulesJson: enabled,
+    subscription: sub,
+    tenantRow: row,
+  })
+  return {
+    moduleAccess,
+    enabledModulesJson: enabled,
+    featureGroupOrders: !!(row as { feature_group_orders?: boolean })?.feature_group_orders,
+    featureLabelPrinting: !!(row as { feature_label_printing?: boolean })?.feature_label_printing,
+    loading: false,
+    needsPostTrialModulePicker: customerNeedsPostTrialModulePicker(slug, sub, row),
+  }
+}
+
+function initialTenantModuleFlags(slug: string): TenantModuleFlagsResult {
+  const cached = cache.peek<{ row: RawModuleFlagRow; sub: RawModuleFlagSub }>(
+    cacheKey('tenant_module_flags', slug),
+  )
+  if (cached) return buildTenantModuleFlagsResult(slug, cached.row, cached.sub)
+  return {
+    ...DEFAULT_FLAGS,
+    moduleAccess: resolveTenantModules({
+      tenantSlug: slug,
+      enabledModulesJson: null,
+      subscription: null,
+      tenantRow: null,
+    }),
+    loading: true,
+  }
+}
+
 export function useTenantModuleFlags(tenantSlug: string | undefined): TenantModuleFlagsResult & {
   refetch: () => void
 } {
-  const [result, setResult] = useState<TenantModuleFlagsResult>(DEFAULT_FLAGS)
+  const [result, setResult] = useState<TenantModuleFlagsResult>(() =>
+    tenantSlug ? initialTenantModuleFlags(tenantSlug) : DEFAULT_FLAGS,
+  )
   const [tick, setTick] = useState(0)
   const loadGenRef = useRef(0)
 
@@ -179,41 +235,7 @@ export function useTenantModuleFlags(tenantSlug: string | undefined): TenantModu
     async function load() {
       const { row: rawRow, sub: rawSub } = await fetchRawModuleFlags(slug)
       if (gen !== loadGenRef.current) return
-
-      let row = rawRow
-      let sub = rawSub
-      if (isAdminTenant(slug)) {
-        if (row) {
-          row = {
-            ...row,
-            plan: 'pro',
-            subscription_status: 'active',
-            trial_ends_at: null,
-          }
-        }
-        if (sub) {
-          sub = { ...sub, plan: 'pro', status: 'active', trial_ends_at: null }
-        }
-      }
-      const enabled = parseEnabledModulesJson(row?.enabled_modules)
-
-      const moduleAccess = resolveTenantModules({
-        tenantSlug: slug,
-        enabledModulesJson: enabled,
-        subscription: sub,
-        tenantRow: row,
-      })
-
-      const needsPostTrialModulePicker = customerNeedsPostTrialModulePicker(slug, sub, row)
-
-      const next: TenantModuleFlagsResult = {
-        moduleAccess,
-        enabledModulesJson: enabled,
-        featureGroupOrders: !!(row as { feature_group_orders?: boolean })?.feature_group_orders,
-        featureLabelPrinting: !!(row as { feature_label_printing?: boolean })?.feature_label_printing,
-        loading: false,
-        needsPostTrialModulePicker,
-      }
+      const next = buildTenantModuleFlagsResult(slug, rawRow, rawSub)
       setResult((prev) => (tenantModuleFlagsEqual(prev, next) ? prev : next))
     }
 
