@@ -71,6 +71,7 @@ import {
   priceRetailCart,
   createRetailSkuFromScan,
   fetchRetailPosSkus,
+  peekRetailPosSkusFromCache,
   invalidateRetailPosSkuCache,
   importRetailProductsBatch,
   updateRetailSkuPrice,
@@ -327,8 +328,12 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     staffClockErrorText,
     t,
   })
-  const [skus, setSkus] = useState<RetailPosSku[]>([])
-  const [loading, setLoading] = useState(true)
+  const [skus, setSkus] = useState<RetailPosSku[]>(
+    () => peekRetailPosSkusFromCache(tenant) ?? [],
+  )
+  const [loading, setLoading] = useState(
+    () => (peekRetailPosSkusFromCache(tenant)?.length ?? 0) === 0,
+  )
   const [scanValue, setScanValue] = useState('')
   const [cart, setCart] = useState<RetailCartLine[]>([])
   const [paying, setPaying] = useState(false)
@@ -369,7 +374,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const priceFixOpenRef = useRef(false)
   const priceFixSkuRef = useRef<RetailPosSku | null>(null)
   const priceFixNameRef = useRef('')
-  const skusRef = useRef<RetailPosSku[]>([])
+  const skusRef = useRef<RetailPosSku[]>(skus)
   const payLockRef = useRef(false)
   const stockSyncChainRef = useRef(Promise.resolve())
   const stockSyncGenRef = useRef(0)
@@ -880,7 +885,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     setCustomerDisplayShowQr,
     customerDisplayThankYou,
     showKlantschermThankYou,
-    openKlantschermWindow,
     klantschermQrPayAlert,
     setKlantschermQrPayAlert,
   } = useKassaKlantschermBroadcast({
@@ -3492,17 +3496,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               rowActiveClassName={ui.langRowActive}
               rowInactiveClassName={ui.langRowInactive}
             />
-          ) : null}
-
-          {klantschermEnabled ? (
-            <button
-              type="button"
-              onClick={openKlantschermWindow}
-              title={t('kassaApp.customerDisplayHint')}
-              className={`relative z-20 ${headerQuickLinkBtnClass}`}
-            >
-              <span className={KASSA_HEADER_QUICK_LINK_LABEL}>{t('kassaApp.openCustomerDisplay')}</span>
-            </button>
           ) : null}
 
           <button

@@ -19,6 +19,14 @@ class SimpleCache {
    * @param fetcher - Function to fetch data if not cached
    * @param ttl - Time to live in milliseconds (default 30s)
    */
+  /** Geldige cache-hit zonder fetch — voor snelle POS-remount na client-navigatie. */
+  peek<T>(key: string): T | undefined {
+    const now = Date.now()
+    const cached = this.cache.get(key)
+    if (!cached || cached.expiresAt <= now) return undefined
+    return cached.data as T
+  }
+
   async getOrFetch<T>(
     key: string,
     fetcher: () => Promise<T>,

@@ -38,22 +38,26 @@ type SoundUi = Pick<
   'soundBackdrop' |  'soundHeading' |  'soundBody' |  'soundStrong' |  'soundMuted'
 >
 
+function readKassaSoundActivated(sessionKey: string): boolean {
+  try {
+    return sessionStorage.getItem(sessionKey) === 'true'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Eén toestemmingsscherm per browsersessie (sessionStorage).
  */
 export function useKassaSoundActivationGate(tenant: string) {
   const sessionKey = kassaSoundSessionKey(tenant)
-  const [soundActivated, setSoundActivated] = useState(false)
+  const [soundActivated, setSoundActivated] = useState(() =>
+    readKassaSoundActivated(sessionKey),
+  )
   const audioUnlockOnceRef = useRef(false)
 
   useLayoutEffect(() => {
-    let activated = false
-    try {
-      activated = sessionStorage.getItem(sessionKey) === 'true'
-    } catch {
-      activated = false
-    }
-    setSoundActivated(activated)
+    setSoundActivated(readKassaSoundActivated(sessionKey))
   }, [sessionKey])
 
   const activateSound = useCallback(() => {

@@ -1,6 +1,7 @@
 import { adminDb } from '@/lib/admin-db-client'
 import {
   fetchRetailPosSkus,
+  peekRetailPosSkusFromCache,
   findRetailSkuByCode,
   invalidateRetailPosSkuCache,
   parseRetailScanPayload,
@@ -24,6 +25,7 @@ import type { RetailImportRow } from '@/lib/retail-product-import'
 export type { RetailCartLine, RetailPosSku, RetailScanPayload }
 export {
   fetchRetailPosSkus,
+  peekRetailPosSkusFromCache,
   findRetailSkuByCode,
   invalidateRetailPosSkuCache,
   parseRetailScanPayload,

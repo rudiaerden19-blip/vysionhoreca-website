@@ -255,6 +255,10 @@ export function invalidateRetailPosSkuCache(tenantSlug: string): void {
   cache.invalidate(cacheKey('retail_pos_skus', tenantSlug))
 }
 
+export function peekRetailPosSkusFromCache(tenantSlug: string): RetailPosSku[] | undefined {
+  return cache.peek<RetailPosSku[]>(cacheKey('retail_pos_skus', tenantSlug))
+}
+
 /** Gecachte catalogus — `fresh`na writes of expliciete reload. */
 export async function fetchRetailPosSkus(
   tenantSlug: string,
