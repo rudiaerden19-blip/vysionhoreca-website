@@ -84,6 +84,7 @@ import {
   type RetailCartLine,
   type RetailPosSku,
 } from '@/lib/retail-kassa-pos'
+import { subscribeRetailCatalogChanged } from '@/lib/retail-catalog-live-sync'
 import { patchSkuInList, planRetailSaleStockWrites } from '@/lib/retail-pos-catalog'
 import {
   createRetailWedgeSession,
@@ -501,6 +502,20 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     if (!kassaNavOpen) return
     void reload({ fresh: true })
   }, [kassaNavOpen, reload])
+
+  useEffect(() => {
+    return subscribeRetailCatalogChanged(tenant, () => {
+      void reload({ fresh: true })
+    })
+  }, [tenant, reload])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void reload({ fresh: true })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [reload])
 
   const resetRetailCheckoutAttempt = useCallback(() => {
     retailCheckoutCartSigRef.current = ''

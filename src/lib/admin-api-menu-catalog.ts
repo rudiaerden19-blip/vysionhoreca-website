@@ -11,6 +11,7 @@ import {
   clampKassaProductImageZoom,
   type MenuProduct,
 } from './admin-api-menu-product-helpers'
+import { notifyRetailCatalogChanged } from './retail-catalog-live-sync'
 import { invalidateRetailPosSkuCache } from './retail-pos-catalog'
 
 /** Admin-proxy/update kan één rij als object óf als `[rij]`teruggeven (Supabase/PostgREST). */
@@ -285,6 +286,7 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
     if (!d) return { data: null, error: 'leeg resultaat'}
     cache.invalidate(cacheKey('menu_products', product.tenant_slug))
     invalidateRetailPosSkuCache(product.tenant_slug)
+    notifyRetailCatalogChanged(product.tenant_slug)
     return {
       data: {
         ...d,
@@ -464,6 +466,7 @@ export async function saveMenuProductWithOptionLinks(
     }
     cache.invalidate(cacheKey('menu_products', tenantSlug))
     invalidateRetailPosSkuCache(tenantSlug)
+    notifyRetailCatalogChanged(tenantSlug)
     return {
       data: {
         ...row,
@@ -490,5 +493,6 @@ export async function deleteMenuProduct(id: string, tenantSlug?: string): Promis
   }
   cache.invalidate(cacheKey('menu_products', tenantSlug))
   invalidateRetailPosSkuCache(tenantSlug)
+  notifyRetailCatalogChanged(tenantSlug)
   return true
 }
