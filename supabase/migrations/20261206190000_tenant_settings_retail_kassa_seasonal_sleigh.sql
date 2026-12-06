@@ -7,4 +7,4 @@ COMMENT ON COLUMN public.tenant_settings.retail_kassa_seasonal_sleigh_enabled IS
 -- Pilot: Mirams Market winkelkassa
 UPDATE public.tenant_settings
 SET retail_kassa_seasonal_sleigh_enabled = true
-WHERE tenant_slug = 'mirams-market';
+WHERE tenant_slug IN ('mariamsmarket', 'mariams-market', 'mirams-market');
