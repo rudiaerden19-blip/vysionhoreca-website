@@ -1,5 +1,6 @@
 import {
   normalizeRetailMarginBtw,
+  parseRetailMarginCostInput,
   retailMarginFromPrices,
 } from '@/lib/retail-product-margin'
 
@@ -18,5 +19,10 @@ describe('retail-product-margin', () => {
 
   it('missing cost', () => {
     expect(retailMarginFromPrices(5, null, 21).profitIncl).toBeNull()
+  })
+
+  it('parseRetailMarginCostInput', () => {
+    expect(parseRetailMarginCostInput('3,50')).toBe(3.5)
+    expect(parseRetailMarginCostInput('')).toBeNull()
   })
 })

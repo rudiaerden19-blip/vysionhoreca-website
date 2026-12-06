@@ -8,11 +8,16 @@ import { getSalesStats, getDailyRevenue, getTopProducts, SalesStats } from '@/li
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
 import { isRetailKassaPosScreenEnabled } from '@/lib/tenant-modules'
 import { RetailVerkoopMarginPanel } from '@/components/retail/RetailVerkoopMarginPanel'
+import { useAdminAzertyOskPageChrome } from '@/hooks/useAdminAzertyOskPageChrome'
 
 export default function VerkoopPage({ params }: { params: { tenant: string } }) {
   const { t, locale } = useLanguage()
   const { moduleAccess, enabledModulesJson } = useTenantModuleFlagsContext()
   const showRetailMargin = isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson)
+  const { pageRootProps } = useAdminAzertyOskPageChrome({
+    scrollDeps: [showRetailMargin],
+    defaultPaddingBottom: showRetailMargin ? '6rem' : undefined,
+  })
   
   // Day labels per language
   const dayLabelsMap: Record<string, string[]> = {
@@ -66,7 +71,10 @@ export default function VerkoopPage({ params }: { params: { tenant: string } }) 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div
+        className="flex items-center justify-center min-h-[400px]"
+        {...(showRetailMargin ? pageRootProps : {})}
+      >
         <div className="text-center">
           <motion.div
             animate={{ rotate: 360 }}
@@ -80,7 +88,7 @@ export default function VerkoopPage({ params }: { params: { tenant: string } }) 
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl mx-auto" {...(showRetailMargin ? pageRootProps : {})}>
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('salesPage.title')}</h1>

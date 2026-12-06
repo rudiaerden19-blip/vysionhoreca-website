@@ -46,3 +46,12 @@ export function retailMarginFromPrices(
       : profitIncl
   return { profitIncl, profitExcl }
 }
+
+/** Parse aankoopprijs uit het margeveld (komma of punt). */
+export function parseRetailMarginCostInput(raw: string): number | null {
+  const trimmed = raw.trim().replace(',', '.')
+  if (!trimmed) return null
+  const n = Number(trimmed)
+  if (!Number.isFinite(n)) return null
+  return Math.round(Math.max(0, n) * 100) / 100
+}

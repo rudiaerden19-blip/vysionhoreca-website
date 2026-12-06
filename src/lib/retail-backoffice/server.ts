@@ -56,25 +56,42 @@ export async function listRetailPurchaseProducts(tenantSlug: string) {
   return { ok: true as const, products: data ?? [] }
 }
 
+const RETAIL_MARGIN_PRODUCT_SELECT =
+  'id, name, price, cost_price, category_id, retail_margin_btw_percentage, sort_order'
+const RETAIL_MARGIN_PRODUCT_SELECT_LEGACY =
+  'id, name, price, cost_price, category_id, sort_order'
+
 export async function listRetailMarginProducts(tenantSlug: string) {
   const supabase = getServerSupabaseClient()
   if (!supabase) return { ok: false as const, error: 'db_unavailable', products: [] as RetailMarginProductRow[] }
 
-  const { data, error } = await supabase
+  let marginBtwColumn = true
+  let data: Record<string, unknown>[] | null = null
+  let error: { message: string } | null = null
+
+  const full = await supabase
     .from('menu_products')
-    .select('id, name, price, cost_price, category_id, retail_margin_btw_percentage')
+    .select(RETAIL_MARGIN_PRODUCT_SELECT)
     .eq('tenant_slug', tenantSlug)
-    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
     .order('name')
 
+  if (full.error && /retail_margin_btw_percentage|column .* does not exist/i.test(full.error.message)) {
+    marginBtwColumn = false
+    const legacy = await supabase
+      .from('menu_products')
+      .select(RETAIL_MARGIN_PRODUCT_SELECT_LEGACY)
+      .eq('tenant_slug', tenantSlug)
+      .order('sort_order', { ascending: true })
+      .order('name')
+    data = legacy.data as Record<string, unknown>[] | null
+    error = legacy.error
+  } else {
+    data = full.data as Record<string, unknown>[] | null
+    error = full.error
+  }
+
   if (error) {
-    if (/retail_margin_btw_percentage|column .* does not exist/i.test(error.message)) {
-      return {
-        ok: false as const,
-        error: 'migration_required',
-        products: [] as RetailMarginProductRow[],
-      }
-    }
     return { ok: false as const, error: error.message, products: [] as RetailMarginProductRow[] }
   }
 
@@ -96,23 +113,26 @@ export async function listRetailMarginProducts(tenantSlug: string) {
   }
 
   const products: RetailMarginProductRow[] = rows.map((r) => {
-    const catBtw = r.category_id ? categoryBtw.get(r.category_id) : undefined
+    const categoryId = (r.category_id as string | null) ?? null
+    const catBtw = categoryId ? categoryBtw.get(categoryId) : undefined
+    const marginBtwRaw = marginBtwColumn ? r.retail_margin_btw_percentage : null
     return {
-      id: r.id,
-      name: r.name,
+      id: String(r.id),
+      name: String(r.name ?? ''),
       price: Number(r.price) || 0,
       cost_price: r.cost_price == null ? null : Number(r.cost_price),
-      category_id: r.category_id,
+      category_id: categoryId,
       retail_margin_btw_percentage:
-        r.retail_margin_btw_percentage == null ? null : Number(r.retail_margin_btw_percentage),
-      effective_margin_btw: normalizeRetailMarginBtw(
-        r.retail_margin_btw_percentage ?? catBtw ?? 21,
-        21,
-      ),
+        marginBtwRaw == null ? null : Number(marginBtwRaw),
+      effective_margin_btw: normalizeRetailMarginBtw(marginBtwRaw ?? catBtw ?? 21, 21),
     }
   })
 
-  return { ok: true as const, products }
+  return {
+    ok: true as const,
+    products,
+    marginBtwColumn,
+  }
 }
 
 export async function saveRetailMarginFields(
