@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
 
-/** Eerste pass kort na opstarten; daarna elke 10 min. */
-const FIRST_PASS_MS = 60 * 1000
 const INTERVAL_MS = 10 * 60 * 1000
 const PASS_MS = 11_000
 
@@ -13,12 +12,23 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function RetailKassaChristmasSleighOverlay({ enabled }: { enabled: boolean }) {
+export function RetailKassaChristmasSleighOverlay({
+  enabled,
+  layoutReady,
+}: {
+  enabled: boolean
+  /** true zodra tegel-layout zichtbaar is (snelmenu open, catalogus geladen). */
+  layoutReady: boolean
+}) {
   const [passKey, setPassKey] = useState(0)
   const [active, setActive] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
-    if (!enabled || prefersReducedMotion()) return
+    if (!enabled || !layoutReady || prefersReducedMotion()) return
 
     let hideTimer: number | undefined
     let intervalId: number | undefined
@@ -30,23 +40,23 @@ export function RetailKassaChristmasSleighOverlay({ enabled }: { enabled: boolea
       hideTimer = window.setTimeout(() => setActive(false), PASS_MS)
     }
 
-    const firstId = window.setTimeout(() => {
-      runPass()
-      intervalId = window.setInterval(runPass, INTERVAL_MS)
-    }, FIRST_PASS_MS)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => runPass())
+    })
+
+    intervalId = window.setInterval(runPass, INTERVAL_MS)
 
     return () => {
-      window.clearTimeout(firstId)
       if (intervalId) window.clearInterval(intervalId)
       if (hideTimer) window.clearTimeout(hideTimer)
     }
-  }, [enabled])
+  }, [enabled, layoutReady])
 
-  if (!enabled || !active) return null
+  if (!mounted || !enabled || !active) return null
 
-  return (
+  return createPortal(
     <div
-      className="pointer-events-none fixed inset-0 z-[36] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[180] overflow-hidden"
       aria-hidden
       data-testid="retail-christmas-sleigh-overlay"
     >
@@ -64,24 +74,15 @@ export function RetailKassaChristmasSleighOverlay({ enabled }: { enabled: boolea
           <path d="M244 58h52l-4 10H236z" fill="#b8860b" />
           <path d="M232 68h76c6 0 8 6 2 8H226c-4 0-4-6 6-8z" fill="#6b4a2a" />
           <circle cx="72" cy="38" r="14" fill="#fce8dc" />
-          <path
-            d="M58 34c4-8 14-10 22-6 4 2 6 6 4 10"
-            fill="#c41e3a"
-          />
+          <path d="M58 34c4-8 14-10 22-6 4 2 6 6 4 10" fill="#c41e3a" />
           <circle cx="66" cy="36" r="2" fill="#1a1a1a" />
           <circle cx="78" cy="36" r="2" fill="#1a1a1a" />
           <circle cx="72" cy="42" r="3" fill="#f4a9a0" opacity="0.9" />
           <rect x="64" y="48" width="16" height="12" rx="2" fill="#c41e3a" />
-          <path
-            d="M60 58h24v6H58c-2 0-2-4 2-6z"
-            fill="#1a1a1a"
-          />
+          <path d="M60 58h24v6H58c-2 0-2-4 2-6z" fill="#1a1a1a" />
           <rect x="88" y="40" width="140" height="28" rx="6" fill="#9a1b2e" />
           <path d="M88 52h140v10H88z" fill="#7a1524" />
-          <path
-            d="M100 44h20v16h-12c-6 0-8-6-8-16z"
-            fill="#ffd166"
-          />
+          <path d="M100 44h20v16h-12c-6 0-8-6-8-16z" fill="#ffd166" />
           <text x="118" y="58" fill="#fff8e7" fontSize="11" fontWeight="700">
             Ho ho!
           </text>
@@ -90,6 +91,7 @@ export function RetailKassaChristmasSleighOverlay({ enabled }: { enabled: boolea
           <circle cx="260" cy="20" r="3" fill="#fff" opacity="0.8" />
         </svg>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

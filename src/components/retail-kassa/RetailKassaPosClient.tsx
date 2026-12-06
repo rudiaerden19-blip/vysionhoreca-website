@@ -302,7 +302,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const [tenantInfo, setTenantInfo] = useState<TenantSettings | null>(null)
   const staffClockEnabled = !!tenantInfo?.kassa_staff_clock_enabled
-  const retailSeasonalSleighEnabled = !!tenantInfo?.retail_kassa_seasonal_sleigh_enabled
+  const retailSeasonalSleighEnabled =
+    tenant === 'mirams-market' || !!tenantInfo?.retail_kassa_seasonal_sleigh_enabled
   const staffClockErrorText = useCallback(
     (code: string) => {
       const key = `staffClock.errors.${code}`
@@ -398,6 +399,11 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
   const [quickMenuOpen, setQuickMenuOpen] = useState(false)
+  const retailSleighTilesReady = useMemo(
+    () =>
+      retailSeasonalSleighEnabled && mode === 'sales' && !loading && quickMenuOpen,
+    [retailSeasonalSleighEnabled, mode, loading, quickMenuOpen],
+  )
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
   const [addOkFlash, setAddOkFlash] = useState(false)
@@ -497,6 +503,12 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     cache.invalidate(cacheKey('tenant_settings', tenant))
     return getTenantSettings(tenant).then(setTenantInfo)
   }, [tenant])
+
+  useEffect(() => {
+    if (retailSeasonalSleighEnabled) {
+      setQuickMenuOpen(true)
+    }
+  }, [retailSeasonalSleighEnabled])
 
   useEffect(() => {
     void reload()
@@ -4588,7 +4600,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </div>
         </div>
       </div>
-      <RetailKassaChristmasSleighOverlay enabled={retailSeasonalSleighEnabled} />
+      <RetailKassaChristmasSleighOverlay
+        enabled={retailSeasonalSleighEnabled}
+        layoutReady={retailSleighTilesReady}
+      />
     </div>
   )
 }
