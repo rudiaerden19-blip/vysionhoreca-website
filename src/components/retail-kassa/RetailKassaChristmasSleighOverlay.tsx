@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
 
-const INTERVAL_MS = 10 * 60 * 1000
 const PASS_MS = 11_000
 
 function prefersReducedMotion(): boolean {
@@ -23,31 +22,30 @@ export function RetailKassaChristmasSleighOverlay({
   const [passKey, setPassKey] = useState(0)
   const [active, setActive] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const playedThisVisitRef = useRef(false)
+
   useEffect(() => {
     setMounted(true)
   }, [])
 
   useEffect(() => {
-    if (!enabled || !layoutReady || prefersReducedMotion()) return
+    if (!enabled || !layoutReady || prefersReducedMotion() || playedThisVisitRef.current) return
+    playedThisVisitRef.current = true
 
     let hideTimer: number | undefined
-    let intervalId: number | undefined
 
     const runPass = () => {
-      if (hideTimer) window.clearTimeout(hideTimer)
       setPassKey((k) => k + 1)
       setActive(true)
       hideTimer = window.setTimeout(() => setActive(false), PASS_MS)
     }
 
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       requestAnimationFrame(() => runPass())
     })
 
-    intervalId = window.setInterval(runPass, INTERVAL_MS)
-
     return () => {
-      if (intervalId) window.clearInterval(intervalId)
+      cancelAnimationFrame(frame)
       if (hideTimer) window.clearTimeout(hideTimer)
     }
   }, [enabled, layoutReady])
