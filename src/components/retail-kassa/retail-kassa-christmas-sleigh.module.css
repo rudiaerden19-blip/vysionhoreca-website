@@ -20,11 +20,12 @@
   width: 100%;
 }
 
-/* Tekst onder de slee (rechter ~55% van de scene), niet op de slee */
+/* Tekst onder de slee (links), niet op de tekening */
 .banner {
-  align-self: flex-end;
-  width: 58%;
-  margin-top: 0.15rem;
+  align-self: flex-start;
+  width: 52%;
+  max-width: 16rem;
+  margin-top: 0.2rem;
   padding: 0.35rem 0.5rem 0.25rem;
   text-align: center;
   color: #fff;
