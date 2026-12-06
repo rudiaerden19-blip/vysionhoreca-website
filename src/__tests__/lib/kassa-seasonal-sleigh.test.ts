@@ -8,6 +8,7 @@ import {
 
 describe('kassa-seasonal-sleigh', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
   })
 
@@ -28,7 +29,7 @@ describe('kassa-seasonal-sleigh', () => {
     expect(kassaSeasonalSleighEnabledForTenant('other', null)).toBe(true)
   })
 
-  it('speelt slechts één keer per tab per tenant', () => {
+  it('speelt slechts één keer per tenant (localStorage, ook na nieuw tabblad)', () => {
     expect(kassaSeasonalSleighAlreadyPlayed('mirams-market')).toBe(false)
     expect(kassaSeasonalSleighShouldOpenQuickMenu('mirams-market')).toBe(true)
     markKassaSeasonalSleighPlayed('mirams-market')
