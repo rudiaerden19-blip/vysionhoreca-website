@@ -4,48 +4,50 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
 
-const PASS_MS = 11_000
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return true
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+const PASS_MS = 9_500
 
 export function RetailKassaChristmasSleighOverlay({
   enabled,
   layoutReady,
 }: {
   enabled: boolean
-  /** true zodra tegel-layout zichtbaar is (snelmenu open, catalogus geladen). */
   layoutReady: boolean
 }) {
   const [passKey, setPassKey] = useState(0)
   const [active, setActive] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const playedThisVisitRef = useRef(false)
+  /** Pas na daadwerkelijke start — voorkomt Strict Mode cleanup vóór eerste frame. */
+  const startedThisMountRef = useRef(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
   useEffect(() => {
-    if (!enabled || !layoutReady || prefersReducedMotion() || playedThisVisitRef.current) return
-    playedThisVisitRef.current = true
+    if (!enabled || !layoutReady || startedThisMountRef.current) return
 
     let hideTimer: number | undefined
+    let rafInner: number | undefined
+    let cancelled = false
 
     const runPass = () => {
+      if (cancelled || startedThisMountRef.current) return
+      startedThisMountRef.current = true
       setPassKey((k) => k + 1)
       setActive(true)
       hideTimer = window.setTimeout(() => setActive(false), PASS_MS)
     }
 
-    const frame = requestAnimationFrame(() => {
-      requestAnimationFrame(() => runPass())
+    const rafOuter = requestAnimationFrame(() => {
+      rafInner = requestAnimationFrame(() => runPass())
     })
+    const fallbackTimer = window.setTimeout(() => runPass(), 120)
 
     return () => {
-      cancelAnimationFrame(frame)
+      cancelled = true
+      cancelAnimationFrame(rafOuter)
+      if (rafInner != null) cancelAnimationFrame(rafInner)
+      window.clearTimeout(fallbackTimer)
       if (hideTimer) window.clearTimeout(hideTimer)
     }
   }, [enabled, layoutReady])
@@ -54,7 +56,7 @@ export function RetailKassaChristmasSleighOverlay({
 
   return createPortal(
     <div
-      className="pointer-events-none fixed inset-0 z-[180] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[9998] overflow-hidden"
       aria-hidden
       data-testid="retail-christmas-sleigh-overlay"
     >

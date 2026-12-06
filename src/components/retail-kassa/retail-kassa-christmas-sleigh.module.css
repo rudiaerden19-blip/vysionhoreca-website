@@ -1,26 +1,19 @@
 .track {
   position: absolute;
-  top: 12%;
+  top: 18%;
   left: 0;
-  width: min(22rem, 52vw);
-  max-width: 360px;
-  animation: retailXmasSleighAcross 11s linear forwards;
+  width: min(28rem, 58vw);
+  max-width: 420px;
+  animation: retailXmasSleighAcross 9s linear forwards;
   will-change: transform;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .track {
-    animation: none;
-    display: none;
-  }
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
 }
 
 @keyframes retailXmasSleighAcross {
   from {
-    transform: translateX(-110%);
+    transform: translateX(-120%);
   }
   to {
-    transform: translateX(calc(100vw + 110%));
+    transform: translateX(calc(100vw + 120%));
   }
 }

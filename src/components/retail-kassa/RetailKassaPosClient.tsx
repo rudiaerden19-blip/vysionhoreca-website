@@ -104,6 +104,7 @@ import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDi
 import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
 import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
 import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
+import { retailKassaSeasonalSleighEnabledForTenant } from '@/lib/retail-kassa-seasonal-sleigh'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -302,8 +303,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const [tenantInfo, setTenantInfo] = useState<TenantSettings | null>(null)
   const staffClockEnabled = !!tenantInfo?.kassa_staff_clock_enabled
-  const retailSeasonalSleighEnabled =
-    tenant === 'mirams-market' || !!tenantInfo?.retail_kassa_seasonal_sleigh_enabled
+  const retailSeasonalSleighEnabled = retailKassaSeasonalSleighEnabledForTenant(
+    tenant,
+    tenantInfo?.retail_kassa_seasonal_sleigh_enabled,
+  )
   const staffClockErrorText = useCallback(
     (code: string) => {
       const key = `staffClock.errors.${code}`
@@ -398,11 +401,16 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importBusy, setImportBusy] = useState(false)
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
-  const [quickMenuOpen, setQuickMenuOpen] = useState(false)
+  const [quickMenuOpen, setQuickMenuOpen] = useState(() =>
+    retailKassaSeasonalSleighEnabledForTenant(tenant),
+  )
   const retailSleighTilesReady = useMemo(
     () =>
-      retailSeasonalSleighEnabled && mode === 'sales' && !loading && quickMenuOpen,
-    [retailSeasonalSleighEnabled, mode, loading, quickMenuOpen],
+      retailSeasonalSleighEnabled &&
+      soundActivated &&
+      mode === 'sales' &&
+      quickMenuOpen,
+    [retailSeasonalSleighEnabled, soundActivated, mode, quickMenuOpen],
   )
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
