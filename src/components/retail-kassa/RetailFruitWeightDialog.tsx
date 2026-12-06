@@ -133,7 +133,7 @@ export function RetailFruitWeightDialog({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3 p-4">
+          <div className="mx-auto flex w-full max-w-[22rem] flex-col gap-4 p-4 sm:max-w-[24rem] sm:p-5">
             <p className="text-center text-sm text-white/80">{labels.weightLabel}</p>
             <p className="text-center text-4xl font-bold tabular-nums text-white">
               {weightDraft || '0,000'}
@@ -145,12 +145,12 @@ export function RetailFruitWeightDialog({
             {badWeight ? (
               <p className="text-center text-sm font-semibold text-red-300">{labels.invalidWeight}</p>
             ) : null}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3">
               {NUM_KEYS.map((k) => (
                 <button
                   key={k}
                   type="button"
-                  className={`min-h-[3rem] rounded-xl text-xl font-bold ${btnClass}`}
+                  className={`flex aspect-square max-h-[5.25rem] min-h-[4.25rem] w-full items-center justify-center rounded-2xl text-2xl font-bold touch-manipulation active:scale-[0.97] ${btnClass}`}
                   onClick={() => pushKey(k)}
                 >
                   {k}
@@ -158,14 +158,14 @@ export function RetailFruitWeightDialog({
               ))}
               <button
                 type="button"
-                className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
+                className={`col-span-2 flex min-h-[4.25rem] items-center justify-center rounded-2xl text-xl font-bold touch-manipulation active:scale-[0.97] ${btnClass}`}
                 onClick={() => setWeightDraft((w) => w.slice(0, -1))}
               >
                 ←
               </button>
               <button
                 type="button"
-                className={`min-h-[3rem] rounded-xl text-sm font-bold ${btnClass}`}
+                className={`flex min-h-[4.25rem] items-center justify-center rounded-2xl text-xl font-bold touch-manipulation active:scale-[0.97] ${btnClass}`}
                 onClick={() => setWeightDraft('')}
               >
                 C
@@ -174,7 +174,7 @@ export function RetailFruitWeightDialog({
             <button
               type="button"
               data-testid="retail-fruit-add"
-              className="min-h-[3.25rem] rounded-xl bg-emerald-600 text-lg font-bold text-white touch-manipulation"
+              className="min-h-[4.25rem] rounded-2xl bg-emerald-600 text-lg font-bold text-white touch-manipulation active:scale-[0.99]"
               onClick={confirm}
             >
               {labels.add}
