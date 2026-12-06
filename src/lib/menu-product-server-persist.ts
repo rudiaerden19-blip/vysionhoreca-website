@@ -28,8 +28,20 @@ function normalizeMenuProductRow(data: unknown): MenuProduct | null {
 
 type PersistOpts = {
   includeZoom: boolean
-  includeRetailPackaging: boolean
+  retailSaleUnit: boolean
+  retailUnitQuantity: boolean
+  retailKgNav: boolean
   includeRetailPromo: boolean
+}
+
+function menuProductWantsRetailPromo(product: MenuProduct): boolean {
+  return (
+    product.retail_promo_buy != null ||
+    product.retail_promo_free != null ||
+    product.retail_promo_from != null ||
+    product.retail_promo_until != null ||
+    product.retail_promo_partner_id != null
+  )
 }
 
 function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Record<string, unknown> {
@@ -50,10 +62,12 @@ function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Recor
 
   const core = {
     ...baseWithoutRetailExtras,
-    ...(opts.includeRetailPackaging
-      ? { retail_sale_unit, retail_unit_quantity, retail_kg_nav }
+    ...(opts.retailSaleUnit ? { retail_sale_unit } : {}),
+    ...(opts.retailUnitQuantity ? { retail_unit_quantity } : {}),
+    ...(opts.retailKgNav && retail_sale_unit === 'kg'
+      ? { retail_kg_nav: retail_kg_nav ?? 'groente' }
       : {}),
-    ...(opts.includeRetailPromo
+    ...(opts.includeRetailPromo && menuProductWantsRetailPromo(product as MenuProduct)
       ? {
           retail_promo_buy,
           retail_promo_free,
@@ -96,83 +110,73 @@ async function runPersist(
   return { ok: true, data }
 }
 
-const isMissingRetailPackagingColumn = (msg: string) =>
-  /retail_sale_unit|retail_unit_quantity|retail_kg_nav/i.test(msg)
 const isMissingRetailPromoColumn = (msg: string) =>
-  /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(msg)
+  /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(
+    msg,
+  )
+
+const FULL_RETAIL_PERSIST: PersistOpts = {
+  includeZoom: true,
+  retailSaleUnit: true,
+  retailUnitQuantity: true,
+  retailKgNav: true,
+  includeRetailPromo: true,
+}
+
+function relaxPersistOptsForSchemaError(message: string, opts: PersistOpts): PersistOpts | null {
+  const m = message.toLowerCase()
+  if (opts.includeRetailPromo && isMissingRetailPromoColumn(m)) {
+    return { ...opts, includeRetailPromo: false }
+  }
+  if (opts.retailKgNav && /retail_kg_nav/i.test(m)) {
+    return { ...opts, retailKgNav: false }
+  }
+  if (opts.retailUnitQuantity && /retail_unit_quantity/i.test(m)) {
+    return { ...opts, retailUnitQuantity: false }
+  }
+  if (opts.retailSaleUnit && /retail_sale_unit/i.test(m)) {
+    return { ...opts, retailSaleUnit: false, retailKgNav: false }
+  }
+  if (opts.includeZoom && /kassa_image_zoom/i.test(m)) {
+    return { ...opts, includeZoom: false }
+  }
+  return null
+}
 
 /** Server-side zelfde fallback-kolommen als client `saveMenuProduct`. */
 export async function persistMenuProductOnServer(
   supabase: SupabaseClient,
   product: MenuProduct,
 ): Promise<{ data: MenuProduct | null; error?: string }> {
-  let r = await runPersist(supabase, product, {
-    includeZoom: true,
-    includeRetailPackaging: true,
-    includeRetailPromo: true,
-  })
-  if (r.ok) {
-    return { data: normalizeMenuProductRow(r.data) }
-  }
+  let opts: PersistOpts = { ...FULL_RETAIL_PERSIST }
+  let lastError = 'Opslaan mislukt'
 
-  let err = r.error
-
-  if (isMissingRetailPromoColumn(err)) {
-    const wantsPromo =
-      product.retail_promo_buy != null ||
-      product.retail_promo_free != null ||
-      product.retail_promo_from != null ||
-      product.retail_promo_until != null ||
-      product.retail_promo_partner_id != null
-    if (!wantsPromo) {
-      const rPromo = await runPersist(supabase, product, {
-        includeZoom: true,
-        includeRetailPackaging: true,
-        includeRetailPromo: false,
-      })
-      if (rPromo.ok) return { data: normalizeMenuProductRow(rPromo.data) }
-      err = rPromo.error
+  for (let step = 0; step < 10; step++) {
+    const r = await runPersist(supabase, product, opts)
+    if (r.ok) {
+      return { data: normalizeMenuProductRow(r.data) }
     }
-  }
+    lastError = r.error
 
-  if (isMissingRetailPackagingColumn(err)) {
-    const rRetail = await runPersist(supabase, product, {
-      includeZoom: true,
-      includeRetailPackaging: false,
-      includeRetailPromo: !isMissingRetailPromoColumn(err),
-    })
-    if (rRetail.ok) return { data: normalizeMenuProductRow(rRetail.data) }
-    err = rRetail.error
-  }
+    const next = relaxPersistOptsForSchemaError(r.error, opts)
+    if (!next) break
 
-  if (/kassa_image_zoom/i.test(err)) {
-    let r2 = await runPersist(supabase, product, {
-      includeZoom: false,
-      includeRetailPackaging: true,
-      includeRetailPromo: true,
-    })
-    if (r2.ok) return { data: normalizeMenuProductRow(r2.data) }
-    if (isMissingRetailPromoColumn(r2.error)) {
-      r2 = await runPersist(supabase, product, {
-        includeZoom: false,
-        includeRetailPackaging: true,
-        includeRetailPromo: false,
-      })
-      if (r2.ok) return { data: normalizeMenuProductRow(r2.data) }
+    if (
+      opts.includeRetailPromo &&
+      !next.includeRetailPromo &&
+      menuProductWantsRetailPromo(product)
+    ) {
+      return {
+        data: null,
+        error:
+          'Promotie-kolommen ontbreken nog in Supabase (retail_promo_*). Vraag migratie of laat promotievelden leeg.',
+      }
     }
-    err = r2.error
-    if (isMissingRetailPackagingColumn(err)) {
-      const r3 = await runPersist(supabase, product, {
-        includeZoom: false,
-        includeRetailPackaging: false,
-        includeRetailPromo: false,
-      })
-      if (r3.ok) return { data: normalizeMenuProductRow(r3.data) }
-      return { data: null, error: r3.error }
-    }
+
+    opts = next
   }
 
-  return { data: null, error: err }
+  return { data: null, error: lastError }
 }
 
 function sortedUniqueIds(ids: string[]): string[] {
