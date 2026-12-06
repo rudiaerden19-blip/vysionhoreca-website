@@ -17,17 +17,10 @@ describe('retail schermtoetsenbord', () => {
     document.body.appendChild(el)
     const focus = jest.spyOn(el, 'focus')
     focusRetailInputWithoutSystemKeyboard(el)
-    expect(el.readOnly).toBe(true)
-    expect(el.getAttribute('inputmode')).toBe('none')
     expect(focus).toHaveBeenCalled()
-    return new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        expect(el.readOnly).toBe(false)
-        expect(el.getAttribute('inputmode')).toBe('none')
-        el.remove()
-        resolve()
-      })
-    })
+    expect(el.readOnly).toBe(false)
+    expect(el.getAttribute('inputmode')).toBe('none')
+    el.remove()
   })
 
   it('blijft in de retail-kassa en raakt de horeca-kassa niet', () => {

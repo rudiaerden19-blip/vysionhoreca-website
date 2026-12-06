@@ -35,3 +35,18 @@ export function useRetailAdminOskFieldHandlers() {
 
   return { ...retailAdminOskInputProps, onPointerDown, onFocus }
 }
+
+/** Verkoopprijs-popup: AZERTY alleen na tik op naam/prijs — niet bij openen of onFocus. */
+export function useRetailPriceFixOskFieldHandlers() {
+  const osk = useKassaAzertyOskChrome()
+
+  const onPointerDown = (e: PointerEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (!retailTouchShouldSuppressSystemKeyboard(e.pointerType)) return
+    focusRetailInputWithoutSystemKeyboard(e.currentTarget)
+    window.requestAnimationFrame(() => {
+      if (!osk?.visible) osk?.toggleKeyboard()
+    })
+  }
+
+  return { ...retailAdminOskInputProps, onPointerDown }
+}

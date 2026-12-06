@@ -18,8 +18,6 @@ export function focusRetailInputWithoutSystemKeyboard(
   } catch {
     el.focus()
   }
-  window.requestAnimationFrame(() => {
-    el.readOnly = restoreReadOnly
-    el.setAttribute('inputmode', 'none')
-  })
+  el.readOnly = restoreReadOnly
+  el.setAttribute('inputmode', 'none')
 }
