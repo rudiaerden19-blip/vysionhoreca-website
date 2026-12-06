@@ -613,8 +613,9 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
                 </a>
               ) : null}
               {isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson) ? (
-                <a
+                <Link
                   href={`${baseUrl}/retail-kassa`}
+                  prefetch
                   className="touch-manipulation [-webkit-tap-highlight-color:transparent] flex shrink-0 items-center gap-2 rounded-xl bg-emerald-400 px-3 py-2 text-sm font-bold text-[#063042] shadow-md transition-colors hover:bg-emerald-300 no-underline"
                   onClick={() =>
                     openKlantschermBeforeRetailKassaNav(
@@ -628,7 +629,7 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
                   }
                 >
                   <span>{t('adminLayout.retailPos')}</span>
-                </a>
+                </Link>
               ) : null}
             </>
           )}
