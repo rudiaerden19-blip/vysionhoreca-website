@@ -46,8 +46,6 @@ import {
   kassaPosRemoveButtonClass,
   kassaSpeelsGreenGlossButtonClass,
 } from '@/lib/kassa-pos-surface'
-
-const RETAIL_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '×', 'C', '0', '.', '='] as const
 import type { KassaPayOption } from '@/components/kassa/KassaPaymentModal'
 import { KassaPaymentModal } from '@/components/kassa/KassaPaymentModal'
 import { KassaSplitPaymentModal } from '@/components/kassa/KassaSplitPaymentModal'
@@ -101,10 +99,10 @@ import {
 import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
-import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
+import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailPackNavPickDialog'
 import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
 import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
-import { retailKassaSeasonalSleighEnabledForTenant } from '@/lib/retail-kassa-seasonal-sleigh'
+import { kassaSeasonalSleighEnabledForTenant } from '@/lib/kassa-seasonal-sleigh'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -126,15 +124,6 @@ import {
   parseRetailExcelBuffer,
   type RetailImportRow,
 } from '@/lib/retail-product-import'
-
-type RetailKassaMode = 'sales' |  'stockCount' |  'goodsReceipt' |  'exchangeCredit'
-
-type StockActivityLine = {
-  key: string
-  sku: RetailPosSku
-  delta: number
-  mode: 'stockCount' |  'goodsReceipt'
-}
 import { AccountMenuSessionBlock } from '@/components/AccountMenuSessionBlock'
 import { LogoutSoftwareConfirmModal } from '@/components/LogoutSoftwareConfirmModal'
 import { authFetch, buildShopInternalReturnPath } from '@/lib/auth-headers'
@@ -181,6 +170,17 @@ import { useKassaKlantschermBroadcast } from '@/hooks/useKassaKlantschermBroadca
 import { retailKlantschermBroadcastEnabled } from '@/lib/kassa-klantscherm-pos-gate'
 import { ensureKlantschermPopupOpen } from '@/lib/open-klantscherm-popup'
 import { useRetailKlantschermGuard } from '@/hooks/useRetailKlantschermGuard'
+
+const RETAIL_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '×', 'C', '0', '.', '='] as const
+
+type RetailKassaMode = 'sales' | 'stockCount' | 'goodsReceipt' | 'exchangeCredit'
+
+type StockActivityLine = {
+  key: string
+  sku: RetailPosSku
+  delta: number
+  mode: 'stockCount' | 'goodsReceipt'
+}
 
 const KASSA_HEADER_QUICK_LINK_LABEL = 'text-[11px] leading-snug sm:text-xs'
 
@@ -303,7 +303,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const [tenantInfo, setTenantInfo] = useState<TenantSettings | null>(null)
   const staffClockEnabled = !!tenantInfo?.kassa_staff_clock_enabled
-  const retailSeasonalSleighEnabled = retailKassaSeasonalSleighEnabledForTenant(
+  const retailSeasonalSleighEnabled = kassaSeasonalSleighEnabledForTenant(
     tenant,
     tenantInfo?.retail_kassa_seasonal_sleigh_enabled,
   )
@@ -402,7 +402,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
   const [quickMenuOpen, setQuickMenuOpen] = useState(() =>
-    retailKassaSeasonalSleighEnabledForTenant(tenant),
+    kassaSeasonalSleighEnabledForTenant(tenant),
   )
   const retailSleighTilesReady = useMemo(
     () =>

@@ -26,11 +26,11 @@ Zonder die zin: geen writes, geen refactor, geen “kleine fix” in dit pad (oo
 
 ### Retail-kassa
 
-1. Knop **Fruit** (`data-testid="retail-nav-fruit"`) in modus **Verkoop**, naast **Klanten** (niet achter snelmenu).
-2. Bij openen Fruit: catalogus **verversen** (`invalidateRetailPosSkuCache` + `reload({ fresh: true })`).
-3. Lijst = `filterRetailFruitSkus`: alleen `saleUnit === 'kg'` en `price > 0`.
+1. Knoppen **Groente** / **Vis** (`data-testid="retail-nav-groente"`, `retail-nav-vis`) in modus **Verkoop**, naast **Klanten** (niet achter snelmenu).
+2. Bij openen: catalogus **verversen** (`invalidateRetailPosSkuCache` + `reload({ fresh: true })`).
+3. Lijst = `filterRetailWeightSkus(skus, kgNav)`: alleen `saleUnit === 'kg'` en `price > 0` per nav.
 4. Twee stappen: kies product → **gewicht (kg)** → in mandje; aparte regels per weging (`retailWeightedCartLineKey`).
-5. Scan-barcode-flow en **Verkoopprijs-popup** blijven gescheiden — fruit komt via knop Fruit, niet via verplichte barcode op kg-product.
+5. Scan-barcode-flow en **Verkoopprijs-popup** blijven gescheiden — kg komt via Groente/Vis, niet via verplichte barcode op kg-product.
 
 ### Catalogus / API
 
@@ -87,7 +87,7 @@ if (tenantSlug === 'mirams-market') { ... }
 
 - `supabase/migrations/20261205223000_menu_products_retail_sale_unit_kg.sql` (CHECK `kg`)
 
-**i18n:** `retailFruitPerKgToggle`, `fruitButton`, `fruitDialog*` in alle `messages/*.json` — alleen mee bij expliciete fruit-opdracht (zie `i18n-all-locales.mdc`).
+**i18n:** `retailFruitPerKgToggle`, `groenteButton`, `visButton`, `groenteDialog*`, `fruitWeight*` (gewicht-popup) in alle `messages/*.json` — alleen mee bij expliciete fruit/kg-opdracht (zie `i18n-all-locales.mdc`).
 
 ## Niet verward met
 

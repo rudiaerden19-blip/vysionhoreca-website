@@ -87,10 +87,3 @@ export function RetailPackNavPickDialog({
     </div>
   )
 }
-
-/** @deprecated gebruik RetailPackNavPickDialog met packNav="diepvries" */
-export function RetailDiepvriesPickDialog(
-  props: Omit<Parameters<typeof RetailPackNavPickDialog>[0], 'packNav'>,
-) {
-  return <RetailPackNavPickDialog packNav="diepvries" {...props} />
-}
