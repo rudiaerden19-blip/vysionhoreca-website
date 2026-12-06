@@ -4172,7 +4172,9 @@
       "colPurchase": "سعر الشراء",
       "colSale": "سعر البيع",
       "colVat": "ضريبة",
-      "colProfit": "ربح / وحدة",
+      "colProfit": "ربح",
+      "profitPerPiece": "ربح لكل وحدة",
+      "profitAfterVat": "ربح بعد الضريبة",
       "exclShort": "بدون ض.",
       "formula": "الربح شامل = سعر البيع − سعر الشراء. بدون ضريبة حسب النسبة المختارة.",
       "totalHint": "مجموع ربح الوحدة ({count} صفوف بسعر شراء): €{sum}."

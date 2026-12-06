@@ -4172,7 +4172,9 @@
       "colPurchase": "进货价",
       "colSale": "售价",
       "colVat": "增值税",
-      "colProfit": "利润/件",
+      "colProfit": "利润",
+      "profitPerPiece": "单件利润",
+      "profitAfterVat": "税后利润",
       "exclShort": "不含税",
       "formula": "含税利润 = 售价 − 进货价；不含税按所选税率计算。",
       "totalHint": "列表中有进货价的 {count} 行利润合计：€{sum}。"

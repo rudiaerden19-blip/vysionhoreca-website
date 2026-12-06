@@ -4172,7 +4172,9 @@
       "colPurchase": "Precio compra",
       "colSale": "Precio venta",
       "colVat": "IVA",
-      "colProfit": "Beneficio / ud.",
+      "colProfit": "Beneficio",
+      "profitPerPiece": "Beneficio por unidad",
+      "profitAfterVat": "Beneficio después de IVA",
       "exclShort": "sin IVA",
       "formula": "Beneficio con IVA = precio venta − precio compra. Sin IVA según el IVA elegido.",
       "totalHint": "Suma beneficio por unidad ({count} líneas con compra): €{sum}."

@@ -3672,7 +3672,9 @@
       "colPurchase": "Prix d'achat",
       "colSale": "Prix de vente",
       "colVat": "TVA",
-      "colProfit": "Marge / unité",
+      "colProfit": "Marge",
+      "profitPerPiece": "Marge par unité",
+      "profitAfterVat": "Marge après TVA",
       "exclShort": "HT",
       "formula": "Marge TTC = prix de vente − prix d'achat. HT selon la TVA choisie.",
       "totalHint": "Somme des marges unitaires ({count} lignes avec prix d'achat) : €{sum}."

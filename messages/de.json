@@ -3672,7 +3672,9 @@
       "colPurchase": "Einkaufspreis",
       "colSale": "Verkaufspreis",
       "colVat": "MwSt.",
-      "colProfit": "Gewinn / Stück",
+      "colProfit": "Gewinn",
+      "profitPerPiece": "Gewinn pro Stück",
+      "profitAfterVat": "Gewinn nach MwSt.",
       "exclShort": "exkl.",
       "formula": "Gewinn inkl. = Verkaufspreis − Einkaufspreis. Exkl. mit gewählter MwSt.",
       "totalHint": "Summe Gewinn pro Stück ({count} Zeilen mit Einkaufspreis): €{sum}."

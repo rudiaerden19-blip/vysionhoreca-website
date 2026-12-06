@@ -4172,7 +4172,9 @@
       "colPurchase": "Prezzo acquisto",
       "colSale": "Prezzo vendita",
       "colVat": "IVA",
-      "colProfit": "Utile / pz.",
+      "colProfit": "Utile",
+      "profitPerPiece": "Utile per pezzo",
+      "profitAfterVat": "Utile dopo IVA",
       "exclShort": "escl.",
       "formula": "Utile ivato = prezzo vendita − prezzo acquisto. Escl. con IVA scelta.",
       "totalHint": "Somma utile per unità ({count} righe con acquisto): €{sum}."

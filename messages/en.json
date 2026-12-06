@@ -4773,7 +4773,9 @@
       "colPurchase": "Purchase price",
       "colSale": "Selling price",
       "colVat": "VAT",
-      "colProfit": "Profit / unit",
+      "colProfit": "Profit",
+      "profitPerPiece": "Profit per unit",
+      "profitAfterVat": "Profit after VAT",
       "exclShort": "excl.",
       "formula": "Profit incl. = selling price − purchase price (as entered). Excl. uses the selected VAT rate.",
       "totalHint": "Sum of profit per unit ({count} lines with purchase price in list): €{sum}."

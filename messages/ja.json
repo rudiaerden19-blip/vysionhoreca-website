@@ -4172,7 +4172,9 @@
       "colPurchase": "仕入価格",
       "colSale": "販売価格",
       "colVat": "VAT",
-      "colProfit": "利益/個",
+      "colProfit": "利益",
+      "profitPerPiece": "利益/個",
+      "profitAfterVat": "VAT控除後利益",
       "exclShort": "税抜",
       "formula": "税込利益 = 販売価格 − 仕入価格。税抜は選択VATで計算。",
       "totalHint": "仕入あり {count} 行の利益合計: €{sum}。"

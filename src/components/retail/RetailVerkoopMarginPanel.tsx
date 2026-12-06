@@ -310,23 +310,40 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
                           ))}
                         </select>
                       </td>
-                      <td className="px-3 py-2 tabular-nums">
+                      <td className="min-w-[11rem] px-3 py-2 tabular-nums">
                         {profitIncl == null ? (
                           <span className="text-gray-400">—</span>
                         ) : (
-                          <span
-                            className={
-                              profitIncl < 0
-                                ? 'font-semibold text-red-600'
-                                : 'font-semibold text-emerald-700'
-                            }
-                          >
-                            €{profitIncl.toFixed(2)}
-                            <span className="ml-1 text-xs font-normal text-gray-500">
-                              ({t('salesPage.retailMargin.exclShort')} €
-                              {profitExcl != null ? profitExcl.toFixed(2) : '—'})
-                            </span>
-                          </span>
+                          <div className="flex flex-col gap-1 text-xs leading-snug">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-gray-600">
+                                {t('salesPage.retailMargin.profitPerPiece')}
+                              </span>
+                              <span
+                                className={
+                                  profitIncl < 0
+                                    ? 'font-semibold text-red-600'
+                                    : 'font-semibold text-emerald-700'
+                                }
+                              >
+                                €{profitIncl.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-gray-600">
+                                {t('salesPage.retailMargin.profitAfterVat')}
+                              </span>
+                              <span
+                                className={
+                                  profitIncl < 0
+                                    ? 'font-semibold text-red-600'
+                                    : 'font-semibold text-emerald-700'
+                                }
+                              >
+                                €{profitExcl != null ? profitExcl.toFixed(2) : '—'}
+                              </span>
+                            </div>
+                          </div>
                         )}
                       </td>
                     </tr>
