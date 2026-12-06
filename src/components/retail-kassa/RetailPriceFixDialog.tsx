@@ -4,7 +4,10 @@ import { useEffect, useState, type RefObject } from 'react'
 import { useLanguage } from '@/i18n'
 import { kassaLayoutChromeBtnClass, kassaLayoutPlateBgClass } from '@/lib/kassa-layout-chrome'
 import { KASSA_POS_BTN_SHAPE, KASSA_POS_FIELD, KASSA_POS_RULE_BLACK } from '@/lib/kassa-pos-surface'
-import { initialRetailPriceFixName } from '@/lib/retail-price-fix-typing'
+import {
+  initialRetailPriceFixName,
+  retailProductNameLeadingCapital,
+} from '@/lib/retail-price-fix-typing'
 import { useRetailPriceFixOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import type { RetailPosSku } from '@/lib/retail-kassa-pos'
 import type { KassaUiLayoutId } from '@/lib/kassa-ui-layout'
@@ -46,7 +49,7 @@ export function RetailPriceFixDialog({
     setName((cur) => {
       const typed = cur.trim()
       if (typed && !/^EAN\s+\d+$/i.test(typed)) return cur
-      return better
+      return retailProductNameLeadingCapital(better)
     })
   }, [suggestedName])
 
@@ -73,7 +76,7 @@ export function RetailPriceFixDialog({
             type="text"
             value={name}
             {...oskField}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setName(retailProductNameLeadingCapital(e.target.value))}
             className={`w-full px-4 py-3 text-base text-[#f0f0f0] placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}
             placeholder={t('retailKassaPage.unknownScanNamePlaceholder')}
             autoComplete="off"

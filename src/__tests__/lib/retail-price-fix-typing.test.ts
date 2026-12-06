@@ -1,6 +1,10 @@
 import fs from 'fs'
 import path from 'path'
-import { initialRetailPriceFixName, retailPriceFixTypingOwnsKeyboard } from '@/lib/retail-price-fix-typing'
+import {
+  initialRetailPriceFixName,
+  retailPriceFixTypingOwnsKeyboard,
+  retailProductNameLeadingCapital,
+} from '@/lib/retail-price-fix-typing'
 
 const POS = path.join(process.cwd(), 'src/components/retail-kassa/RetailKassaPosClient.tsx')
 const DIALOG = path.join(process.cwd(), 'src/components/retail-kassa/RetailPriceFixDialog.tsx')
@@ -37,7 +41,7 @@ describe('retail verkoopprijs typen', () => {
     const priceAt = dialog.indexOf('data-testid="retail-price-fix-price"')
     const nameField = dialog.slice(nameAt, nameAt + 500)
     const priceField = dialog.slice(priceAt, priceAt + 500)
-    expect(nameField).toContain('onChange={(e) => setName(e.target.value)}')
+    expect(nameField).toContain('retailProductNameLeadingCapital')
     expect(nameField).not.toContain('readOnly')
     expect(nameField).not.toContain('disabled')
     expect(priceField).toContain('onChange={(e) => setPrice(e.target.value)}')
@@ -68,5 +72,11 @@ describe('retail verkoopprijs typen', () => {
   it('een kale EAN is geen ingevulde naam', () => {
     expect(initialRetailPriceFixName('EAN 7777777')).toBe('')
     expect(initialRetailPriceFixName('Cola')).toBe('Cola')
+  })
+
+  it('productnaam start met hoofdletter', () => {
+    expect(retailProductNameLeadingCapital('coca cola')).toBe('Coca cola')
+    expect(retailProductNameLeadingCapital('Coca cola')).toBe('Coca cola')
+    expect(retailProductNameLeadingCapital('')).toBe('')
   })
 })
