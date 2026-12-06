@@ -1,0 +1,45 @@
+# Sluit open Dependabot-versie-PR’s (geen merge). Handmatig: Actions → Run workflow.
+name: Close Dependabot version PRs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/close-dependabot-version-prs.yml
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const reason =
+              'Gesloten: geen auto dependency-bumps (zie .github/dependabot.yml, open-pull-requests-limit: 0). Alleen handmatige upgrades naar main.';
+            const { data: prs } = await github.rest.pulls.list({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const dependabot = prs.filter((pr) => pr.user?.login === 'dependabot[bot]');
+            core.info(`Open Dependabot PRs: ${dependabot.length}`);
+            for (const pr of dependabot) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: reason,
+              });
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                state: 'closed',
+              });
+              core.info(`Closed #${pr.number}: ${pr.title}`);
+            }
