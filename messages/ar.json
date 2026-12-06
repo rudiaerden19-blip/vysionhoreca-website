@@ -2629,7 +2629,8 @@
       "retailKgNavLabel": "زر نقطة البيع",
       "retailKgNavGroente": "خضار",
       "retailKgNavVis": "سمك",
-      "retailDiepvriesToggle": "خضار مجمدة — عبوة (بدون باركود، زر Diepvries)"
+      "retailDiepvriesToggle": "خضار مجمدة — عبوة (بدون باركود، زر Diepvries)",
+      "retailSnacksDiepvriesToggle": "وجبات مجمدة — عبوة (بدون باركود، زر أزرق)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6749,6 +6750,9 @@
     "diepvriesDialogTitle": "اختر المجمد",
     "diepvriesDialogEmpty": "لا منتجات مجمدة. فعّل «خضار مجمدة» في المنتج وحدد سعر العبوة.",
     "diepvriesPricePack": "/ عبوة",
+    "snacksDiepvriesButton": "وجبات مجمدة",
+    "snacksDiepvriesDialogTitle": "اختر الوجبات المجمدة",
+    "snacksDiepvriesDialogEmpty": "لا وجبات مجمدة. فعّل «وجبات مجمدة» في المنتج وحدد سعر العبوة.",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "اختر الخضار",
     "visDialogTitle": "اختر السمك",

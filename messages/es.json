@@ -2629,7 +2629,8 @@
       "retailKgNavLabel": "Botón en caja",
       "retailKgNavGroente": "Verduras",
       "retailKgNavVis": "Pescado",
-      "retailDiepvriesToggle": "Verduras congeladas — envase (sin código, botón Diepvries)"
+      "retailDiepvriesToggle": "Verduras congeladas — envase (sin código, botón Diepvries)",
+      "retailSnacksDiepvriesToggle": "Snacks congelados — envase (sin código, botón azul)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6749,6 +6750,9 @@
     "diepvriesDialogTitle": "Elegir congelados",
     "diepvriesDialogEmpty": "Sin congelados. Producto: marque «Verduras congeladas», precio por envase.",
     "diepvriesPricePack": "/ envase",
+    "snacksDiepvriesButton": "Snacks diepvries",
+    "snacksDiepvriesDialogTitle": "Elegir snacks congelados",
+    "snacksDiepvriesDialogEmpty": "Sin snacks congelados. Producto: marque «Snacks congelados», precio por envase.",
     "fruitDialogTitle": "Elegir fruta",
     "groenteDialogTitle": "Elegir verduras",
     "visDialogTitle": "Elegir pescado",

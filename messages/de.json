@@ -2129,7 +2129,8 @@
       "retailKgNavLabel": "Kassenknopf",
       "retailKgNavGroente": "Gemüse",
       "retailKgNavVis": "Fisch",
-      "retailDiepvriesToggle": "TK-Gemüse — Packung (kein Barcode, Kassenknopf Diepvries)"
+      "retailDiepvriesToggle": "TK-Gemüse — Packung (kein Barcode, Kassenknopf Diepvries)",
+      "retailSnacksDiepvriesToggle": "TK-Snacks — Packung (kein Barcode, blaue Kassenknopf)"
     },
     "productIntake": {
       "title": "Mit Handy scannen",
@@ -6772,6 +6773,9 @@
     "diepvriesDialogTitle": "TK-Gemüse wählen",
     "diepvriesDialogEmpty": "Kein TK-Gemüse. Produkt: «TK-Gemüse» aktivieren, Packungspreis setzen.",
     "diepvriesPricePack": "/ Packung",
+    "snacksDiepvriesButton": "Snacks diepvries",
+    "snacksDiepvriesDialogTitle": "TK-Snacks wählen",
+    "snacksDiepvriesDialogEmpty": "Keine TK-Snacks. Produkt: «TK-Snacks» aktivieren, Packungspreis setzen.",
     "fruitDialogTitle": "Obst wählen",
     "groenteDialogTitle": "Gemüse wählen",
     "visDialogTitle": "Fisch wählen",

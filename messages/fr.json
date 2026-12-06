@@ -2129,7 +2129,8 @@
       "retailKgNavLabel": "Bouton caisse",
       "retailKgNavGroente": "Légumes",
       "retailKgNavVis": "Poisson",
-      "retailDiepvriesToggle": "Légumes surgelés — emballage (pas de code-barres, bouton Diepvries)"
+      "retailDiepvriesToggle": "Légumes surgelés — emballage (pas de code-barres, bouton Diepvries)",
+      "retailSnacksDiepvriesToggle": "Snacks surgelés — emballage (pas de code-barres, bouton bleu)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6772,6 +6773,9 @@
     "diepvriesDialogTitle": "Choisir surgelés",
     "diepvriesDialogEmpty": "Aucun surgelé. Produit : cochez « Légumes surgelés », prix par emballage.",
     "diepvriesPricePack": "/ emballage",
+    "snacksDiepvriesButton": "Snacks diepvries",
+    "snacksDiepvriesDialogTitle": "Choisir snacks surgelés",
+    "snacksDiepvriesDialogEmpty": "Aucun snack surgelé. Produit : cochez « Snacks surgelés », prix par emballage.",
     "fruitDialogTitle": "Choisir un fruit",
     "groenteDialogTitle": "Choisir des légumes",
     "visDialogTitle": "Choisir du poisson",

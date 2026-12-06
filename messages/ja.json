@@ -2629,7 +2629,8 @@
       "retailKgNavLabel": "レジボタン",
       "retailKgNavGroente": "野菜",
       "retailKgNavVis": "魚",
-      "retailDiepvriesToggle": "冷凍野菜 — パック（バーコード不要、Diepvriesボタン）"
+      "retailDiepvriesToggle": "冷凍野菜 — パック（バーコード不要、Diepvriesボタン）",
+      "retailSnacksDiepvriesToggle": "冷凍スナック — パック（バーコード不要、青ボタン）"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6749,6 +6750,9 @@
     "diepvriesDialogTitle": "冷凍野菜を選ぶ",
     "diepvriesDialogEmpty": "冷凍品なし。商品で「冷凍野菜」にチェック、パック価格を入力。",
     "diepvriesPricePack": "/ パック",
+    "snacksDiepvriesButton": "スナック冷凍",
+    "snacksDiepvriesDialogTitle": "冷凍スナックを選ぶ",
+    "snacksDiepvriesDialogEmpty": "冷凍スナックなし。商品で「冷凍スナック」にチェック、パック価格を入力。",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "野菜を選ぶ",
     "visDialogTitle": "魚を選ぶ",

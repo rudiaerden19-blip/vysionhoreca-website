@@ -2967,7 +2967,8 @@
       "retailKgNavLabel": "Show on POS button",
       "retailKgNavGroente": "Vegetables",
       "retailKgNavVis": "Fish",
-      "retailDiepvriesToggle": "Frozen vegetables — pack (no barcode, Diepvries button on POS)"
+      "retailDiepvriesToggle": "Frozen vegetables — pack (no barcode, Diepvries button on POS)",
+      "retailSnacksDiepvriesToggle": "Frozen snacks — pack (no barcode, blue POS button)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6708,6 +6709,9 @@
     "diepvriesDialogTitle": "Choose frozen vegetables",
     "diepvriesDialogEmpty": "No frozen items. On the product: check «Frozen vegetables», set pack price.",
     "diepvriesPricePack": "/ pack",
+    "snacksDiepvriesButton": "Frozen snacks",
+    "snacksDiepvriesDialogTitle": "Choose frozen snacks",
+    "snacksDiepvriesDialogEmpty": "No frozen snacks. On the product: check «Frozen snacks», set pack price.",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "Choose vegetables",
     "visDialogTitle": "Choose fish",

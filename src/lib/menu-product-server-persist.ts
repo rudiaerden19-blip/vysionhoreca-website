@@ -67,8 +67,10 @@ function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Recor
     ...(opts.retailKgNav && retail_sale_unit === 'kg'
       ? { retail_kg_nav: retail_kg_nav === 'vis' ? 'vis' : 'groente' }
       : {}),
-    ...(opts.retailKgNav && retail_sale_unit !== 'kg' && retail_kg_nav === 'diepvries'
-      ? { retail_kg_nav: 'diepvries' }
+    ...(opts.retailKgNav &&
+    retail_sale_unit !== 'kg' &&
+    (retail_kg_nav === 'diepvries' || retail_kg_nav === 'snacks_diepvries')
+      ? { retail_kg_nav }
       : {}),
     ...(opts.includeRetailPromo && menuProductWantsRetailPromo(product as MenuProduct)
       ? {

@@ -704,8 +704,10 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
       let promoPartner: string | null = null
       if (saveMode === 'retail') {
         const fruitPerKg = formData.retail_sale_unit === 'kg'
-        const diepvriesPack = formData.retail_kg_nav === 'diepvries'
-        if (!fruitPerKg && !diepvriesPack) {
+        const packNavNoBarcode =
+          formData.retail_kg_nav === 'diepvries' ||
+          formData.retail_kg_nav === 'snacks_diepvries'
+        if (!fruitPerKg && !packNavNoBarcode) {
           const bc = normalizeProductBarcodeScan(formData.barcode || '')
           if (!bc) {
             setError(t('adminPages.producten.barcodeRequired'))
@@ -790,8 +792,10 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
             ? (formData.retail_sale_unit as MenuProduct['retail_sale_unit']) || 'stuk'
             : null,
         retail_kg_nav:
-          saveMode === 'retail' && formData.retail_kg_nav === 'diepvries'
-            ? 'diepvries'
+          saveMode === 'retail' &&
+          (formData.retail_kg_nav === 'diepvries' ||
+            formData.retail_kg_nav === 'snacks_diepvries')
+            ? formData.retail_kg_nav
             : saveMode === 'retail' && formData.retail_sale_unit === 'kg'
               ? formData.retail_kg_nav === 'vis'
                 ? 'vis'
@@ -1429,11 +1433,16 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                                   : 'groente'
                                 : prev.retail_kg_nav === 'diepvries'
                                   ? 'diepvries'
-                                  : null,
+                                  : prev.retail_kg_nav === 'snacks_diepvries'
+                                    ? 'snacks_diepvries'
+                                    : null,
                               barcode: e.target.checked ? '' : prev.barcode,
                             }))
                           }
-                          disabled={formData.retail_kg_nav === 'diepvries'}
+                          disabled={
+                            formData.retail_kg_nav === 'diepvries' ||
+                            formData.retail_kg_nav === 'snacks_diepvries'
+                          }
                         />
                         <span className="text-sm font-semibold text-emerald-950 leading-snug">
                           {t('adminPages.producten.retailKgPerToggle')}
@@ -1484,15 +1493,41 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                               barcode: e.target.checked ? '' : prev.barcode,
                             }))
                           }
-                          disabled={formData.retail_sale_unit === 'kg'}
+                          disabled={
+                            formData.retail_sale_unit === 'kg' ||
+                            formData.retail_kg_nav === 'snacks_diepvries'
+                          }
                         />
                         <span className="text-sm font-semibold text-sky-950 leading-snug">
                           {t('adminPages.producten.retailDiepvriesToggle')}
                         </span>
                       </label>
+                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-sky-300 bg-sky-50 p-4 touch-manipulation">
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-5 shrink-0 accent-sky-600"
+                          checked={formData.retail_kg_nav === 'snacks_diepvries'}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              retail_sale_unit: 'stuk',
+                              retail_kg_nav: e.target.checked ? 'snacks_diepvries' : null,
+                              barcode: e.target.checked ? '' : prev.barcode,
+                            }))
+                          }
+                          disabled={
+                            formData.retail_sale_unit === 'kg' ||
+                            formData.retail_kg_nav === 'diepvries'
+                          }
+                        />
+                        <span className="text-sm font-semibold text-sky-950 leading-snug">
+                          {t('adminPages.producten.retailSnacksDiepvriesToggle')}
+                        </span>
+                      </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {formData.retail_sale_unit === 'kg' ||
-                        formData.retail_kg_nav === 'diepvries' ? null : (
+                        formData.retail_kg_nav === 'diepvries' ||
+                        formData.retail_kg_nav === 'snacks_diepvries' ? null : (
                         <div className="sm:col-span-2">
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             {t('adminPages.producten.barcode')}{' '}

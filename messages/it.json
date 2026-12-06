@@ -2629,7 +2629,8 @@
       "retailKgNavLabel": "Pulsante cassa",
       "retailKgNavGroente": "Verdura",
       "retailKgNavVis": "Pesce",
-      "retailDiepvriesToggle": "Verdure surgelate — confezione (no barcode, pulsante Diepvries)"
+      "retailDiepvriesToggle": "Verdure surgelate — confezione (no barcode, pulsante Diepvries)",
+      "retailSnacksDiepvriesToggle": "Snack surgelati — confezione (no barcode, pulsante blu)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6749,6 +6750,9 @@
     "diepvriesDialogTitle": "Scegli surgelati",
     "diepvriesDialogEmpty": "Nessun surgelato. Prodotto: spunta «Verdure surgelate», prezzo confezione.",
     "diepvriesPricePack": "/ confezione",
+    "snacksDiepvriesButton": "Snacks diepvries",
+    "snacksDiepvriesDialogTitle": "Scegli snack surgelati",
+    "snacksDiepvriesDialogEmpty": "Nessuno snack surgelato. Prodotto: spunta «Snack surgelati», prezzo confezione.",
     "fruitDialogTitle": "Scegli frutta",
     "groenteDialogTitle": "Scegli verdura",
     "visDialogTitle": "Scegli pesce",

@@ -2629,7 +2629,8 @@
       "retailKgNavLabel": "收银按钮",
       "retailKgNavGroente": "蔬菜",
       "retailKgNavVis": "鱼类",
-      "retailDiepvriesToggle": "冷冻蔬菜 — 包装（无条码，收银 Diepvries 按钮）"
+      "retailDiepvriesToggle": "冷冻蔬菜 — 包装（无条码，收银 Diepvries 按钮）",
+      "retailSnacksDiepvriesToggle": "冷冻零食 — 包装（无条码，蓝色收银按钮）"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6749,6 +6750,9 @@
     "diepvriesDialogTitle": "选择冷冻蔬菜",
     "diepvriesDialogEmpty": "无冷冻品。产品：勾选冷冻蔬菜，设置包装价。",
     "diepvriesPricePack": "/ 包",
+    "snacksDiepvriesButton": "零食速冻",
+    "snacksDiepvriesDialogTitle": "选择冷冻零食",
+    "snacksDiepvriesDialogEmpty": "无冷冻零食。产品：勾选冷冻零食，设置包装价。",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "选择蔬菜",
     "visDialogTitle": "选择鱼类",

@@ -2967,7 +2967,8 @@
       "retailKgNavLabel": "Tonen op kassa-knop",
       "retailKgNavGroente": "Groente",
       "retailKgNavVis": "Vis",
-      "retailDiepvriesToggle": "Groenten diepvries — verpakking (geen barcode, kassa-knop Diepvries)"
+      "retailDiepvriesToggle": "Groenten diepvries — verpakking (geen barcode, kassa-knop Diepvries)",
+      "retailSnacksDiepvriesToggle": "Snacks diepvries — verpakking (geen barcode, blauwe kassa-knop)"
     },
     "productIntake": {
       "title": "Scan met telefoon",
@@ -6641,6 +6642,9 @@
     "diepvriesDialogTitle": "Kies diepvries",
     "diepvriesDialogEmpty": "Geen diepvries in de lijst. Bij product: vink «Groenten diepvries» aan, prijs per verpakking.",
     "diepvriesPricePack": "/ pak",
+    "snacksDiepvriesButton": "Snacks diepvries",
+    "snacksDiepvriesDialogTitle": "Kies snacks diepvries",
+    "snacksDiepvriesDialogEmpty": "Geen snacks diepvries. Bij product: vink «Snacks diepvries» aan, prijs per verpakking.",
     "fruitDialogTitle": "Kies fruit",
     "groenteDialogTitle": "Kies groente",
     "visDialogTitle": "Kies vis",
