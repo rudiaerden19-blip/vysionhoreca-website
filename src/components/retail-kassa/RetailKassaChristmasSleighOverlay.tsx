@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
 
+const SLEIGH_BANNER_LINES = ['Vysion wenst u', 'prettige feestdagen'] as const
+
 const PASS_MS = 9_500
 
 export function RetailKassaChristmasSleighOverlay({
@@ -83,8 +85,12 @@ export function RetailKassaChristmasSleighOverlay({
           <rect x="88" y="40" width="140" height="28" rx="6" fill="#9a1b2e" />
           <path d="M88 52h140v10H88z" fill="#7a1524" />
           <path d="M100 44h20v16h-12c-6 0-8-6-8-16z" fill="#ffd166" />
-          <text x="118" y="58" fill="#fff8e7" fontSize="11" fontWeight="700">
-            Ho ho!
+          <text x="96" y="50" fill="#fff8e7" fontSize="7.5" fontWeight="700">
+            {SLEIGH_BANNER_LINES.map((line, i) => (
+              <tspan key={line} x="96" dy={i === 0 ? 0 : 9}>
+                {line}
+              </tspan>
+            ))}
           </text>
           <circle cx="20" cy="16" r="3" fill="#fff" opacity="0.85" />
           <circle cx="180" cy="12" r="2.5" fill="#fff" opacity="0.7" />
