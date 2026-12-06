@@ -103,6 +103,7 @@ import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
 import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
+import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -301,6 +302,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const [tenantInfo, setTenantInfo] = useState<TenantSettings | null>(null)
   const staffClockEnabled = !!tenantInfo?.kassa_staff_clock_enabled
+  const retailSeasonalSleighEnabled = !!tenantInfo?.retail_kassa_seasonal_sleigh_enabled
   const staffClockErrorText = useCallback(
     (code: string) => {
       const key = `staffClock.errors.${code}`
@@ -4586,6 +4588,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
           </div>
         </div>
       </div>
+      <RetailKassaChristmasSleighOverlay enabled={retailSeasonalSleighEnabled} />
     </div>
   )
 }
