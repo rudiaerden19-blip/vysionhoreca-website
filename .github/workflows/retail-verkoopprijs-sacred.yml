@@ -34,6 +34,7 @@ jobs:
           # Geen npm-cache: voorkomt kapotte node_modules + npm ci mismatch op CI.
 
       - name: Install dependencies
+        # GitHub Node 22 ≈ npm 10 — lockfile moet daarmee in sync zijn (niet alleen npm 11 lokaal).
         run: npm ci
 
       - name: Verkoopprijs sacred contract tests
