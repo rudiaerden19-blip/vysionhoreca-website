@@ -23,6 +23,15 @@ describe('retail schermtoetsenbord', () => {
     el.remove()
   })
 
+  it('koppelt AZERTY via bindOsk na focus', () => {
+    const el = document.createElement('input')
+    document.body.appendChild(el)
+    const bindOsk = jest.fn()
+    focusRetailInputWithoutSystemKeyboard(el, { bindOsk })
+    expect(bindOsk).toHaveBeenCalledWith(el)
+    el.remove()
+  })
+
   it('blijft in de retail-kassa en raakt de horeca-kassa niet', () => {
     const retail = fs.readFileSync(
       path.join(process.cwd(), 'src/components/retail-kassa/RetailKassaPosClient.tsx'),
