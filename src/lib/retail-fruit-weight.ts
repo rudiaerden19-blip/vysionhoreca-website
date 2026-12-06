@@ -76,13 +76,3 @@ export function filterRetailPackNavSkus(
     )
     .sort((a, b) => a.name.localeCompare(b.name, 'nl'))
 }
-
-/** @deprecated gebruik filterRetailPackNavSkus(skus, 'diepvries') */
-export function filterRetailDiepvriesSkus(skus: RetailPosSku[]): RetailPosSku[] {
-  return filterRetailPackNavSkus(skus, 'diepvries')
-}
-
-/** @deprecated gebruik filterRetailWeightSkus(skus, 'groente') */
-export function filterRetailFruitSkus(skus: RetailPosSku[]): RetailPosSku[] {
-  return filterRetailWeightSkus(skus, 'groente')
-}

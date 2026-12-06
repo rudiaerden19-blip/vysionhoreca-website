@@ -1,8 +1,6 @@
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 import {
-  filterRetailDiepvriesSkus,
   filterRetailPackNavSkus,
-  filterRetailFruitSkus,
   filterRetailWeightSkus,
   parseRetailWeightKgInput,
   retailPayableForWeightLine,
@@ -48,18 +46,21 @@ describe('retail-fruit-weight', () => {
       sku({ productId: 'd', saleUnit: 'kg', price: 8, kgNav: 'vis' }),
       sku({ productId: 'e', saleUnit: 'kg', price: 3, kgNav: null }),
     ]
-    expect(filterRetailFruitSkus(list).map((s) => s.productId).sort()).toEqual(['a', 'e'])
+    expect(filterRetailWeightSkus(list, 'groente').map((s) => s.productId).sort()).toEqual([
+      'a',
+      'e',
+    ])
     expect(filterRetailWeightSkus(list, 'vis').map((s) => s.productId)).toEqual(['d'])
   })
 
-  it('filterRetailDiepvriesSkus only stuk with diepvries nav and price', () => {
+  it('filterRetailPackNavSkus diepvries only stuk with nav and price', () => {
     const list = [
       sku({ productId: 'a', saleUnit: 'stuk', price: 3.5, kgNav: 'diepvries' }),
       sku({ productId: 'b', saleUnit: 'kg', price: 2, kgNav: 'diepvries' }),
       sku({ productId: 'c', saleUnit: 'stuk', price: 0, kgNav: 'diepvries' }),
       sku({ productId: 'd', saleUnit: 'stuk', price: 4, kgNav: 'groente' }),
     ]
-    expect(filterRetailDiepvriesSkus(list).map((s) => s.productId)).toEqual(['a'])
+    expect(filterRetailPackNavSkus(list, 'diepvries').map((s) => s.productId)).toEqual(['a'])
   })
 
   it('filterRetailPackNavSkus snacks_diepvries', () => {
