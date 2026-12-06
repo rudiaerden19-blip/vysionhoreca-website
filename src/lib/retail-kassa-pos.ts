@@ -4,6 +4,7 @@ import {
   fetchRetailPosSkus,
   peekRetailPosSkusFromCache,
   findRetailSkuByCode,
+  lookupRetailSkuByBarcodeFresh,
   invalidateRetailPosSkuCache,
   parseRetailScanPayload,
   resolveRetailSkuForGoodsReceipt,
@@ -28,6 +29,7 @@ export {
   fetchRetailPosSkus,
   peekRetailPosSkusFromCache,
   findRetailSkuByCode,
+  lookupRetailSkuByBarcodeFresh,
   invalidateRetailPosSkuCache,
   parseRetailScanPayload,
   resolveRetailSkuForGoodsReceipt,
@@ -483,7 +485,7 @@ export async function createRetailSkuFromScan(
     return { ok: false, error: 'invalid_input'}
   }
 
-  const catalog = await fetchRetailPosSkus(tenantSlug)
+  const catalog = await fetchRetailPosSkus(tenantSlug, { fresh: true })
   const existing = findRetailSkuByCode(catalog, barcodeRaw)
   if (existing) {
     return { ok: true, sku: existing }

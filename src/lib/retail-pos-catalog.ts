@@ -380,6 +380,18 @@ export function findRetailSkuByCode(skus: RetailPosSku[], code: string): RetailP
   return null
 }
 
+/** Barcodescan: altijd verse catalogus (product verwijderd in admin mag niet uit cache). */
+export async function lookupRetailSkuByBarcodeFresh(
+  tenantSlug: string,
+  code: string,
+): Promise<{ sku: RetailPosSku | null; catalog: RetailPosSku[] }> {
+  const catalog = await fetchRetailPosSkus(tenantSlug, { fresh: true })
+  const trimmed = code.trim()
+  const sku =
+    findRetailSkuByCode(catalog, trimmed) ?? resolveRetailSkuLookup(catalog, trimmed)
+  return { sku, catalog }
+}
+
 /** Zoek op barcode/artikelnr., anders unieke naam-treffer (artikel zoeken). */
 export function resolveRetailSkuLookup(skus: RetailPosSku[], raw: string): RetailPosSku | null {
   const hits = searchRetailSkus(skus, raw, 2)

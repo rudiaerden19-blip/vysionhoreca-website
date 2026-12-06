@@ -11,6 +11,7 @@ import {
   clampKassaProductImageZoom,
   type MenuProduct,
 } from './admin-api-menu-product-helpers'
+import { invalidateRetailPosSkuCache } from './retail-pos-catalog'
 
 /** Admin-proxy/update kan één rij als object óf als `[rij]`teruggeven (Supabase/PostgREST). */
 export function normalizeDbSingleRow<T>(data: unknown): T | null {
@@ -283,6 +284,7 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
     const d = normalizeDbSingleRow<MenuProduct>(data)
     if (!d) return { data: null, error: 'leeg resultaat'}
     cache.invalidate(cacheKey('menu_products', product.tenant_slug))
+    invalidateRetailPosSkuCache(product.tenant_slug)
     return {
       data: {
         ...d,
@@ -461,6 +463,7 @@ export async function saveMenuProductWithOptionLinks(
       return { data: null, error: 'leeg resultaat' }
     }
     cache.invalidate(cacheKey('menu_products', tenantSlug))
+    invalidateRetailPosSkuCache(tenantSlug)
     return {
       data: {
         ...row,
@@ -486,5 +489,6 @@ export async function deleteMenuProduct(id: string, tenantSlug?: string): Promis
     return false
   }
   cache.invalidate(cacheKey('menu_products', tenantSlug))
+  invalidateRetailPosSkuCache(tenantSlug)
   return true
 }

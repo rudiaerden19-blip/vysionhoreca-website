@@ -77,6 +77,7 @@ import {
   parseRetailScanPayload,
   resolveRetailSkuForGoodsReceipt,
   resolveRetailSkuLookup,
+  lookupRetailSkuByBarcodeFresh,
   searchRetailSkus,
   filterRetailSkusForLiveSearch,
   retailSkuInStock,
@@ -1603,19 +1604,15 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     })()
   }
 
+  function syncCatalogFromScanLookup(catalog: RetailPosSku[]) {
+    setSkus(catalog)
+    skusRef.current = catalog
+  }
+
   async function resolveOrImportSku(code: string): Promise<RetailPosSku | null> {
-    const catalog = skusRef.current
-    const hit = resolveRetailSkuLookup(catalog, code)
-    if (hit) return hit
-
-    if (catalog.length === 0) {
-      const list = await fetchRetailPosSkus(tenant)
-      setSkus(list)
-      skusRef.current = list
-      const retry = resolveRetailSkuLookup(list, code)
-      if (retry) return retry
-    }
-
+    const { sku, catalog } = await lookupRetailSkuByBarcodeFresh(tenant, code)
+    syncCatalogFromScanLookup(catalog)
+    if (sku) return sku
     return importSkuFromBarcode(code)
   }
 
@@ -1868,9 +1865,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       stockBusyRef.current = true
       setStockBusy(true)
       try {
-        const known = resolveRetailSkuLookup(skusRef.current, trimmed)
-        if (known) {
-          addToCart(known, 1)
+        const fresh = await lookupRetailSkuByBarcodeFresh(tenant, trimmed)
+        syncCatalogFromScanLookup(fresh.catalog)
+        if (fresh.sku) {
+          addToCart(fresh.sku, 1)
           return
         }
         const giftRes = await authFetch(
@@ -1894,12 +1892,15 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     }
 
     const payload = parseRetailScanPayload(trimmed)
+    const lookupCode = payload.lookupCode || trimmed
+    const fresh = await lookupRetailSkuByBarcodeFresh(tenant, lookupCode)
+    syncCatalogFromScanLookup(fresh.catalog)
     let hit =
       mode === 'goodsReceipt'
-        ? resolveRetailSkuForGoodsReceipt(skus, payload)
-        : resolveRetailSkuLookup(skus, payload.lookupCode)
+        ? fresh.sku ?? resolveRetailSkuForGoodsReceipt(fresh.catalog, payload)
+        : fresh.sku
     if (!hit) {
-      hit = await importSkuFromBarcode(payload.lookupCode || trimmed)
+      hit = await importSkuFromBarcode(lookupCode)
     }
     if (!hit) {
       alert(t('retailKassaPage.barcodeNotFound'))
