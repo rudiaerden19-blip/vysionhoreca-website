@@ -63,8 +63,10 @@ export function RetailKassaChristmasSleighOverlay({
     >
       <div key={passKey} className={styles.track}>
         <div className={styles.scene}>
-          <RetailChristmasSleighSvg />
-          <div className={styles.banner}>
+          <div className={styles.convoy}>
+            <RetailChristmasSleighSvg />
+          </div>
+          <div className={styles.banner} data-testid="retail-christmas-sleigh-banner">
             <p>Vysion wenst u</p>
             <p>prettige feestdagen</p>
           </div>
