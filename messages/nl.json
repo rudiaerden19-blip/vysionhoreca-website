@@ -4773,7 +4773,9 @@
       "colPurchase": "Aankoopprijs",
       "colSale": "Verkoopprijs",
       "colVat": "BTW",
-      "colProfit": "Winst / stuk",
+      "colProfit": "Winst",
+      "profitPerPiece": "Winst per stuk",
+      "profitAfterVat": "Winst na BTW",
       "exclShort": "excl.",
       "formula": "Winst incl. = verkoopprijs − aankoopprijs (beide zoals ingevuld). Excl. gebruikt de gekozen BTW.",
       "totalHint": "Som winst per stuk (alleen regels met aankoopprijs) over {count} artikelen in lijst: €{sum}."
