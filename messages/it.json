@@ -4164,7 +4164,7 @@
       "title": "Margine per prodotto (cassa retail)",
       "subtitle": "Inserisci il prezzo di acquisto. Il prezzo di vendita viene dai prodotti. IVA per articolo — utile per unità = vendita − acquisto.",
       "searchPlaceholder": "Cerca prodotto…",
-      "empty": "Nessun prodotto attivo.",
+      "empty": "Nessun prodotto nel catalogo (stesso elenco di Prodotti).",
       "loadError": "Impossibile caricare i margini.",
       "saveError": "Salvataggio non riuscito.",
       "migrationHint": "Eseguire la migrazione retail margin in Supabase (colonna retail_margin_btw_percentage).",

@@ -4164,7 +4164,7 @@
       "title": "商品別マージン（小売レジ）",
       "subtitle": "仕入価格を入力。販売価格は商品から自動取得。商品ごとにVAT — 利益/個 = 販売 − 仕入。",
       "searchPlaceholder": "商品を検索…",
-      "empty": "有効な商品がありません。",
+      "empty": "カタログに商品がありません（商品画面と同じ一覧）。",
       "loadError": "マージンデータを読み込めませんでした。",
       "saveError": "保存に失敗しました。",
       "migrationHint": "Supabaseで retail margin マイグレーションを実行してください。",

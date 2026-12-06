@@ -56,46 +56,57 @@ export async function listRetailPurchaseProducts(tenantSlug: string) {
   return { ok: true as const, products: data ?? [] }
 }
 
-const RETAIL_MARGIN_PRODUCT_SELECT =
-  'id, name, price, cost_price, category_id, retail_margin_btw_percentage, sort_order'
-const RETAIL_MARGIN_PRODUCT_SELECT_LEGACY =
-  'id, name, price, cost_price, category_id, sort_order'
+function isMissingDbColumnError(message: string): boolean {
+  return /column|does not exist|could not find the/i.test(message)
+}
+
+const MARGIN_PRODUCT_SELECT_ATTEMPTS: { select: string; marginBtwColumn: boolean }[] = [
+  {
+    select: 'id, name, price, cost_price, category_id, retail_margin_btw_percentage',
+    marginBtwColumn: true,
+  },
+  { select: 'id, name, price, cost_price, category_id', marginBtwColumn: false },
+  { select: 'id, name, price, category_id', marginBtwColumn: false },
+]
+
+async function fetchMenuProductsForMargin(
+  supabase: NonNullable<ReturnType<typeof getServerSupabaseClient>>,
+  tenantSlug: string,
+): Promise<
+  | { ok: true; rows: Record<string, unknown>[]; marginBtwColumn: boolean }
+  | { ok: false; error: string }
+> {
+  for (const attempt of MARGIN_PRODUCT_SELECT_ATTEMPTS) {
+    const { data, error } = await supabase
+      .from('menu_products')
+      .select(attempt.select)
+      .eq('tenant_slug', tenantSlug)
+      .order('name')
+    if (!error) {
+      return {
+        ok: true,
+        rows: (data ?? []) as unknown as Record<string, unknown>[],
+        marginBtwColumn: attempt.marginBtwColumn,
+      }
+    }
+    if (!isMissingDbColumnError(error.message)) {
+      return { ok: false, error: error.message }
+    }
+  }
+  return { ok: false, error: 'menu_products_schema' }
+}
 
 export async function listRetailMarginProducts(tenantSlug: string) {
   const supabase = getServerSupabaseClient()
   if (!supabase) return { ok: false as const, error: 'db_unavailable', products: [] as RetailMarginProductRow[] }
 
-  let marginBtwColumn = true
-  let data: Record<string, unknown>[] | null = null
-  let error: { message: string } | null = null
-
-  const full = await supabase
-    .from('menu_products')
-    .select(RETAIL_MARGIN_PRODUCT_SELECT)
-    .eq('tenant_slug', tenantSlug)
-    .order('sort_order', { ascending: true })
-    .order('name')
-
-  if (full.error && /retail_margin_btw_percentage|column .* does not exist/i.test(full.error.message)) {
-    marginBtwColumn = false
-    const legacy = await supabase
-      .from('menu_products')
-      .select(RETAIL_MARGIN_PRODUCT_SELECT_LEGACY)
-      .eq('tenant_slug', tenantSlug)
-      .order('sort_order', { ascending: true })
-      .order('name')
-    data = legacy.data as Record<string, unknown>[] | null
-    error = legacy.error
-  } else {
-    data = full.data as Record<string, unknown>[] | null
-    error = full.error
+  const fetched = await fetchMenuProductsForMargin(supabase, tenantSlug)
+  if (!fetched.ok) {
+    return { ok: false as const, error: fetched.error, products: [] as RetailMarginProductRow[] }
   }
 
-  if (error) {
-    return { ok: false as const, error: error.message, products: [] as RetailMarginProductRow[] }
-  }
-
-  const rows = data ?? []
+  const rows = fetched.rows
+  const marginBtwColumn = fetched.marginBtwColumn
   const categoryIds = [...new Set(rows.map((r) => r.category_id).filter(Boolean))] as string[]
   const categoryBtw = new Map<string, number>()
 

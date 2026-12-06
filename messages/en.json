@@ -4765,7 +4765,7 @@
       "title": "Margin per product (retail POS)",
       "subtitle": "Enter purchase price here. Selling price is read from your products. Pick VAT per item — profit per unit = sale − purchase.",
       "searchPlaceholder": "Search product…",
-      "empty": "No active products found.",
+      "empty": "No products in your catalog (same list as Products).",
       "loadError": "Could not load margin data.",
       "saveError": "Save failed.",
       "migrationHint": "Run the retail margin migration in Supabase (column retail_margin_btw_percentage).",

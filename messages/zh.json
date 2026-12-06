@@ -4164,7 +4164,7 @@
       "title": "单品毛利（零售收银）",
       "subtitle": "填写进货价；售价从产品自动读取。每品选择增值税 — 单件利润 = 售价 − 进货价。",
       "searchPlaceholder": "搜索产品…",
-      "empty": "没有有效产品。",
+      "empty": "目录中没有产品（与“产品”页相同列表）。",
       "loadError": "无法加载毛利数据。",
       "saveError": "保存失败。",
       "migrationHint": "请在 Supabase 执行 retail margin 迁移。",

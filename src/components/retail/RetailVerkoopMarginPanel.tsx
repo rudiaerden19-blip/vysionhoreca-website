@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/i18n'
+import {
+  compareMenuProductsBySortOrder,
+  getMenuCategories,
+  getMenuProducts,
+  type MenuProduct,
+} from '@/lib/admin-api'
 import { authFetch } from '@/lib/auth-headers'
 import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { scheduleScrollInputAboveKeyboard } from '@/lib/scroll-input-above-keyboard'
@@ -12,6 +18,47 @@ import {
   retailMarginFromPrices,
 } from '@/lib/retail-product-margin'
 import type { RetailMarginProductRow } from '@/lib/retail-product-margin'
+
+type MenuProductMarginFields = MenuProduct & {
+  cost_price?: number | null
+  retail_margin_btw_percentage?: number | null
+}
+
+function catalogRowsToMarginProducts(
+  catalog: MenuProduct[],
+  categories: { id?: string; default_btw_percentage?: number | null }[],
+  apiRows: RetailMarginProductRow[] | undefined,
+): RetailMarginProductRow[] {
+  const apiById = new Map((apiRows ?? []).map((p) => [p.id, p]))
+  const categoryBtw = new Map(
+    categories.filter((c) => c.id).map((c) => [c.id!, c.default_btw_percentage]),
+  )
+
+  return [...catalog]
+    .filter((p) => p.id)
+    .sort(compareMenuProductsBySortOrder)
+    .map((raw) => {
+      const p = raw as MenuProductMarginFields
+      const id = String(p.id)
+      const fromApi = apiById.get(id)
+      const marginBtwRaw =
+        fromApi?.retail_margin_btw_percentage ?? p.retail_margin_btw_percentage ?? null
+      const catBtw = p.category_id ? categoryBtw.get(p.category_id) : undefined
+      const cost =
+        fromApi?.cost_price ??
+        (p.cost_price == null ? null : Number(p.cost_price))
+      return {
+        id,
+        name: p.name,
+        price: Number(p.price) || 0,
+        cost_price: cost,
+        category_id: p.category_id ?? null,
+        retail_margin_btw_percentage:
+          marginBtwRaw == null ? null : Number(marginBtwRaw),
+        effective_margin_btw: normalizeRetailMarginBtw(marginBtwRaw ?? catBtw ?? 21, 21),
+      }
+    })
+}
 
 export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
@@ -29,21 +76,40 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
     setError('')
     setMigrationHint(false)
     try {
-      const res = await authFetch(
-        `/api/retail/backoffice?tenant=${encodeURIComponent(tenant)}&op=margin-products`,
-      )
+      const [catalog, categories, res] = await Promise.all([
+        getMenuProducts(tenant),
+        getMenuCategories(tenant),
+        authFetch(
+          `/api/retail/backoffice?tenant=${encodeURIComponent(tenant)}&op=margin-products`,
+        ),
+      ])
       const json = (await res.json()) as {
         ok?: boolean
         products?: RetailMarginProductRow[]
         error?: string
         marginBtwColumn?: boolean
       }
-      if (!json.ok) {
-        setError(json.error || t('salesPage.retailMargin.loadError'))
+
+      const rows =
+        catalog.length > 0
+          ? catalogRowsToMarginProducts(catalog, categories, json.products)
+          : json.ok
+            ? (json.products ?? [])
+            : []
+
+      if (rows.length === 0) {
+        setError(
+          !json.ok || !res.ok
+            ? json.error || t('salesPage.retailMargin.loadError')
+            : t('salesPage.retailMargin.empty'),
+        )
         setProducts([])
+        setMigrationHint(json.marginBtwColumn === false)
         return
       }
-      setProducts(json.products ?? [])
+
+      setProducts(rows)
+      setError(json.ok ? '' : json.error || t('salesPage.retailMargin.loadError'))
       setMigrationHint(json.marginBtwColumn === false)
       setDraftCost({})
       setDraftBtw({})
@@ -171,7 +237,9 @@ export function RetailVerkoopMarginPanel({ tenant }: { tenant: string }) {
       {loading ? (
         <p className="text-sm text-gray-500">{t('adminPages.common.loading')}</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-gray-500">{t('salesPage.retailMargin.empty')}</p>
+        <p className="text-sm text-gray-500">
+          {error || t('salesPage.retailMargin.empty')}
+        </p>
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-gray-100">

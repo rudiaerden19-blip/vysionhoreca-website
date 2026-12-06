@@ -4164,7 +4164,7 @@
       "title": "Margen por producto (TPV retail)",
       "subtitle": "Introduce el precio de compra. El precio de venta se lee de tus productos. IVA por artículo — beneficio por unidad = venta − compra.",
       "searchPlaceholder": "Buscar producto…",
-      "empty": "No hay productos activos.",
+      "empty": "No hay productos en su catálogo (misma lista que Productos).",
       "loadError": "No se pudieron cargar los márgenes.",
       "saveError": "Error al guardar.",
       "migrationHint": "Ejecuta la migración retail margin en Supabase (columna retail_margin_btw_percentage).",

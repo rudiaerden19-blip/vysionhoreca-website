@@ -3664,7 +3664,7 @@
       "title": "Marge pro Produkt (Einzelhandel-Kasse)",
       "subtitle": "Einkaufspreis hier eingeben. Verkaufspreis kommt aus den Produkten. MwSt. pro Artikel — Gewinn pro Stück = Verkauf − Einkauf.",
       "searchPlaceholder": "Artikel suchen…",
-      "empty": "Keine aktiven Produkte.",
+      "empty": "Keine Produkte in Ihrem Katalog (gleiche Liste wie Produkte).",
       "loadError": "Margendaten konnten nicht geladen werden.",
       "saveError": "Speichern fehlgeschlagen.",
       "migrationHint": "Retail-Margin-Migration in Supabase ausführen (Spalte retail_margin_btw_percentage).",
