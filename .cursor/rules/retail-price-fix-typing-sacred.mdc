@@ -1,46 +1,84 @@
 ---
-description: HEILIG — retail Verkoopprijs-popup, naam en prijs moeten typbaar blijven
+description: HEILIG — retail Verkoopprijs (naam, prijs, AZERTY, hoofdletter)
 alwaysApply: true
 ---
 
-# Retail-kassa — Verkoopprijs typen (HEILIG)
+# Retail-kassa — Verkoopprijs (HEILIG, werkend dec 2026)
 
-**Status (eigenaar, dec 2026):** onbekende scan opent **Verkoopprijs**. Naam en prijs moeten typbaar zijn. **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
+**Status:** onbekende scan → popup **Verkoopprijs**. Touch op **Naam** of **Prijs** → Vysion-AZERTY; prijs typt in prijsveld; productnaam **hoofdletter** aan begin. **Niet aanraken** zonder ontgrendeling — meerdere keren kapot door scanner/OSK-refactors in dezelfde diff.
 
-Dit is op 1 december 2026 al eens hersteld en drie uur later weer kapotgezet door een AZERTY-scannerfix die `preventDefault` deed op elke letter en elk cijfer zolang de popup open was.
+## Ontgrendeling (zelfde opdracht, letterlijk)
 
-## Ontgrendeling (verplicht in dezelfde gebruikersopdracht)
+**«JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN»**
 
-Alleen wijzigen als de gebruiker letterlijk schrijft:
-
-- **«JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN»**
-
-Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit pad.
+Zonder die zin: **geen writes** in beschermde paden, ook geen “kleine” scanner- of OSK-fix mee.
 
 ## Vast gedrag
 
-1. Zolang `priceFixOpenRef` waar is, keert de window-`keydown` **meteen** terug via `retailPriceFixTypingOwnsKeyboard`. Geen `preventDefault`, geen `stopPropagation`, geen `pushKeyboardEvent`.
-2. Naam (`data-testid="retail-price-fix-name"`) en prijs (`data-testid="retail-price-fix-price"`) staan in `RetailPriceFixDialog`. Gewone controlled inputs met `onChange` en `inputMode="none"`. Niet blijvend `readOnly`, niet `disabled`. Een tik opent het schermtoetsenbord niet. Dat komt alleen via de knop **Toetsenbord** bovenaan.
-3. Elke letter of elk cijfer zet **alleen** state in die popup. De kassapagina doet geen `setState` per toets, anders komt het teken te laat.
-4. De barcodescanner (AZERTY via `event.code`) blijft werken **als de popup dicht is**. Die logica zit in `src/lib/retail-barcode-wedge.ts` en mag de popup niet opnieuw “mee” nemen.
-5. Dit pad is **alleen retail**. Horeca-kassa (`admin/kassa`) niet wijzigen.
+### Popup (`RetailPriceFixDialog`)
+
+1. **Geen** auto-focus / **geen** auto-toetsenbord bij openen (`useLayoutEffect` + focus verboden).
+2. **`useRetailPriceFixOskFieldHandlers`**: AZERTY **alleen** na touch/pen op naam (`retail-price-fix-name`) of prijs (`retail-price-fix-price`) — **geen** `onFocus` die OSK opent.
+3. Na elke tik: `focusRetailInputWithoutSystemKeyboard(field, { bindOsk })` + `bindActiveField` (ook als keyboard al zichtbaar).
+4. Wrapper: `data-osk-next="true"` + `data-testid="retail-price-fix-osk-root"`.
+5. Naam/prijs: controlled `onChange` in dialog; geen `setPriceFixName` in `RetailKassaPosClient`.
+6. **Productnaam:** `retailProductNameLeadingCapital` bij typen, EAN-suggestie en in `savePriceFix`.
+
+### AZERTY-platform (minimaal, retail-kritiek)
+
+1. **`KassaAzertyOskChrome.bindActiveField`** → `attachField` in provider.
+2. Focusout-timer: bij actief OSK-tekstveld **`attachField(active)`**, niet alleen `activeRef = …`.
+
+### Scanner-wedge (ongewijzigd laten tenzij expliciet in opdracht)
+
+Zolang `priceFixOpenRef`: `retailPriceFixTypingOwnsKeyboard` → `return` **vóór** `pushKeyboardEvent`; **geen** `preventDefault` in die guard.
+
+### Verboden (breken productie)
+
+```typescript
+// NOOIT — auto OSK / focus bij openen popup
+useLayoutEffect(() => focusRetailInputWithoutSystemKeyboard(...)) // in dialog
+
+// NOOIT — toetsen in verkeerd veld (prijs → naam)
+focusRetailInputWithoutSystemKeyboard(el) // zonder bindOsk / bindActiveField in price-fix pad
+
+// NOOIT — pleisters
+dispatchEvent(new FocusEvent('focusin', ...))
+data-kassa-osk-force op verkoopprijs-velden
+
+// NOOIT — naam-state terug in POS
+setPriceFixName / setPriceFixValue in RetailKassaPosClient
+```
 
 ## Beschermde paden
 
 - `src/lib/retail-price-fix-typing.ts`
-- `src/__tests__/lib/retail-price-fix-typing.test.ts`
+- `src/lib/retail-system-keyboard.ts` — `bindOsk` na focus
+- `src/lib/retail-admin-osk-field.ts` — `useRetailPriceFixOskFieldHandlers`
+- `src/lib/kassa-azerty-osk-context.tsx` — type `bindActiveField`
+- `src/components/kassa/KassaAzertyOskProvider.tsx` — **alleen** `bindActiveField` + focusout `attachField(active)` (rest OSK: `kassa-osk-snelteksten-sacred.mdc`)
 - `src/components/retail-kassa/RetailPriceFixDialog.tsx`
-- In `src/components/retail-kassa/RetailKassaPosClient.tsx`: de `onKey`-tak van de Verkoopprijs-popup.
+- `src/components/retail-kassa/RetailKassaPosClient.tsx` — `savePriceFix`, wedge `onKey`, price-fix refs (geen brede page-refactor)
+- `src/__tests__/lib/retail-price-fix-typing.test.ts`
+- `src/__tests__/lib/retail-verkoopprijs-sacred-contract.test.ts`
+- `src/__tests__/lib/retail-system-keyboard.test.ts`
+- `.github/workflows/retail-verkoopprijs-sacred.yml`
 
 ## Multi-tenant
 
-Zelfde gedrag voor **alle** tenants. Geen `if (tenantSlug === '…')`.
+Zelfde gedrag voor **alle** tenants. Geen slug-hacks.
 
-## Verplicht vóór commit als dit wél expliciet vrijgegeven is
+## Verplicht vóór commit (bij wijziging na ontgrendeling)
 
 ```bash
 npm test -- --testPathPatterns=retail-price-fix-typing
+npm test -- --testPathPatterns=retail-verkoopprijs-sacred-contract
+npm test -- --testPathPatterns=retail-system-keyboard
 npx tsc --noEmit
 ```
 
-Faalt een test → geen commit.
+Faalt een test → **geen** commit.
+
+## Git staging
+
+Andere taken: `git diff` op bovenstaande paden moet **leeg** zijn.
