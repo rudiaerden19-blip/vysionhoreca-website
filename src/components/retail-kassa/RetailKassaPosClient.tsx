@@ -556,14 +556,19 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     el.setAttribute('inputmode', 'none')
   }, [])
 
-  const closeArticleSearchKeyboard = useCallback(() => {
-    setArticleSearchActive(false)
-    setLiveSearchHits([])
-    const el = scanRef.current
-    if (el) applyArticleSearchDomInactive(el)
-    el?.blur()
-    focusBarcodeCapture()
-  }, [applyArticleSearchDomInactive, focusBarcodeCapture])
+  const closeArticleSearchKeyboard = useCallback(
+    (opts?: { dismissOsk?: boolean }) => {
+      articleSearchActiveRef.current = false
+      setArticleSearchActive(false)
+      setLiveSearchHits([])
+      const el = scanRef.current
+      if (el) applyArticleSearchDomInactive(el)
+      el?.blur()
+      if (opts?.dismissOsk !== false) azertyOsk?.dismiss()
+      focusBarcodeCapture()
+    },
+    [applyArticleSearchDomInactive, azertyOsk, focusBarcodeCapture],
+  )
 
   const releaseScanFocus = useCallback(() => {
     setScanValue('')
@@ -597,6 +602,16 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       if (!azertyOsk?.visible) azertyOsk?.toggleKeyboard()
     })
   }, [applyArticleSearchDomActive, azertyOsk])
+
+  const azertyOskWasVisibleRef = useRef(false)
+  useEffect(() => {
+    const visible = azertyOsk?.visible === true
+    const wasVisible = azertyOskWasVisibleRef.current
+    azertyOskWasVisibleRef.current = visible
+    if (wasVisible && !visible && articleSearchActiveRef.current) {
+      closeArticleSearchKeyboard({ dismissOsk: false })
+    }
+  }, [azertyOsk?.visible, closeArticleSearchKeyboard])
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -3643,13 +3658,30 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                   e.preventDefault()
                   openArticleSearchKeyboard()
                 }}
-                onBlur={() => {
+                onBlur={(e) => {
+                  if (
+                    e.relatedTarget instanceof HTMLElement &&
+                    e.relatedTarget.closest('[data-testid="kassa-azerty-osk-close"]')
+                  ) {
+                    closeArticleSearchKeyboard({ dismissOsk: false })
+                    return
+                  }
                   window.setTimeout(() => {
                     if (!articleSearchActiveRef.current) return
                     const active = document.activeElement
                     if (active === scanRef.current) return
+                    if (azertyOsk?.visible !== true) {
+                      closeArticleSearchKeyboard({ dismissOsk: false })
+                      return
+                    }
                     const form = scanRef.current?.form
                     if (active instanceof HTMLElement && form?.contains(active)) return
+                    if (
+                      active instanceof HTMLElement &&
+                      active.closest('[data-testid="kassa-azerty-osk"]')
+                    ) {
+                      return
+                    }
                     const fellOffField =
                       active == null ||
                       active === document.body ||
