@@ -102,6 +102,7 @@ import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
+import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -3662,14 +3663,23 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                         : retailFruitTopNavBtnClass
                     }
                   >
-                    {t(
-                      nav === 'vis'
-                        ? 'retailKassaPage.visButton'
-                        : nav === 'diepvries'
-                          ? 'retailKassaPage.diepvriesButton'
-                          : nav === 'snacks_diepvries'
-                            ? 'retailKassaPage.snacksDiepvriesButton'
-                            : 'retailKassaPage.groenteButton',
+                    {nav === 'diepvries' || nav === 'snacks_diepvries' ? (
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        <span>
+                          {t(
+                            nav === 'diepvries'
+                              ? 'retailKassaPage.diepvriesButton'
+                              : 'retailKassaPage.snacksDiepvriesButton',
+                          )}
+                        </span>
+                        <RetailFrozenNavSnowIcon />
+                      </span>
+                    ) : (
+                      t(
+                        nav === 'vis'
+                          ? 'retailKassaPage.visButton'
+                          : 'retailKassaPage.groenteButton',
+                      )
                     )}
                   </button>
                 ),
