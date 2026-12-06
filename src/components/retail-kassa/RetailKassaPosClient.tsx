@@ -89,6 +89,7 @@ import {
   focusRetailInputWithoutSystemKeyboard,
   retailTouchShouldSuppressSystemKeyboard,
 } from '@/lib/retail-system-keyboard'
+import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
@@ -247,6 +248,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const ui = useMemo(() => createKassaThemeForLayout(kassaLayout), [kassaLayout])
 
   const { soundActivated, activateSound } = useKassaSoundActivationGate(tenant)
+  const azertyOsk = useKassaAzertyOskChrome()
 
   const {
     moduleAccess,
@@ -591,7 +593,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     setArticleSearchActive(true)
     applyArticleSearchDomActive(el)
     focusRetailInputWithoutSystemKeyboard(el)
-  }, [applyArticleSearchDomActive])
+    window.requestAnimationFrame(() => {
+      if (!azertyOsk?.visible) azertyOsk?.toggleKeyboard()
+    })
+  }, [applyArticleSearchDomActive, azertyOsk])
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -3611,6 +3616,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             />
             <div className="relative shrink-0">
             <form
+              data-osk-next="true"
               onSubmit={onScanSubmit}
               className={`flex items-center gap-2 border-b px-3 pt-2 pb-2 sm:px-4 ${KASSA_POS_RULE_BLACK}`}
             >
