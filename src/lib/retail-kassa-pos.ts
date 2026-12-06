@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/admin-db-client'
+import { isDuplicateKassaClientViolation } from '@/lib/kassa-supabase-guards'
 import {
   fetchRetailPosSkus,
   peekRetailPosSkusFromCache,
@@ -49,6 +50,113 @@ export function findRetailProductByBarcode(skus: RetailPosSku[], code: string): 
 
 export function retailLineInStock(sku: RetailPosSku, addQty: number): boolean {
   return retailSkuInStock(sku, addQty)
+}
+
+/** Stabiele sleutel per mand-snapshot — zelfde uuid bij retry na netwerkfout. */
+export function retailCheckoutCartSignature(lines: RetailCartLine[]): string {
+  return lines
+    .map((l) => `${l.sku.lineKey}:${l.quantity}`)
+    .join('\n')
+}
+
+type RetailCheckoutOrderRow = {
+  id: string
+  order_number: number
+  total: number
+  retail_store_credit_applied?: number | null
+}
+
+async function fetchRetailOrderByKassaClientUuid(
+  tenantSlug: string,
+  kassaClientUuid: string,
+): Promise<RetailCheckoutOrderRow | null> {
+  const res = await adminDb.select<RetailCheckoutOrderRow>('orders', {
+    tenantSlug,
+    match: { tenant_slug: tenantSlug, kassa_client_uuid: kassaClientUuid },
+    select: 'id, order_number, total, retail_store_credit_applied',
+    single: 'maybe',
+  })
+  if (!res.ok || !res.data) return null
+  const row = res.data
+  if (!row?.id || row.order_number == null) return null
+  return {
+    id: String(row.id),
+    order_number: Number(row.order_number),
+    total: Number(row.total),
+    retail_store_credit_applied: row.retail_store_credit_applied,
+  }
+}
+
+async function voidRetailCheckoutOrder(tenantSlug: string, orderId: string): Promise<void> {
+  await adminDb.delete('orders', { id: orderId, tenant_slug: tenantSlug }, { tenantSlug })
+}
+
+async function applyRetailCheckoutRedemptions(
+  tenantSlug: string,
+  input: {
+    orderId: string
+    orderNumber: number
+    storeApplied: number
+    giftApplied: number
+    storeCreditId?: string | null
+    giftCardId?: string | null
+    creditAlreadyOnOrder: number
+    createdAtIso: string
+  },
+): Promise<{ ok: boolean; error?: string }> {
+  const { orderId, orderNumber, storeApplied, giftApplied, storeCreditId, giftCardId, creditAlreadyOnOrder } =
+    input
+
+  if (storeApplied > 0 && storeCreditId) {
+    if (creditAlreadyOnOrder + 0.001 < storeApplied) {
+      const redeemRes = await authFetch('/api/retail/store-credit/redeem', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantSlug,
+          creditId: storeCreditId,
+          amount: storeApplied,
+          orderId,
+          orderNumber,
+        }),
+      })
+      const redeemJson = (await redeemRes.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!redeemRes.ok || !redeemJson.ok) {
+        if (creditAlreadyOnOrder < 0.001) {
+          await voidRetailCheckoutOrder(tenantSlug, orderId)
+        }
+        return { ok: false, error: redeemJson.error || 'store_credit_redeem_failed' }
+      }
+    }
+  }
+
+  if (giftApplied > 0 && giftCardId) {
+    const giftRes = await authFetch('/api/retail/backoffice', {
+      method: 'POST',
+      body: JSON.stringify({
+        op: 'gift.redeem',
+        tenantSlug,
+        giftCardId,
+        amount: giftApplied,
+      }),
+    })
+    const giftJson = (await giftRes.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+    const giftErr = giftJson.error || ''
+    const giftInsufficientRetry =
+      !giftRes.ok &&
+      !giftJson.ok &&
+      giftErr === 'insufficient' &&
+      storeApplied > 0 &&
+      creditAlreadyOnOrder + 0.001 >= storeApplied
+    if (!giftRes.ok && !giftJson.ok && !giftInsufficientRetry) {
+      if (creditAlreadyOnOrder < 0.001 && storeApplied < 0.001) {
+        await voidRetailCheckoutOrder(tenantSlug, orderId)
+      }
+      return { ok: false, error: giftJson.error || 'gift_card_redeem_failed' }
+    }
+  }
+
+  syncZReportAfterOrderSafe(tenantSlug, input.createdAtIso)
+  return { ok: true }
 }
 
 const VARIANT_SELECT =
@@ -172,6 +280,8 @@ export async function completeRetailSale(
     ticketDiscount?: RetailDiscount | null
     tenantVatRate?: number
     invoiceNumber?: string | null
+    /** Zelfde uuid bij retry (idempotent tegen dubbele bon). */
+    kassaClientUuid?: string | null
   },
 ): Promise<{ ok: boolean; orderNumber?: number; orderId?: string; error?: string; priced?: RetailSalePrice }> {
   if (lines.length === 0) return { ok: false, error: 'empty_cart'}
@@ -206,9 +316,10 @@ export async function completeRetailSale(
   const tax = priced.totalTax
   const createdAt = new Date()
   const kassa_client_uuid =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    options?.kassaClientUuid?.trim() ||
+    (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
-      : `${tenantSlug}-${createdAt.getTime()}`
+      : `${tenantSlug}-${createdAt.getTime()}`)
 
   const orderPayload: Record<string, unknown> = {
     tenant_slug: tenantSlug,
@@ -275,51 +386,56 @@ export async function completeRetailSale(
     })
   }
 
-  if (!insRes.ok) {
-    return { ok: false, error: insRes.error || 'insert_failed'}
+  let orderId: string | undefined
+  let orderNumber: number | undefined
+  let creditAlreadyOnOrder = 0
+
+  if (!insRes.ok && isDuplicateKassaClientViolation(insRes.error)) {
+    const existing = await fetchRetailOrderByKassaClientUuid(tenantSlug, kassa_client_uuid)
+    if (!existing) {
+      return { ok: false, error: 'duplicate_unresolved' }
+    }
+    if (Math.abs(existing.total - roundedTotal) > 0.02) {
+      return { ok: false, error: 'checkout_cart_changed' }
+    }
+    orderId = existing.id
+    orderNumber = existing.order_number
+    creditAlreadyOnOrder = Number(existing.retail_store_credit_applied) || 0
+  } else if (!insRes.ok) {
+    return { ok: false, error: insRes.error || 'insert_failed' }
+  } else {
+    const raw = insRes.data as unknown
+    const row = (Array.isArray(raw) ? raw[0] : raw) as
+      | { id?: string; order_number?: number }
+      | undefined
+    orderNumber = row?.order_number != null ? Number(row.order_number) : undefined
+    orderId = row?.id
   }
 
-  const raw = insRes.data as unknown
-  const row = (Array.isArray(raw) ? raw[0] : raw) as
-    | { id?: string; order_number?: number }
-    | undefined
-  const orderNumber = row?.order_number != null ? Number(row.order_number) : undefined
-  const orderId = row?.id
+  if (!orderId || orderNumber == null || !(orderNumber > 0)) {
+    return { ok: false, error: 'order_resolve_failed', priced }
+  }
 
-  if (storeApplied > 0 && options?.storeCreditId && orderId && orderNumber) {
-    const redeemRes = await authFetch('/api/retail/store-credit/redeem', {
-      method: 'POST',
-      body: JSON.stringify({
-        tenantSlug,
-        creditId: options.storeCreditId,
-        amount: storeApplied,
-        orderId,
-        orderNumber,
-      }),
-    })
-    const redeemJson = (await redeemRes.json().catch(() => ({}))) as { ok?: boolean; error?: string }
-    if (!redeemRes.ok || !redeemJson.ok) {
-      return { ok: false, error: redeemJson.error || 'store_credit_redeem_failed'}
+  const redeemRes = await applyRetailCheckoutRedemptions(tenantSlug, {
+    orderId,
+    orderNumber,
+    storeApplied,
+    giftApplied,
+    storeCreditId: options?.storeCreditId,
+    giftCardId: options?.giftCardId,
+    creditAlreadyOnOrder,
+    createdAtIso: createdAt.toISOString(),
+  })
+  if (!redeemRes.ok) {
+    return {
+      ok: false,
+      error: redeemRes.error,
+      orderNumber,
+      orderId,
+      priced,
     }
   }
 
-  if (giftApplied > 0 && options?.giftCardId && orderId) {
-    const giftRes = await authFetch('/api/retail/backoffice', {
-      method: 'POST',
-      body: JSON.stringify({
-        op: 'gift.redeem',
-        tenantSlug,
-        giftCardId: options.giftCardId,
-        amount: giftApplied,
-      }),
-    })
-    const giftJson = (await giftRes.json().catch(() => ({}))) as { ok?: boolean; error?: string }
-    if (!giftRes.ok || !giftJson.ok) {
-      return { ok: false, error: giftJson.error || 'gift_card_redeem_failed', orderNumber, orderId, priced }
-    }
-  }
-
-  syncZReportAfterOrderSafe(tenantSlug, createdAt.toISOString())
   return { ok: true, orderNumber, orderId, priced }
 }
 

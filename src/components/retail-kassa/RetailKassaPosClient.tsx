@@ -66,6 +66,7 @@ import {
   applyRetailStockScanIncrement,
   commitRetailStockQty,
   completeRetailSale,
+  retailCheckoutCartSignature,
   priceRetailCart,
   createRetailSkuFromScan,
   fetchRetailPosSkus,
@@ -391,6 +392,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const priceFixNameRef = useRef('')
   const skusRef = useRef<RetailPosSku[]>(skus)
   const payLockRef = useRef(false)
+  const retailCheckoutCartSigRef = useRef('')
+  const retailCheckoutClientUuidRef = useRef<string | null>(null)
   const stockSyncChainRef = useRef(Promise.resolve())
   const stockSyncGenRef = useRef(0)
   const stockBusyRef = useRef(false)
@@ -495,9 +498,17 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     void reload({ fresh: true })
   }, [kassaNavOpen, reload])
 
+  const resetRetailCheckoutAttempt = useCallback(() => {
+    retailCheckoutCartSigRef.current = ''
+    retailCheckoutClientUuidRef.current = null
+  }, [])
+
   useEffect(() => {
-    if (cart.length === 0) payLockRef.current = false
-  }, [cart.length])
+    if (cart.length === 0) {
+      payLockRef.current = false
+      resetRetailCheckoutAttempt()
+    }
+  }, [cart.length, resetRetailCheckoutAttempt])
 
   useEffect(() => {
     return () => {
@@ -2506,6 +2517,15 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     if (cart.length === 0 || paying || payLockRef.current) return
     if (blockSaleWithoutStaffIfNeeded()) return
     const linesSnapshot = cartForPrice.map((line) => ({ ...line, sku: { ...line.sku } }))
+    const checkoutSig = retailCheckoutCartSignature(linesSnapshot)
+    if (retailCheckoutCartSigRef.current !== checkoutSig || !retailCheckoutClientUuidRef.current) {
+      retailCheckoutCartSigRef.current = checkoutSig
+      retailCheckoutClientUuidRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${tenant}-${Date.now()}`
+    }
+    const checkoutClientUuid = retailCheckoutClientUuidRef.current
     const discountEuro =
       loyaltyRedeemPoints > 0
         ? computeRetailLoyaltyRedeemEuroDiscount(
@@ -2546,13 +2566,24 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         ticketDiscount,
         tenantVatRate: tenantInfo?.btw_percentage ?? 21,
         invoiceNumber,
+        kassaClientUuid: checkoutClientUuid,
       })
       setShowPaymentModal(false)
       setShowSplitModal(false)
       setKlantschermBankPayPending(null)
       setCustomerDisplayShowQr(false)
       if (!res.ok) {
-        alert(t('retailKassaPage.payError'))
+        if (res.error === 'checkout_cart_changed') {
+          resetRetailCheckoutAttempt()
+        }
+        const payErr = res.error || ''
+        const tegoedErr =
+          payErr === 'store_credit_redeem_failed' ||
+          payErr === 'insufficient_balance' ||
+          payErr === 'not_found' ||
+          payErr === 'depleted' ||
+          payErr === 'void'
+        alert(tegoedErr ? storeCreditErrorText(payErr) : t('retailKassaPage.payError'))
         return
       }
       const orderNumber = res.orderNumber ?? 0
@@ -2599,6 +2630,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       setTicketDiscount(null)
       setWantInvoice(false)
       setCart([])
+      resetRetailCheckoutAttempt()
       paid = true
       if (klantschermEnabled) showKlantschermThankYou(orderTotal)
       setSelectedListLineKey(null)
@@ -2947,12 +2979,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         onConfirm={() => {
           const pending = klantschermBankPayPending
           if (!pending || payLockRef.current) return
-          const paidTotal =
-            pending.kind === 'split' ? pending.cash + pending.card : payTotal
           flushSync(() => {
             setKlantschermBankPayPending(null)
             setCustomerDisplayShowQr(false)
-            showKlantschermThankYou(paidTotal)
           })
           if (pending.kind === 'split') {
             void completePayment('SPLIT', { cash: pending.cash, card: pending.card })
