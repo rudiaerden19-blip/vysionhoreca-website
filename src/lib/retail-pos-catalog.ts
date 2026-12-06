@@ -27,8 +27,10 @@ export type RetailPosSku = {
   promoFrom?: string | null
   promoUntil?: string | null
   promoPartnerId?: string | null
-  /** kg = fruit / prijs per kilo in kassa. */
+  /** kg = gewicht in kassa (Groente / Vis). */
   saleUnit?: 'stuk' | 'doos' | 'bak' | 'pallet' | 'kg'
+  /** Bij saleUnit kg: welke kassa-knop (default groente). */
+  kgNav?: 'groente' | 'vis' | null
 }
 
 export type RetailCartLine = {
@@ -40,7 +42,9 @@ export type RetailCartLine = {
 const PRODUCT_SELECT =
   'id, name, description, price, image_url, category_id, article_number, barcode, size_label, color_label, track_stock, stock_quantity, low_stock_threshold'
 const PRODUCT_SELECT_UNIT = `${PRODUCT_SELECT}, retail_sale_unit`
-const PRODUCT_SELECT_PROMO = `${PRODUCT_SELECT_UNIT}, retail_promo_buy, retail_promo_free, retail_promo_from, retail_promo_until, retail_promo_partner_id`
+const PRODUCT_SELECT_KG_NAV = `${PRODUCT_SELECT_UNIT}, retail_kg_nav`
+const PRODUCT_SELECT_PROMO = `${PRODUCT_SELECT_KG_NAV}, retail_promo_buy, retail_promo_free, retail_promo_from, retail_promo_until, retail_promo_partner_id`
+const PRODUCT_SELECT_PROMO_LEGACY = `${PRODUCT_SELECT_UNIT}, retail_promo_buy, retail_promo_free, retail_promo_from, retail_promo_until, retail_promo_partner_id`
 
 const VARIANT_SELECT =
   'id, product_id, article_number, barcode, size_label, color_label, price_override, track_stock, stock_quantity, low_stock_threshold, is_active, sort_order'
@@ -65,6 +69,14 @@ type ProductRow = {
   retail_promo_until?: string | null
   retail_promo_partner_id?: string | null
   retail_sale_unit?: string | null
+  retail_kg_nav?: string | null
+}
+
+function kgNavFromRow(raw: string | null | undefined): RetailPosSku['kgNav'] {
+  const v = (raw || '').trim().toLowerCase()
+  if (v === 'vis') return 'vis'
+  if (v === 'groente') return 'groente'
+  return null
 }
 
 function normalizeRetailSaleUnit(raw: string | null | undefined): RetailPosSku['saleUnit'] {
@@ -146,6 +158,7 @@ export function buildRetailSkusFromRows(products: ProductRow[], variants: Varian
           low_stock_threshold: Number(v.low_stock_threshold) || 5,
           category_id: p.category_id,
           saleUnit: normalizeRetailSaleUnit(p.retail_sale_unit),
+          kgNav: kgNavFromRow(p.retail_kg_nav),
           ...promoFields(p),
         })
       }
@@ -167,6 +180,7 @@ export function buildRetailSkusFromRows(products: ProductRow[], variants: Varian
         low_stock_threshold: Number(p.low_stock_threshold) || 5,
         category_id: p.category_id,
         saleUnit: normalizeRetailSaleUnit(p.retail_sale_unit),
+        kgNav: kgNavFromRow(p.retail_kg_nav),
         ...promoFields(p),
       })
     }
@@ -191,9 +205,22 @@ async function fetchRetailPosSkusFromDb(tenantSlug: string): Promise<RetailPosSk
   ])
   let prodRows: ProductRow[] | null = null
   if (promoRes.error) {
-    const missingCol = /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id|retail_sale_unit/i.test(
-      promoRes.error.message,
-    )
+    if (/retail_kg_nav/i.test(promoRes.error.message)) {
+      const legacyPromo = await supabase
+        .from('menu_products')
+        .select(PRODUCT_SELECT_PROMO_LEGACY)
+        .eq('tenant_slug', tenantSlug)
+        .eq('is_active', true)
+        .order('name')
+      if (!legacyPromo.error) {
+        prodRows = (legacyPromo.data || []) as ProductRow[]
+      }
+    }
+    const missingCol =
+      prodRows == null &&
+      /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id|retail_sale_unit/i.test(
+        promoRes.error.message,
+      )
     if (missingCol) {
       const unitRes = await supabase
         .from('menu_products')
@@ -219,7 +246,7 @@ async function fetchRetailPosSkusFromDb(tenantSlug: string): Promise<RetailPosSk
         console.warn('[retail-pos] products:', unitRes.error.message)
         return []
       }
-    } else {
+    } else if (prodRows == null) {
       console.warn('[retail-pos] products:', promoRes.error.message)
       return []
     }

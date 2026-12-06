@@ -1,5 +1,13 @@
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 
+/** Kassa-knop Groente of Vis (allebei per kg). */
+export type RetailKgNav = 'groente' | 'vis'
+
+export function normalizeRetailKgNav(raw: string | null | undefined): RetailKgNav {
+  const v = (raw || '').trim().toLowerCase()
+  return v === 'vis' ? 'vis' : 'groente'
+}
+
 export function retailSkuSoldByWeightKg(sku: Pick<RetailPosSku, 'saleUnit'>): boolean {
   return sku.saleUnit === 'kg'
 }
@@ -30,8 +38,18 @@ export function formatRetailWeightKgDisplay(kg: number, locale = 'nl'): string {
   return n.toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
 
-export function filterRetailFruitSkus(skus: RetailPosSku[]): RetailPosSku[] {
+export function filterRetailWeightSkus(skus: RetailPosSku[], nav: RetailKgNav): RetailPosSku[] {
   return skus
-    .filter((s) => retailSkuSoldByWeightKg(s) && s.price > 0)
+    .filter(
+      (s) =>
+        retailSkuSoldByWeightKg(s) &&
+        s.price > 0 &&
+        normalizeRetailKgNav(s.kgNav) === nav,
+    )
     .sort((a, b) => a.name.localeCompare(b.name, 'nl'))
+}
+
+/** @deprecated gebruik filterRetailWeightSkus(skus, 'groente') */
+export function filterRetailFruitSkus(skus: RetailPosSku[]): RetailPosSku[] {
+  return filterRetailWeightSkus(skus, 'groente')
 }

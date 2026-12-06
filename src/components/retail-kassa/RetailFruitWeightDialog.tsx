@@ -3,15 +3,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 import {
-  filterRetailFruitSkus,
+  filterRetailWeightSkus,
   parseRetailWeightKgInput,
   retailPayableForWeightLine,
+  type RetailKgNav,
 } from '@/lib/retail-fruit-weight'
 
 const NUM_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', ','] as const
 
 export function RetailFruitWeightDialog({
   open,
+  kgNav,
   skus,
   labels,
   btnClass,
@@ -19,6 +21,7 @@ export function RetailFruitWeightDialog({
   onAdd,
 }: {
   open: boolean
+  kgNav: RetailKgNav
   skus: RetailPosSku[]
   labels: {
     title: string
@@ -33,7 +36,7 @@ export function RetailFruitWeightDialog({
   onClose: () => void
   onAdd: (sku: RetailPosSku, weightKg: number) => void
 }) {
-  const fruitSkus = useMemo(() => filterRetailFruitSkus(skus), [skus])
+  const fruitSkus = useMemo(() => filterRetailWeightSkus(skus, kgNav), [skus, kgNav])
   const [picked, setPicked] = useState<RetailPosSku | null>(null)
   const [weightDraft, setWeightDraft] = useState('')
   const [badWeight, setBadWeight] = useState(false)
@@ -87,7 +90,7 @@ export function RetailFruitWeightDialog({
       className="fixed inset-0 z-[142] flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
-      data-testid="retail-fruit-dialog"
+      data-testid={kgNav === 'vis' ? 'retail-vis-dialog' : 'retail-groente-dialog'}
     >
       <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#2a241e] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">

@@ -788,6 +788,12 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
           saveMode === 'retail'
             ? (formData.retail_sale_unit as MenuProduct['retail_sale_unit']) || 'stuk'
             : null,
+        retail_kg_nav:
+          saveMode === 'retail' && formData.retail_sale_unit === 'kg'
+            ? formData.retail_kg_nav === 'vis'
+              ? 'vis'
+              : 'groente'
+            : null,
         retail_unit_quantity:
           saveMode === 'retail'
             ? (() => {
@@ -1414,14 +1420,49 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                             setFormData((prev) => ({
                               ...prev,
                               retail_sale_unit: e.target.checked ? 'kg' : 'stuk',
+                              retail_kg_nav: e.target.checked
+                                ? (prev.retail_kg_nav === 'vis' ? 'vis' : 'groente')
+                                : null,
                               barcode: e.target.checked ? '' : prev.barcode,
                             }))
                           }
                         />
                         <span className="text-sm font-semibold text-emerald-950 leading-snug">
-                          {t('adminPages.producten.retailFruitPerKgToggle')}
+                          {t('adminPages.producten.retailKgPerToggle')}
                         </span>
                       </label>
+                      {formData.retail_sale_unit === 'kg' ? (
+                        <fieldset className="rounded-xl border border-emerald-200 bg-white p-4">
+                          <legend className="px-1 text-sm font-medium text-gray-700">
+                            {t('adminPages.producten.retailKgNavLabel')}
+                          </legend>
+                          <div className="mt-2 flex flex-wrap gap-3">
+                            {(['groente', 'vis'] as const).map((nav) => (
+                              <label
+                                key={nav}
+                                className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 touch-manipulation has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50"
+                              >
+                                <input
+                                  type="radio"
+                                  name="retail-kg-nav"
+                                  className="size-4 accent-emerald-600"
+                                  checked={(formData.retail_kg_nav || 'groente') === nav}
+                                  onChange={() =>
+                                    setFormData((prev) => ({ ...prev, retail_kg_nav: nav }))
+                                  }
+                                />
+                                <span className="text-sm font-semibold text-gray-900">
+                                  {t(
+                                    nav === 'vis'
+                                      ? 'adminPages.producten.retailKgNavVis'
+                                      : 'adminPages.producten.retailKgNavGroente',
+                                  )}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ) : null}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {formData.retail_sale_unit === 'kg' ? null : (
                         <div className="sm:col-span-2">
