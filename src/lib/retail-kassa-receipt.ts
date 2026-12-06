@@ -261,9 +261,13 @@ export async function printRetailKassaReceipt(opts: {
       vatRate: normalizeCategoryVatPercent(tenantInfo?.btw_percentage ?? 21, 21),
     },
     copies: 1,
-    openDrawer: isCash,
+  openDrawer: false,
     ...(isCash
-      ? { drawerKickMode: 'raw' as const, drawerKickTiming: 'before_print' as const }
+      ? {
+          retailIntegratedDrawer: true,
+          drawerKickMode: 'raw' as const,
+          drawerKickTiming: 'before_print' as const,
+        }
       : {}),
     companionKitchen: false,
     receiptMode: 'kassa',

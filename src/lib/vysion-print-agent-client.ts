@@ -98,6 +98,11 @@ export type VysionPrintAgentBody = {
   drawerKickMode?: 'raw' | 'gdi'
   /** Retail: kick vóór eerste bonbyte. */
   drawerKickTiming?: 'before_print'
+  /**
+   * Retail contant: lade in dezelfde ESC/POS-stream (agent 2.0.19+).
+   * `openDrawer` blijft false zodat een oude agent géén GDI /drawer-job start.
+   */
+  retailIntegratedDrawer?: boolean
   /** POST /drawer: zelfde RAW-pad als retail-bon. */
   retailDrawer?: boolean
   /** "kassa" (default, volledige bon) of "keuken" (compacte keukenbon). */
@@ -119,6 +124,7 @@ function buildAgentRequestPayload(body: VysionPrintAgentBody) {
     businessInfo: body.businessInfo,
     copies: body.copies,
     openDrawer: body.openDrawer === true,
+    ...(body.retailIntegratedDrawer === true ? { retailIntegratedDrawer: true } : {}),
     receiptMode: body.receiptMode || 'kassa',
     reviewUrl: body.reviewUrl,
     ...(body.companionKitchen === false ? { companionKitchen: false } : {}),

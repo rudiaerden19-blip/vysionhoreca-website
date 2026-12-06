@@ -1,21 +1,23 @@
-Vysion Retail Print Agent (2.0.18-retail)
-=========================================
+Vysion Retail Print Agent 2.0.21-retail (alleen winkelkassa)
+============================================================
 
-Doel: winkelkassa (retail) — korte RAW-lade vóór de bon, geen strookje
-via GDI. Horeca blijft op de gewone Print Agent.
+GEEN watchdog. GEEN horeca-GDI-lade. Alleen op de retail-kassa-PC installeren.
 
-Installatie (Windows kassa-PC):
-1. Vysion-Retail-Print-Agent-Setup-2.0.18-retail.exe draaien (of win-unpacked map).
-2. Printer + profiel (Epson of TD80) in Instellingen — zelfde als voorheen.
-3. Website: production deploy met retail drawerKickMode raw (main).
+Installatie (Windows, na VYSION-WEG script):
+1. Dubbelklik: Vysion-Retail-Print-Agent-Setup-2.0.21-retail.exe
+2. Tray (rechtsonder): Instellingen → printer + type **TD80** + Mirams retail-kassa URL.
+3. Kassa alleen in Chrome/Edge — agent opent géén Kassa-venster meer, géén bureaublad-iconen.
 
-Test:
-- Contant: lade + bon in één printerjob (geen dubbele kick, geen GDI-strook).
-- «Lade open»: één korte puls; geen oude 4×-kick GDI-script.
+Oude iconen op bureaublad? Verwijder «Vysion Kassa» en «Vysion Retail Print Agent» handmatig — vanaf 2.0.21 komt er geen nieuwe bij.
 
-Build op Windows (als je alleen bron hebt):
-  cd apps/vysion-print-agent
-  npm install
-  npm run dist:retail
+Contant verkoop:
+- Eén printjob: korte lade in de bon-stream, daarna bon (geen aparte strook-job).
 
-Poort: http://127.0.0.1:9742 (niet tegelijk met oude agent op dezelfde poort).
+Lade-knop:
+- Alleen retail-lade script (geen 4× kick).
+
+Test agent (browser op kassa-PC):
+  http://127.0.0.1:9742/health
+  moet tonen: "retailAgent": true, "agentVersion": "2.0.20-retail"
+
+Geen andere Print Agent tegelijk op deze PC.

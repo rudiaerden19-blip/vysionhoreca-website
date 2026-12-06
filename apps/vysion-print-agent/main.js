@@ -163,8 +163,12 @@ function loadConfig() {
     autoStart:   typeof j.autoStart === 'boolean'  ? j.autoStart : false,
     autoUpdate:  typeof j.autoUpdate === 'boolean' ? j.autoUpdate : true,
     kitchenPrinterName: typeof j.kitchenPrinterName === 'string' ? j.kitchenPrinterName : '',
-    /** Ontbrekend = Epson/Star — bestaande kassa’s blijven op de huidige bon. */
-    printerProfile: normalizePrinterProfile(j.printerProfile),
+    printerProfile:
+      typeof j.printerProfile === 'string' && j.printerProfile.trim() !== ''
+        ? normalizePrinterProfile(j.printerProfile)
+        : isRetailAgentInstall()
+          ? 'td80'
+          : normalizePrinterProfile(j.printerProfile),
     /** iPads op WiFi → POST /print naar LAN-IP van deze pc (default uit). */
     lanListenEnabled: j.lanListenEnabled === true,
     /** Cloud print via Vercel API (default uit). */
@@ -203,6 +207,14 @@ function getPrintConfig() {
   }
 }
 
+function isRetailAgentInstall() {
+  try {
+    return fs.existsSync(path.join(__dirname, 'retail-agent.marker'))
+  } catch {
+    return false
+  }
+}
+
 function ensureDesktopShortcut() {
   if (process.platform !== 'win32') return
   try {
@@ -210,10 +222,12 @@ function ensureDesktopShortcut() {
     const lnk = path.join(desktop, 'Vysion Kassa.lnk')
     const exe = process.execPath
     const cwd = path.dirname(exe)
+    const shortcutArgs = isRetailAgentInstall() ? '--open-kassa' : ''
     const ps = [
       `$p = ${JSON.stringify(lnk)}`,
       `$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p)`,
       `$s.TargetPath = ${JSON.stringify(exe)}`,
+      `$s.Arguments = ${JSON.stringify(shortcutArgs)}`,
       `$s.WorkingDirectory = ${JSON.stringify(cwd)}`,
       `$s.Description = 'Vysion Kassa + Print Agent'`,
       `$s.Save()`,
@@ -515,7 +529,10 @@ function buildTray() {
       { label: 'Afsluiten', click: () => app.quit() },
     ])
     tray.setContextMenu(menu)
-    tray.on('click', () => openKassa())
+    tray.on('click', () => {
+      if (isRetailAgentInstall()) openSettings()
+      else openKassa()
+    })
   } catch (e) { console.error('[tray] build mislukt', e) }
 }
 
@@ -552,7 +569,10 @@ function doTestPrint() {
 function doTestDrawer() {
   const printerName = getPrinterName()
   if (!printerName) return { ok: false, error: 'Geen printer geconfigureerd.' }
-  const r = openCashDrawerWindows(printerName)
+  const r = openCashDrawerWindows(printerName, {
+    drawerKickMode: 'raw',
+    retailDrawer: true,
+  }, getPrinterProfile())
   console.info('[test:drawer]', r.ok ? 'OK' : `FOUT: ${r.error}`)
   return r
 }
@@ -773,7 +793,7 @@ ipcMain.handle('agent:request', async (_evt, { path: reqPath, method, body }) =>
     const printerName = getPrinterName()
     if (!printerName) return { status: 400, body: { success: false, error: 'Geen printer geconfigureerd.' } }
     try {
-      const r = openCashDrawerWindows(printerName)
+      const r = openCashDrawerWindows(printerName, body || {}, getPrinterProfile())
       if (r.ok) return { status: 200, body: { success: true } }
       return { status: 500, body: { success: false, error: r.error } }
     } catch (e) {
@@ -862,8 +882,12 @@ if (!gotLock) {
   console.warn('[lock] al een instance actief → afsluiten')
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (!getPrinterName() || !config.kassaUrl) openSettings()
+  app.on('second-instance', (_evt, argv) => {
+    const wantKassa = Array.isArray(argv) && argv.some((a) => a === '--open-kassa')
+    if (isRetailAgentInstall()) {
+      if (wantKassa) openKassa()
+      else openSettings()
+    } else if (!getPrinterName() || !config.kassaUrl) openSettings()
     else openKassa()
   })
 
@@ -886,7 +910,12 @@ if (!gotLock) {
     ensureDesktopShortcut()
     startHealthLoop()
     buildTray()
-    if (!getPrinterName() || !config.kassaUrl) openSettings()
+    const launchKassaFromDesktop =
+      process.argv.some((a) => a === '--open-kassa')
+    if (isRetailAgentInstall()) {
+      if (launchKassaFromDesktop && getPrinterName() && config.kassaUrl) openKassa()
+      else if (!getPrinterName() || !config.kassaUrl) openSettings()
+    } else if (!getPrinterName() || !config.kassaUrl) openSettings()
     else openKassa()
 
     // Update-check 30s na opstart, daarna elke 4u
