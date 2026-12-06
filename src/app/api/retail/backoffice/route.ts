@@ -8,6 +8,8 @@ import {
   listRetailMemberPurchases,
   listRetailPurchaseOrders,
   listRetailPurchaseProducts,
+  listRetailMarginProducts,
+  saveRetailMarginFields,
   listRetailReorderSuggestions,
   listRetailStockMovements,
   listRetailSuppliers,
@@ -37,6 +39,7 @@ export async function GET(req: NextRequest) {
   const tenantSlug = gate.tenantSlug
   if (op === 'suppliers') return NextResponse.json({ ok: true, suppliers: await listRetailSuppliers(tenantSlug) })
   if (op === 'products') return NextResponse.json(await listRetailPurchaseProducts(tenantSlug))
+  if (op === 'margin-products') return NextResponse.json(await listRetailMarginProducts(tenantSlug))
   if (op === 'barcodes') return NextResponse.json({ ok: true, barcodes: await listRetailExtraBarcodes(tenantSlug) })
   if (op === 'stock') return NextResponse.json({ ok: true, rows: await listRetailStockMovements(tenantSlug) })
   if (op === 'purchase-orders') return NextResponse.json({ ok: true, orders: await listRetailPurchaseOrders(tenantSlug) })
@@ -76,6 +79,23 @@ export async function POST(req: NextRequest) {
         cost_price: body.costPrice == null || body.costPrice === '' ? null : Number(body.costPrice),
         brand: body.brand == null ? null : String(body.brand),
         supplier_id: body.supplierId ? String(body.supplierId) : null,
+      }),
+    )
+  }
+  if (op === 'margin.save') {
+    const btwRaw = body.marginBtwPercent
+    return NextResponse.json(
+      await saveRetailMarginFields(tenantSlug, String(body.productId || ''), {
+        cost_price:
+          body.costPrice === undefined
+            ? undefined
+            : body.costPrice == null || body.costPrice === ''
+              ? null
+              : Number(body.costPrice),
+        retail_margin_btw_percentage:
+          btwRaw === undefined || btwRaw === '' || btwRaw == null
+            ? undefined
+            : Number(btwRaw),
       }),
     )
   }

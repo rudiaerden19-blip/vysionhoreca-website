@@ -5,9 +5,14 @@ import { useLanguage } from '@/i18n'
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { getSalesStats, getDailyRevenue, getTopProducts, SalesStats } from '@/lib/admin-api'
+import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
+import { isRetailKassaPosScreenEnabled } from '@/lib/tenant-modules'
+import { RetailVerkoopMarginPanel } from '@/components/retail/RetailVerkoopMarginPanel'
 
 export default function VerkoopPage({ params }: { params: { tenant: string } }) {
   const { t, locale } = useLanguage()
+  const { moduleAccess, enabledModulesJson } = useTenantModuleFlagsContext()
+  const showRetailMargin = isRetailKassaPosScreenEnabled(moduleAccess, enabledModulesJson)
   
   // Day labels per language
   const dayLabelsMap: Record<string, string[]> = {
@@ -216,6 +221,8 @@ export default function VerkoopPage({ params }: { params: { tenant: string } }) 
           </div>
         )}
       </motion.div>
+
+      {showRetailMargin ? <RetailVerkoopMarginPanel tenant={params.tenant} /> : null}
 
       {/* Info */}
       <motion.div
