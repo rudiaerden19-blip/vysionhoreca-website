@@ -1,0 +1,37 @@
+'use client'
+
+import type { FocusEvent, PointerEvent } from 'react'
+import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
+import {
+  focusRetailInputWithoutSystemKeyboard,
+  retailTouchShouldSuppressSystemKeyboard,
+} from '@/lib/retail-system-keyboard'
+
+/** Tekstvelden in retail-admin / winkelkassa: geen Windows-OSK; Vysion AZERTY via focus. */
+export const retailAdminOskInputProps = {
+  inputMode: 'none' as const,
+  'data-keep-input-mode': 'none' as const,
+  autoCapitalize: 'off' as const,
+  autoCorrect: 'off' as const,
+}
+
+export function useRetailAdminOskFieldHandlers() {
+  const osk = useKassaAzertyOskChrome()
+
+  const onPointerDown = (e: PointerEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (!retailTouchShouldSuppressSystemKeyboard(e.pointerType)) return
+    focusRetailInputWithoutSystemKeyboard(e.currentTarget)
+    window.requestAnimationFrame(() => {
+      if (!osk?.visible) osk?.toggleKeyboard()
+    })
+  }
+
+  const onFocus = (_e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (!osk?.manualToggleEnabled) return
+    window.requestAnimationFrame(() => {
+      if (!osk?.visible) osk?.toggleKeyboard()
+    })
+  }
+
+  return { ...retailAdminOskInputProps, onPointerDown, onFocus }
+}

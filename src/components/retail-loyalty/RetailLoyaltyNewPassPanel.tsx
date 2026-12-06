@@ -9,6 +9,7 @@ import {
 } from '@/lib/capitalize-customer-fields'
 import { RetailLoyaltyPassShare } from '@/components/retail-loyalty/RetailLoyaltyPassShare'
 import type { RetailLoyaltyMemberPublic } from '@/lib/retail-loyalty/types'
+import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 
 type SearchHit = {
   customer: {
@@ -41,6 +42,7 @@ export function RetailLoyaltyNewPassPanel({
   onCreated: () => void | Promise<void>
 }) {
   const { t } = useLanguage()
+  const oskField = useRetailAdminOskFieldHandlers()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchPhase, setSearchPhase] = useState<SearchPhase>('idle')
   const [results, setResults] = useState<SearchHit[]>([])
@@ -222,6 +224,7 @@ export function RetailLoyaltyNewPassPanel({
         <input
           type="search"
           value={searchQuery}
+          {...oskField}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -292,6 +295,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={firstName}
+                {...oskField}
                 onChange={(e) => setFirstName(e.target.value)}
                 onBlur={() => setFirstName((v) => capitalizeCustomerWords(v))}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
@@ -302,6 +306,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={lastName}
+                {...oskField}
                 onChange={(e) => setLastName(e.target.value)}
                 onBlur={() => setLastName((v) => capitalizeCustomerWords(v))}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
@@ -312,6 +317,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={street}
+                {...oskField}
                 onChange={(e) => setStreet(e.target.value)}
                 onBlur={() => setStreet((v) => capitalizeCustomerWords(v))}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
@@ -322,6 +328,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={postalCode}
+                {...oskField}
                 onChange={(e) => setPostalCode(e.target.value)}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
               />
@@ -331,6 +338,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={city}
+                {...oskField}
                 onChange={(e) => setCity(e.target.value)}
                 onBlur={() => setCity((v) => capitalizeCustomerWords(v))}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
@@ -341,6 +349,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="text"
                 value={btwNumber}
+                {...oskField}
                 onChange={(e) => setBtwNumber(e.target.value)}
                 onBlur={() => {
                   const n = btwNumber.trim()
@@ -356,6 +365,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="tel"
                 value={phone}
+                {...oskField}
                 onChange={(e) => setPhone(e.target.value)}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
               />
@@ -365,6 +375,7 @@ export function RetailLoyaltyNewPassPanel({
               <input
                 type="email"
                 value={email}
+                {...oskField}
                 onChange={(e) => setEmail(e.target.value)}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
               />

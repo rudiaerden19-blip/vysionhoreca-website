@@ -95,6 +95,7 @@ import {
   focusRetailInputWithoutSystemKeyboard,
   retailTouchShouldSuppressSystemKeyboard,
 } from '@/lib/retail-system-keyboard'
+import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
@@ -255,6 +256,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
 
   const { soundActivated, activateSound } = useKassaSoundActivationGate(tenant)
   const azertyOsk = useKassaAzertyOskChrome()
+  const customerOskField = useRetailAdminOskFieldHandlers()
 
   const {
     moduleAccess,
@@ -633,6 +635,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       if (!root.contains(target)) return
       if (target instanceof HTMLInputElement && target.type === 'file') return
       if (target === barcodeCaptureRef.current) return
+      if (priceFixOpenRef.current) return
       if (target.readOnly && target !== scanRef.current) return
       e.preventDefault()
       if (target === scanRef.current) {
@@ -640,10 +643,13 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         return
       }
       focusRetailInputWithoutSystemKeyboard(target)
+      window.requestAnimationFrame(() => {
+        if (!azertyOsk?.visible) azertyOsk?.toggleKeyboard()
+      })
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [openArticleSearchKeyboard])
+  }, [openArticleSearchKeyboard, azertyOsk])
 
   useLayoutEffect(() => {
     if (!soundActivated) return
@@ -3009,6 +3015,8 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="retail-customer-list-title"
+            data-osk-next="true"
+            data-osk-scroll
           >
             <div className="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 px-4 py-3">
               <p id="retail-customer-list-title" className="text-lg font-bold text-white">
@@ -3032,14 +3040,22 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             >
               <input
                 type="text"
-                inputMode="none"
                 value={customerQuery}
+                {...customerOskField}
                 onChange={(e) => setCustomerQuery(e.target.value)}
                 placeholder={t('retailKassaPage.customersSearch')}
                 className={`min-h-[2.6rem] w-full rounded-full px-5 py-2 text-base text-[#f0f0f0] caret-white placeholder:text-white/45 focus:outline-none ${KASSA_POS_FIELD}`}
               />
             </form>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-3">
+            <div
+              className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-3"
+              style={{
+                paddingBottom:
+                  azertyOsk?.visible && azertyOsk.heightPx > 0
+                    ? azertyOsk.heightPx + 16
+                    : undefined,
+              }}
+            >
               {customerEdit ? (
                 <form
                   data-vysion-light-form
@@ -3056,6 +3072,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.firstName}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, firstName: e.target.value } : draft,
@@ -3067,6 +3084,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.lastName}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, lastName: e.target.value } : draft,
@@ -3078,6 +3096,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.street}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, street: e.target.value } : draft,
@@ -3089,6 +3108,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.postalCode}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, postalCode: e.target.value } : draft,
@@ -3100,6 +3120,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.city}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) => (draft ? { ...draft, city: e.target.value } : draft))
                       }
@@ -3109,6 +3130,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="text"
                       value={customerEdit.btwNumber}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, btwNumber: e.target.value } : draft,
@@ -3120,6 +3142,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="tel"
                       value={customerEdit.phone}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, phone: e.target.value } : draft,
@@ -3131,6 +3154,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                     <input
                       type="email"
                       value={customerEdit.email}
+                      {...customerOskField}
                       onChange={(e) =>
                         setCustomerEdit((draft) =>
                           draft ? { ...draft, email: e.target.value } : draft,
