@@ -3,20 +3,38 @@ export function normalizeKassaSleighTenantKey(tenantSlug: string): string {
   return tenantSlug.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
-const SLEIGH_SESSION_KEY = 'kassa_seasonal_sleigh_played:'
+const SLEIGH_PLAYED_STORAGE_KEY = 'kassa_seasonal_sleigh_played:v1:'
+/** @deprecated alleen nog lezen voor migratie */
+const SLEIGH_PLAYED_SESSION_LEGACY = 'kassa_seasonal_sleigh_played:'
 const sleighPlayedThisTab = new Set<string>()
 
 function sleighTenantKey(tenantSlug: string): string {
   return normalizeKassaSleighTenantKey(tenantSlug)
 }
 
-/** Kerstslee al getoond in dit browsertabblad (ook na admin → kassa). */
+function sleighPlayedStorageItemKey(tenantKey: string): string {
+  return SLEIGH_PLAYED_STORAGE_KEY + tenantKey
+}
+
+/**
+ * Kerstslee al getoond op dit toestel/browser-profiel (localStorage).
+ * Blijft uit na admin → kassa, nieuw tabblad of browser herstart.
+ */
 export function kassaSeasonalSleighAlreadyPlayed(tenantSlug: string): boolean {
   const key = sleighTenantKey(tenantSlug)
   if (sleighPlayedThisTab.has(key)) return true
-  if (typeof sessionStorage === 'undefined') return false
+  if (typeof localStorage === 'undefined') return false
   try {
-    return sessionStorage.getItem(SLEIGH_SESSION_KEY + key) === '1'
+    const storageKey = sleighPlayedStorageItemKey(key)
+    if (localStorage.getItem(storageKey) === '1') return true
+    if (typeof sessionStorage !== 'undefined') {
+      const legacy = sessionStorage.getItem(SLEIGH_PLAYED_SESSION_LEGACY + key)
+      if (legacy === '1') {
+        localStorage.setItem(storageKey, '1')
+        return true
+      }
+    }
+    return false
   } catch {
     return sleighPlayedThisTab.has(key)
   }
@@ -25,9 +43,9 @@ export function kassaSeasonalSleighAlreadyPlayed(tenantSlug: string): boolean {
 export function markKassaSeasonalSleighPlayed(tenantSlug: string): void {
   const key = sleighTenantKey(tenantSlug)
   sleighPlayedThisTab.add(key)
-  if (typeof sessionStorage === 'undefined') return
+  if (typeof localStorage === 'undefined') return
   try {
-    sessionStorage.setItem(SLEIGH_SESSION_KEY + key, '1')
+    localStorage.setItem(sleighPlayedStorageItemKey(key), '1')
   } catch {
     /* private mode */
   }
