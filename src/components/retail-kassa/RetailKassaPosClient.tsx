@@ -20,6 +20,7 @@ import {
 import { kassaUiLayoutUsesPosLuxury } from '@/lib/kassa-ui-layout'
 import {
   RETAIL_GRAY_BTN_FACE,
+  KASSA_LIGHT_CHECKOUT_BTN_FACE,
   kassaLayoutCheckoutBtnClass,
   kassaLayoutPosChrome,
   kassaLayoutChromeBtnClass,
@@ -41,7 +42,9 @@ import {
   KASSA_POS_BTN_SHAPE,
   KASSA_SIDEBAR_FOOTER_LEFT_COL,
   KASSA_NUMPAD_PANEL_SLIDE_MOTION,
+  KASSA_POS_BTN_DISABLED_SAME_LOOK,
   kassaPosRemoveButtonClass,
+  kassaSpeelsGreenGlossButtonClass,
 } from '@/lib/kassa-pos-surface'
 
 const RETAIL_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '×', 'C', '0', '.', '='] as const
@@ -1018,7 +1021,10 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const retailScanRowActionBtnClass = (selected: boolean) =>
     `${retailScanRowBtnClass(selected)} ${retailScanRowActionSizeClass}`
 
-  const retailFruitTopNavBtnClass = `${retailTopNavShellClass} min-w-[7.25rem] px-4 sm:min-w-[8rem] sm:px-6 ${kassaLayoutCheckoutBtnClass(kassaLayout)}`
+  /** Zelfde groen als Afrekenen, zonder groene sweep; tekst wit + topnav-formaat. */
+  const retailFruitTopNavBtnClass = kassaUiLayoutUsesPosLuxury(kassaLayout)
+    ? `${retailTopNavShellClass} min-w-[7.25rem] px-4 !text-white sm:min-w-[8rem] sm:px-6 rounded-xl ${kassaSpeelsGreenGlossButtonClass(false)} ${KASSA_POS_BTN_DISABLED_SAME_LOOK}`
+    : `${retailTopNavShellClass} min-w-[7.25rem] px-4 text-white sm:min-w-[8rem] sm:px-6 rounded-xl font-bold ${KASSA_LIGHT_CHECKOUT_BTN_FACE}`
 
   const retailFooterRemoveBtnClass = kassaUiLayoutUsesPosLuxury(kassaLayout)
     ? kassaPosRemoveButtonClass(kassaLayoutPosChrome(kassaLayout))
