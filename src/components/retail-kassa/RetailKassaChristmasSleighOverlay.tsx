@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
 
+/** Eerste pass kort na opstarten; daarna elke 10 min. */
+const FIRST_PASS_MS = 60 * 1000
 const INTERVAL_MS = 10 * 60 * 1000
 const PASS_MS = 11_000
 
@@ -31,7 +33,7 @@ export function RetailKassaChristmasSleighOverlay({ enabled }: { enabled: boolea
     const firstId = window.setTimeout(() => {
       runPass()
       intervalId = window.setInterval(runPass, INTERVAL_MS)
-    }, INTERVAL_MS)
+    }, FIRST_PASS_MS)
 
     return () => {
       window.clearTimeout(firstId)
