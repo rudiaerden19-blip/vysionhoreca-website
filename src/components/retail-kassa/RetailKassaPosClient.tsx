@@ -103,7 +103,10 @@ import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDi
 import { RetailPackNavPickDialog } from '@/components/retail-kassa/RetailPackNavPickDialog'
 import { RetailFrozenNavSnowIcon } from '@/components/retail-kassa/RetailFrozenNavSnowIcon'
 import { RetailKassaChristmasSleighOverlay } from '@/components/retail-kassa/RetailKassaChristmasSleighOverlay'
-import { kassaSeasonalSleighEnabledForTenant } from '@/lib/kassa-seasonal-sleigh'
+import {
+  kassaSeasonalSleighEnabledForTenant,
+  kassaSeasonalSleighShouldOpenQuickMenu,
+} from '@/lib/kassa-seasonal-sleigh'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
@@ -405,7 +408,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
   const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
   const [quickMenuOpen, setQuickMenuOpen] = useState(() =>
-    kassaSeasonalSleighEnabledForTenant(tenant),
+    kassaSeasonalSleighShouldOpenQuickMenu(tenant),
   )
   const retailSleighTilesReady = useMemo(
     () =>
@@ -522,12 +525,6 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
     cache.invalidate(cacheKey('tenant_settings', tenant))
     return getTenantSettings(tenant).then(setTenantInfo)
   }, [tenant])
-
-  useEffect(() => {
-    if (retailSeasonalSleighEnabled) {
-      setQuickMenuOpen(true)
-    }
-  }, [retailSeasonalSleighEnabled])
 
   useEffect(() => {
     void reload()
@@ -4640,6 +4637,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
       <RetailKassaChristmasSleighOverlay
         enabled={retailSeasonalSleighEnabled}
         layoutReady={retailSleighTilesReady}
+        tenantSlug={tenant}
       />
     </div>
   )

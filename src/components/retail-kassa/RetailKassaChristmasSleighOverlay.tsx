@@ -4,36 +4,45 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RetailChristmasSleighSvg } from '@/components/retail-kassa/RetailChristmasSleighSvg'
 import styles from '@/components/retail-kassa/retail-kassa-christmas-sleigh.module.css'
+import {
+  kassaSeasonalSleighAlreadyPlayed,
+  markKassaSeasonalSleighPlayed,
+} from '@/lib/kassa-seasonal-sleigh'
 
 const PASS_MS = 9_500
 
 export function RetailKassaChristmasSleighOverlay({
   enabled,
   layoutReady,
+  tenantSlug,
 }: {
   enabled: boolean
   layoutReady: boolean
+  tenantSlug: string
 }) {
   const [passKey, setPassKey] = useState(0)
   const [active, setActive] = useState(false)
   const [mounted, setMounted] = useState(false)
-  /** Pas na daadwerkelijke start — voorkomt Strict Mode cleanup vóór eerste frame. */
-  const startedThisMountRef = useRef(false)
+  const startedPassRef = useRef(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
   useEffect(() => {
-    if (!enabled || !layoutReady || startedThisMountRef.current) return
+    if (!enabled || !layoutReady || !tenantSlug.trim()) return
+    if (kassaSeasonalSleighAlreadyPlayed(tenantSlug) || startedPassRef.current) return
 
     let hideTimer: number | undefined
     let rafInner: number | undefined
     let cancelled = false
 
     const runPass = () => {
-      if (cancelled || startedThisMountRef.current) return
-      startedThisMountRef.current = true
+      if (cancelled || startedPassRef.current || kassaSeasonalSleighAlreadyPlayed(tenantSlug)) {
+        return
+      }
+      startedPassRef.current = true
+      markKassaSeasonalSleighPlayed(tenantSlug)
       setPassKey((k) => k + 1)
       setActive(true)
       hideTimer = window.setTimeout(() => setActive(false), PASS_MS)
@@ -51,7 +60,7 @@ export function RetailKassaChristmasSleighOverlay({
       window.clearTimeout(fallbackTimer)
       if (hideTimer) window.clearTimeout(hideTimer)
     }
-  }, [enabled, layoutReady])
+  }, [enabled, layoutReady, tenantSlug])
 
   if (!mounted || !enabled || !active) return null
 
