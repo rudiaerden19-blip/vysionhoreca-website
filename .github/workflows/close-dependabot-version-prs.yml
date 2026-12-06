@@ -1,8 +1,11 @@
-# Sluit open Dependabot-versie-PR’s (geen merge). Handmatig: Actions → Run workflow.
+# Dependabot-PR’s direct sluiten (security updates negeren open-pull-requests-limit: 0).
+# Vercel: geen previews op dependabot/* (vercel.json ignoreCommand).
 name: Close Dependabot version PRs
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [opened, reopened]
   push:
     branches: [main]
     paths:
@@ -19,27 +22,37 @@ jobs:
         with:
           script: |
             const reason =
-              'Gesloten: geen auto dependency-bumps (zie .github/dependabot.yml, open-pull-requests-limit: 0). Alleen handmatige upgrades naar main.';
-            const { data: prs } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              per_page: 100,
-            });
-            const dependabot = prs.filter((pr) => pr.user?.login === 'dependabot[bot]');
-            core.info(`Open Dependabot PRs: ${dependabot.length}`);
-            for (const pr of dependabot) {
+              'Automatisch gesloten: geen Dependabot-merge naar main (alleen handmatige dep-upgrades). Alerts blijven in GitHub Security. Zet "Dependabot security updates" uit in repo Settings als je geen nieuwe PR’s wilt.';
+            const isPrEvent = context.payload.pull_request != null;
+            const toClose = [];
+            if (isPrEvent) {
+              const pr = context.payload.pull_request;
+              if (pr.user?.login === 'dependabot[bot]' && pr.state === 'open') {
+                toClose.push(pr);
+              }
+            } else {
+              const { data: prs } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                per_page: 100,
+              });
+              toClose.push(...prs.filter((pr) => pr.user?.login === 'dependabot[bot]'));
+            }
+            core.info(`Dependabot PRs to close: ${toClose.length}`);
+            for (const pr of toClose) {
+              const num = pr.number;
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: pr.number,
+                issue_number: num,
                 body: reason,
               });
               await github.rest.pulls.update({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                pull_number: pr.number,
+                pull_number: num,
                 state: 'closed',
               });
-              core.info(`Closed #${pr.number}: ${pr.title}`);
+              core.info(`Closed #${num}: ${pr.title}`);
             }
