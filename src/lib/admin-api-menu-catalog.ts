@@ -325,11 +325,13 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
       ...(opts.retailKgNav && retail_sale_unit === 'kg'
         ? { retail_kg_nav: retail_kg_nav === 'vis' ? 'vis' : 'groente' }
         : {}),
-      ...(opts.retailKgNav &&
-      retail_sale_unit !== 'kg' &&
-      (retail_kg_nav === 'diepvries' || retail_kg_nav === 'snacks_diepvries')
-        ? { retail_kg_nav }
-        : {}),
+      ...(opts.retailKgNav && retail_sale_unit === 'kg'
+        ? {}
+        : opts.retailKgNav && (retail_kg_nav === 'diepvries' || retail_kg_nav === 'snacks_diepvries')
+          ? { retail_kg_nav }
+          : opts.retailKgNav && retail_sale_unit !== 'kg' && retail_kg_nav == null
+            ? { retail_kg_nav: null }
+            : {}),
       ...(opts.includeRetailPromo && wantsRetailPromo
         ? {
             retail_promo_buy,
@@ -386,7 +388,11 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
     if (current.includeRetailPromo && isMissingRetailPromoColumn(m)) {
       return { ...current, includeRetailPromo: false }
     }
-    if (current.retailKgNav && /retail_kg_nav/i.test(m)) {
+    if (
+      current.retailKgNav &&
+      /retail_kg_nav/i.test(m) &&
+      (/does not exist|column|schema cache/i.test(m) && !/check constraint|violates check/i.test(m))
+    ) {
       return { ...current, retailKgNav: false }
     }
     if (current.retailUnitQuantity && /retail_unit_quantity/i.test(m)) {
