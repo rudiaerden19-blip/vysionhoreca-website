@@ -92,7 +92,7 @@ export function RetailFruitWeightDialog({
       aria-modal="true"
       data-testid={kgNav === 'vis' ? 'retail-vis-dialog' : 'retail-groente-dialog'}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#2a241e] shadow-2xl">
+      <div className="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#2a241e] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h2 className="text-lg font-bold text-white">
             {picked ? picked.name : labels.title}
@@ -103,31 +103,35 @@ export function RetailFruitWeightDialog({
         </div>
 
         {!picked ? (
-          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {fruitSkus.length === 0 ? (
-              <li className="px-3 py-10 text-center text-sm text-white/75">{labels.empty}</li>
+              <p className="px-3 py-10 text-center text-sm text-white/75">{labels.empty}</p>
             ) : (
-              fruitSkus.map((sku) => (
-                <li key={sku.lineKey}>
-                  <button
-                    type="button"
-                    data-testid={`retail-fruit-pick-${sku.productId}`}
-                    className="mb-1 flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-4 text-left touch-manipulation hover:bg-white/5"
-                    onClick={() => {
-                      setPicked(sku)
-                      setWeightDraft('')
-                      setBadWeight(false)
-                    }}
-                  >
-                    <span className="text-base font-bold text-white">{sku.name}</span>
-                    <span className="text-sm tabular-nums text-emerald-300">
-                      €{sku.price.toFixed(2)} {labels.perKg}
-                    </span>
-                  </button>
-                </li>
-              ))
+              <ul className="grid grid-cols-4 gap-2 sm:gap-2.5">
+                {fruitSkus.map((sku) => (
+                  <li key={sku.lineKey} className="min-w-0">
+                    <button
+                      type="button"
+                      data-testid={`retail-fruit-pick-${sku.productId}`}
+                      className="flex h-full min-h-[4.5rem] w-full flex-col items-start justify-between gap-1 rounded-xl border border-white/10 px-2.5 py-3 text-left touch-manipulation hover:bg-white/5 active:bg-white/10"
+                      onClick={() => {
+                        setPicked(sku)
+                        setWeightDraft('')
+                        setBadWeight(false)
+                      }}
+                    >
+                      <span className="line-clamp-3 w-full text-sm font-bold leading-snug text-white sm:text-[15px]">
+                        {sku.name}
+                      </span>
+                      <span className="w-full text-xs tabular-nums text-emerald-300 sm:text-sm">
+                        €{sku.price.toFixed(2)} {labels.perKg}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </ul>
+          </div>
         ) : (
           <div className="flex flex-col gap-3 p-4">
             <p className="text-center text-sm text-white/80">{labels.weightLabel}</p>
