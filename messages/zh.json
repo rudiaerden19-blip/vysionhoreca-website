@@ -2628,7 +2628,8 @@
       "retailKgPerToggle": "按公斤销售（收银台蔬菜或鱼类按钮，无条码）",
       "retailKgNavLabel": "收银按钮",
       "retailKgNavGroente": "蔬菜",
-      "retailKgNavVis": "鱼类"
+      "retailKgNavVis": "鱼类",
+      "retailDiepvriesToggle": "冷冻蔬菜 — 包装（无条码，收银 Diepvries 按钮）"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6744,6 +6745,10 @@
     "fruitButton": "Fruit",
     "groenteButton": "蔬菜",
     "visButton": "鱼类",
+    "diepvriesButton": "冷冻",
+    "diepvriesDialogTitle": "选择冷冻蔬菜",
+    "diepvriesDialogEmpty": "无冷冻品。产品：勾选冷冻蔬菜，设置包装价。",
+    "diepvriesPricePack": "/ 包",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "选择蔬菜",
     "visDialogTitle": "选择鱼类",

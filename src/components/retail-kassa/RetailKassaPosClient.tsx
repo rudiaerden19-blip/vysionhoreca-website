@@ -101,12 +101,14 @@ import {
 import { useRetailAdminOskFieldHandlers } from '@/lib/retail-admin-osk-field'
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import { RetailPriceFixDialog } from '@/components/retail-kassa/RetailPriceFixDialog'
+import { RetailDiepvriesPickDialog } from '@/components/retail-kassa/RetailDiepvriesPickDialog'
 import { RetailFruitWeightDialog } from '@/components/retail-kassa/RetailFruitWeightDialog'
 import {
   formatRetailWeightKgDisplay,
   retailPayableForWeightLine,
   retailSkuSoldByWeightKg,
   retailWeightedCartLineKey,
+  type RetailKassaNav,
   type RetailKgNav,
 } from '@/lib/retail-fruit-weight'
 import {
@@ -391,7 +393,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   const [importModalOpen, setImportModalOpen] = useState(false)
   const [importBusy, setImportBusy] = useState(false)
   const [importHighlight, setImportHighlight] = useState<'csv' |  'excel'| null>(null)
-  const [weightKgNavOpen, setWeightKgNavOpen] = useState<RetailKgNav | null>(null)
+  const [kassaNavOpen, setKassaNavOpen] = useState<RetailKassaNav | null>(null)
   const [quickMenuOpen, setQuickMenuOpen] = useState(false)
   const [numpadPanelVisible, setNumpadPanelVisible] = useState(false)
   const [numpadValue, setNumpadValue] = useState('')
@@ -472,9 +474,9 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
   }, [skus])
 
   useEffect(() => {
-    if (!weightKgNavOpen) return
+    if (!kassaNavOpen) return
     void reload({ fresh: true })
-  }, [weightKgNavOpen, reload])
+  }, [kassaNavOpen, reload])
 
   useEffect(() => {
     if (cart.length === 0) payLockRef.current = false
@@ -2739,10 +2741,25 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
         </div>
       ) : null}
 
+      <RetailDiepvriesPickDialog
+        open={kassaNavOpen === 'diepvries'}
+        skus={skus}
+        btnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
+        labels={{
+          title: t('retailKassaPage.diepvriesDialogTitle'),
+          empty: t('retailKassaPage.diepvriesDialogEmpty'),
+          pricePack: t('retailKassaPage.diepvriesPricePack'),
+        }}
+        onClose={() => setKassaNavOpen(null)}
+        onPick={(sku) => {
+          addToCart(sku, 1)
+          setKassaNavOpen(null)
+        }}
+      />
       {(['groente', 'vis'] as const).map((nav) => (
         <RetailFruitWeightDialog
           key={nav}
-          open={weightKgNavOpen === nav}
+          open={kassaNavOpen === nav}
           kgNav={nav}
           skus={skus}
           btnClass={kassaLayoutChromeBtnClass(kassaLayout, false)}
@@ -2763,7 +2780,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
             invalidWeight: t('retailKassaPage.fruitWeightInvalid'),
             perKg: t('retailKassaPage.fruitPerKg'),
           }}
-          onClose={() => setWeightKgNavOpen(null)}
+          onClose={() => setKassaNavOpen(null)}
           onAdd={(sku, kg) => addFruitKgToCart(sku, kg)}
         />
       ))}
@@ -3599,24 +3616,32 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               {t('retailKassaPage.customersButton')}
             </button>
             {mode === 'sales'
-              ? (['groente', 'vis'] as const).map((nav) => (
+              ? (['groente', 'vis', 'diepvries'] as const).map((nav) => (
                   <button
                     key={nav}
                     type="button"
-                    data-testid={nav === 'vis' ? 'retail-nav-vis' : 'retail-nav-groente'}
-                    aria-pressed={weightKgNavOpen === nav}
+                    data-testid={
+                      nav === 'vis'
+                        ? 'retail-nav-vis'
+                        : nav === 'diepvries'
+                          ? 'retail-nav-diepvries'
+                          : 'retail-nav-groente'
+                    }
+                    aria-pressed={kassaNavOpen === nav}
                     onClick={() => {
                       playClick()
                       closeArticleSearchKeyboard()
                       invalidateRetailPosSkuCache(tenant)
-                      setWeightKgNavOpen(nav)
+                      setKassaNavOpen(nav)
                     }}
                     className={retailFruitTopNavBtnClass}
                   >
                     {t(
                       nav === 'vis'
                         ? 'retailKassaPage.visButton'
-                        : 'retailKassaPage.groenteButton',
+                        : nav === 'diepvries'
+                          ? 'retailKassaPage.diepvriesButton'
+                          : 'retailKassaPage.groenteButton',
                     )}
                   </button>
                 ))

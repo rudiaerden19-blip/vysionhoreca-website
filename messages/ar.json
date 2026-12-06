@@ -2628,7 +2628,8 @@
       "retailKgPerToggle": "البيع بالكيلو (زر خضار أو سمك على نقطة البيع، بدون باركود)",
       "retailKgNavLabel": "زر نقطة البيع",
       "retailKgNavGroente": "خضار",
-      "retailKgNavVis": "سمك"
+      "retailKgNavVis": "سمك",
+      "retailDiepvriesToggle": "خضار مجمدة — عبوة (بدون باركود، زر Diepvries)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6744,6 +6745,10 @@
     "fruitButton": "Fruit",
     "groenteButton": "خضار",
     "visButton": "سمك",
+    "diepvriesButton": "مجمد",
+    "diepvriesDialogTitle": "اختر المجمد",
+    "diepvriesDialogEmpty": "لا منتجات مجمدة. فعّل «خضار مجمدة» في المنتج وحدد سعر العبوة.",
+    "diepvriesPricePack": "/ عبوة",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "اختر الخضار",
     "visDialogTitle": "اختر السمك",

@@ -2966,7 +2966,8 @@
       "retailKgPerToggle": "Sell by kg (Vegetables or Fish on POS, no barcode)",
       "retailKgNavLabel": "Show on POS button",
       "retailKgNavGroente": "Vegetables",
-      "retailKgNavVis": "Fish"
+      "retailKgNavVis": "Fish",
+      "retailDiepvriesToggle": "Frozen vegetables — pack (no barcode, Diepvries button on POS)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6703,6 +6704,10 @@
     "fruitButton": "Fruit",
     "groenteButton": "Vegetables",
     "visButton": "Fish",
+    "diepvriesButton": "Frozen veg",
+    "diepvriesDialogTitle": "Choose frozen vegetables",
+    "diepvriesDialogEmpty": "No frozen items. On the product: check «Frozen vegetables», set pack price.",
+    "diepvriesPricePack": "/ pack",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "Choose vegetables",
     "visDialogTitle": "Choose fish",

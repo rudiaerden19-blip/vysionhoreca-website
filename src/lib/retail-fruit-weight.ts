@@ -1,11 +1,20 @@
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 
-/** Kassa-knop Groente of Vis (allebei per kg). */
-export type RetailKgNav = 'groente' | 'vis'
+/** Kassa-knoppen boven retail POS. */
+export type RetailKassaNav = 'groente' | 'vis' | 'diepvries'
+
+/** Groente / vis: per kg. */
+export type RetailKgNav = Exclude<RetailKassaNav, 'diepvries'>
 
 export function normalizeRetailKgNav(raw: string | null | undefined): RetailKgNav {
   const v = (raw || '').trim().toLowerCase()
   return v === 'vis' ? 'vis' : 'groente'
+}
+
+export function normalizeRetailKassaNav(raw: string | null | undefined): RetailKassaNav | null {
+  const v = (raw || '').trim().toLowerCase()
+  if (v === 'vis' || v === 'diepvries' || v === 'groente') return v
+  return null
 }
 
 export function retailSkuSoldByWeightKg(sku: Pick<RetailPosSku, 'saleUnit'>): boolean {
@@ -40,11 +49,22 @@ export function formatRetailWeightKgDisplay(kg: number, locale = 'nl'): string {
 
 export function filterRetailWeightSkus(skus: RetailPosSku[], nav: RetailKgNav): RetailPosSku[] {
   return skus
+    .filter((s) => {
+      if (!retailSkuSoldByWeightKg(s) || s.price <= 0) return false
+      if (nav === 'vis') return s.kgNav === 'vis'
+      return s.kgNav !== 'vis' && s.kgNav !== 'diepvries'
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'nl'))
+}
+
+/** Verpakte diepvries — geen kg, geen barcode verplicht; tik = 1 in mandje. */
+export function filterRetailDiepvriesSkus(skus: RetailPosSku[]): RetailPosSku[] {
+  return skus
     .filter(
       (s) =>
-        retailSkuSoldByWeightKg(s) &&
-        s.price > 0 &&
-        normalizeRetailKgNav(s.kgNav) === nav,
+        !retailSkuSoldByWeightKg(s) &&
+        s.kgNav === 'diepvries' &&
+        s.price > 0,
     )
     .sort((a, b) => a.name.localeCompare(b.name, 'nl'))
 }

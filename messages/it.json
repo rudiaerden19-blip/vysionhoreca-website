@@ -2628,7 +2628,8 @@
       "retailKgPerToggle": "Vendita al kg (Verdura o Pesce in cassa, senza barcode)",
       "retailKgNavLabel": "Pulsante cassa",
       "retailKgNavGroente": "Verdura",
-      "retailKgNavVis": "Pesce"
+      "retailKgNavVis": "Pesce",
+      "retailDiepvriesToggle": "Verdure surgelate — confezione (no barcode, pulsante Diepvries)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6744,6 +6745,10 @@
     "fruitButton": "Frutta",
     "groenteButton": "Verdura",
     "visButton": "Pesce",
+    "diepvriesButton": "Diepvries",
+    "diepvriesDialogTitle": "Scegli surgelati",
+    "diepvriesDialogEmpty": "Nessun surgelato. Prodotto: spunta «Verdure surgelate», prezzo confezione.",
+    "diepvriesPricePack": "/ confezione",
     "fruitDialogTitle": "Scegli frutta",
     "groenteDialogTitle": "Scegli verdura",
     "visDialogTitle": "Scegli pesce",

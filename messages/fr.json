@@ -2128,7 +2128,8 @@
       "retailKgPerToggle": "Vente au kg (Légumes ou Poisson en caisse, pas de code-barres)",
       "retailKgNavLabel": "Bouton caisse",
       "retailKgNavGroente": "Légumes",
-      "retailKgNavVis": "Poisson"
+      "retailKgNavVis": "Poisson",
+      "retailDiepvriesToggle": "Légumes surgelés — emballage (pas de code-barres, bouton Diepvries)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6767,6 +6768,10 @@
     "fruitButton": "Fruits",
     "groenteButton": "Légumes",
     "visButton": "Poisson",
+    "diepvriesButton": "Diepvries",
+    "diepvriesDialogTitle": "Choisir surgelés",
+    "diepvriesDialogEmpty": "Aucun surgelé. Produit : cochez « Légumes surgelés », prix par emballage.",
+    "diepvriesPricePack": "/ emballage",
     "fruitDialogTitle": "Choisir un fruit",
     "groenteDialogTitle": "Choisir des légumes",
     "visDialogTitle": "Choisir du poisson",

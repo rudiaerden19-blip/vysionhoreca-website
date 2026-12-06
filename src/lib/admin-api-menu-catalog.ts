@@ -323,7 +323,10 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
       ...(opts.retailSaleUnit ? { retail_sale_unit } : {}),
       ...(opts.retailUnitQuantity ? { retail_unit_quantity } : {}),
       ...(opts.retailKgNav && retail_sale_unit === 'kg'
-        ? { retail_kg_nav: retail_kg_nav ?? 'groente' }
+        ? { retail_kg_nav: retail_kg_nav === 'vis' ? 'vis' : 'groente' }
+        : {}),
+      ...(opts.retailKgNav && retail_sale_unit !== 'kg' && retail_kg_nav === 'diepvries'
+        ? { retail_kg_nav: 'diepvries' }
         : {}),
       ...(opts.includeRetailPromo && wantsRetailPromo
         ? {

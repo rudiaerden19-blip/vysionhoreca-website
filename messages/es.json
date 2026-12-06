@@ -2628,7 +2628,8 @@
       "retailKgPerToggle": "Venta por kg (Verduras o Pescado en caja, sin código de barras)",
       "retailKgNavLabel": "Botón en caja",
       "retailKgNavGroente": "Verduras",
-      "retailKgNavVis": "Pescado"
+      "retailKgNavVis": "Pescado",
+      "retailDiepvriesToggle": "Verduras congeladas — envase (sin código, botón Diepvries)"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6744,6 +6745,10 @@
     "fruitButton": "Fruta",
     "groenteButton": "Verduras",
     "visButton": "Pescado",
+    "diepvriesButton": "Diepvries",
+    "diepvriesDialogTitle": "Elegir congelados",
+    "diepvriesDialogEmpty": "Sin congelados. Producto: marque «Verduras congeladas», precio por envase.",
+    "diepvriesPricePack": "/ envase",
     "fruitDialogTitle": "Elegir fruta",
     "groenteDialogTitle": "Elegir verduras",
     "visDialogTitle": "Elegir pescado",

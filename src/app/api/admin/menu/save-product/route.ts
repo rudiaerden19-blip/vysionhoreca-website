@@ -42,7 +42,7 @@ const MenuProductSchema = z
     color_label: z.string().nullable().optional(),
     catalog_mode: z.enum(['horeca', 'retail']).nullable().optional(),
     retail_sale_unit: z.enum(['stuk', 'doos', 'bak', 'pallet', 'kg']).nullable().optional(),
-    retail_kg_nav: z.enum(['groente', 'vis']).nullable().optional(),
+    retail_kg_nav: z.enum(['groente', 'vis', 'diepvries']).nullable().optional(),
     retail_unit_quantity: z.number().nullable().optional(),
     retail_promo_buy: z.number().nullable().optional(),
     retail_promo_free: z.number().nullable().optional(),

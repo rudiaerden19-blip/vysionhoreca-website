@@ -2628,7 +2628,8 @@
       "retailKgPerToggle": "キロ売り（レジの野菜または魚ボタン、バーコード不要）",
       "retailKgNavLabel": "レジボタン",
       "retailKgNavGroente": "野菜",
-      "retailKgNavVis": "魚"
+      "retailKgNavVis": "魚",
+      "retailDiepvriesToggle": "冷凍野菜 — パック（バーコード不要、Diepvriesボタン）"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6744,6 +6745,10 @@
     "fruitButton": "Fruit",
     "groenteButton": "野菜",
     "visButton": "魚",
+    "diepvriesButton": "冷凍",
+    "diepvriesDialogTitle": "冷凍野菜を選ぶ",
+    "diepvriesDialogEmpty": "冷凍品なし。商品で「冷凍野菜」にチェック、パック価格を入力。",
+    "diepvriesPricePack": "/ パック",
     "fruitDialogTitle": "Choose fruit",
     "groenteDialogTitle": "野菜を選ぶ",
     "visDialogTitle": "魚を選ぶ",
