@@ -9,6 +9,8 @@ on:
       - 'src/lib/kassa-azerty-osk-context.tsx'
       - 'src/components/kassa/KassaAzertyOskProvider.tsx'
       - 'src/__tests__/lib/retail-*.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/retail-verkoopprijs-sacred.yml'
   pull_request:
     paths:
@@ -17,18 +19,22 @@ on:
       - 'src/lib/kassa-azerty-osk-context.tsx'
       - 'src/components/kassa/KassaAzertyOskProvider.tsx'
       - 'src/__tests__/lib/retail-*.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
 
 jobs:
   contract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --testPathPatterns=retail-price-fix-typing --watchman=false
-      - run: npm test -- --testPathPatterns=retail-verkoopprijs-sacred-contract --watchman=false
-      - run: npm test -- --testPathPatterns=retail-system-keyboard --watchman=false
-      - run: npx tsc --noEmit
+          node-version: '22'
+          # Geen npm-cache: voorkomt kapotte node_modules + npm ci mismatch op CI.
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verkoopprijs sacred contract tests
+        run: npm run test:retail-verkoopprijs-sacred
