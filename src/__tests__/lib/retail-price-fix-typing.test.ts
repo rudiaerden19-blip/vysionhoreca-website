@@ -45,6 +45,11 @@ describe('retail verkoopprijs typen', () => {
     expect(priceField).not.toContain('readOnly')
     expect(priceField).not.toContain('disabled')
     expect(dialog).toContain('useRetailPriceFixOskFieldHandlers')
+    const adminOsk = fs.readFileSync(
+      path.join(process.cwd(), 'src/lib/retail-admin-osk-field.ts'),
+      'utf8',
+    )
+    expect(adminOsk).toMatch(/useRetailPriceFixOskFieldHandlers[\s\S]*bindActiveField/)
     expect(dialog).not.toContain('useLayoutEffect')
     expect(dialog).toContain('data-osk-next="true"')
   })

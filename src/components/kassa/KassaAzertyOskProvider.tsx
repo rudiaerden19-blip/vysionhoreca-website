@@ -338,10 +338,7 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
         focusOutTimerRef.current = undefined
         const active = document.activeElement
         if (isKassaAzertyOskTextTarget(active)) {
-          activeRef.current = active
-          if (shouldOpenAzertyOskForFieldFocus(manualOpen, keyboardPinned, active)) {
-            setVisible(true)
-          }
+          attachField(active)
           return
         }
         if (manualOpen && (keyboardPinned || lineNoteFieldActive)) {
@@ -386,6 +383,15 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
     }, 400)
   }, [hideKeyboard])
 
+  const bindActiveField = useCallback(
+    (el: HTMLInputElement | HTMLTextAreaElement) => {
+      suppressedRef.current = false
+      clearFocusOutTimer()
+      attachField(el)
+    },
+    [attachField, clearFocusOutTimer],
+  )
+
   const onToggleKeyboardPinned = useCallback(() => {
     if (keyboardPinned) {
       hideKeyboard(true)
@@ -428,8 +434,10 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
       manualToggleEnabled: manualOpen,
       keyboardPinned,
       toggleKeyboard: onToggleKeyboardPinned,
+      bindActiveField,
     }),
     [
+      bindActiveField,
       dismissAzertyOsk,
       keyboardPinned,
       manualOpen,

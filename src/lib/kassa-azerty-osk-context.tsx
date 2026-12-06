@@ -32,6 +32,7 @@ export type KassaAzertyOskChrome = {
   manualToggleEnabled: boolean
   keyboardPinned: boolean
   toggleKeyboard: () => void
+  bindActiveField: (el: HTMLInputElement | HTMLTextAreaElement) => void
 }
 
 export const KassaAzertyOskContext = createContext<KassaAzertyOskChrome | null>(null)
