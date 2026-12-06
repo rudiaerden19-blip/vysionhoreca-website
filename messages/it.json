@@ -4159,7 +4159,24 @@
       "Gio",
       "Ven",
       "Sab"
-    ]
+    ],
+    "retailMargin": {
+      "title": "Margine per prodotto (cassa retail)",
+      "subtitle": "Inserisci il prezzo di acquisto. Il prezzo di vendita viene dai prodotti. IVA per articolo — utile per unità = vendita − acquisto.",
+      "searchPlaceholder": "Cerca prodotto…",
+      "empty": "Nessun prodotto attivo.",
+      "loadError": "Impossibile caricare i margini.",
+      "saveError": "Salvataggio non riuscito.",
+      "migrationHint": "Eseguire la migrazione retail margin in Supabase (colonna retail_margin_btw_percentage).",
+      "colProduct": "Prodotto",
+      "colPurchase": "Prezzo acquisto",
+      "colSale": "Prezzo vendita",
+      "colVat": "IVA",
+      "colProfit": "Utile / pz.",
+      "exclShort": "escl.",
+      "formula": "Utile ivato = prezzo vendita − prezzo acquisto. Escl. con IVA scelta.",
+      "totalHint": "Somma utile per unità ({count} righe con acquisto): €{sum}."
+    }
   },
   "popularPage": {
     "title": "Articoli popolari",

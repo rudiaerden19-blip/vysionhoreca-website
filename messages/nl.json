@@ -4760,7 +4760,24 @@
       "Do",
       "Vr",
       "Za"
-    ]
+    ],
+    "retailMargin": {
+      "title": "Marge per product (winkelkassa)",
+      "subtitle": "Aankoopprijs vul je hier in. De verkoopprijs leest het systeem af van je producten. Kies BTW per artikel — winst per stuk = verkoop − aankoop.",
+      "searchPlaceholder": "Zoek artikel…",
+      "empty": "Geen actieve producten gevonden.",
+      "loadError": "Margegegevens konden niet geladen worden.",
+      "saveError": "Opslaan mislukt.",
+      "migrationHint": "Voer de retail-marge migratie uit in Supabase (kolom retail_margin_btw_percentage).",
+      "colProduct": "Product",
+      "colPurchase": "Aankoopprijs",
+      "colSale": "Verkoopprijs",
+      "colVat": "BTW",
+      "colProfit": "Winst / stuk",
+      "exclShort": "excl.",
+      "formula": "Winst incl. = verkoopprijs − aankoopprijs (beide zoals ingevuld). Excl. gebruikt de gekozen BTW.",
+      "totalHint": "Som winst per stuk (alleen regels met aankoopprijs) over {count} artikelen in lijst: €{sum}."
+    }
   },
   "popularPage": {
     "title": "Populaire items",

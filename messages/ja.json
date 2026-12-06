@@ -4159,7 +4159,24 @@
       "木",
       "金",
       "土"
-    ]
+    ],
+    "retailMargin": {
+      "title": "商品別マージン（小売レジ）",
+      "subtitle": "仕入価格を入力。販売価格は商品から自動取得。商品ごとにVAT — 利益/個 = 販売 − 仕入。",
+      "searchPlaceholder": "商品を検索…",
+      "empty": "有効な商品がありません。",
+      "loadError": "マージンデータを読み込めませんでした。",
+      "saveError": "保存に失敗しました。",
+      "migrationHint": "Supabaseで retail margin マイグレーションを実行してください。",
+      "colProduct": "商品",
+      "colPurchase": "仕入価格",
+      "colSale": "販売価格",
+      "colVat": "VAT",
+      "colProfit": "利益/個",
+      "exclShort": "税抜",
+      "formula": "税込利益 = 販売価格 − 仕入価格。税抜は選択VATで計算。",
+      "totalHint": "仕入あり {count} 行の利益合計: €{sum}。"
+    }
   },
   "popularPage": {
     "title": "人気商品",

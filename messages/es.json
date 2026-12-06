@@ -4159,7 +4159,24 @@
       "Do",
       "Vr",
       "Za"
-    ]
+    ],
+    "retailMargin": {
+      "title": "Margen por producto (TPV retail)",
+      "subtitle": "Introduce el precio de compra. El precio de venta se lee de tus productos. IVA por artículo — beneficio por unidad = venta − compra.",
+      "searchPlaceholder": "Buscar producto…",
+      "empty": "No hay productos activos.",
+      "loadError": "No se pudieron cargar los márgenes.",
+      "saveError": "Error al guardar.",
+      "migrationHint": "Ejecuta la migración retail margin en Supabase (columna retail_margin_btw_percentage).",
+      "colProduct": "Producto",
+      "colPurchase": "Precio compra",
+      "colSale": "Precio venta",
+      "colVat": "IVA",
+      "colProfit": "Beneficio / ud.",
+      "exclShort": "sin IVA",
+      "formula": "Beneficio con IVA = precio venta − precio compra. Sin IVA según el IVA elegido.",
+      "totalHint": "Suma beneficio por unidad ({count} líneas con compra): €{sum}."
+    }
   },
   "popularPage": {
     "title": "Artículos populares",

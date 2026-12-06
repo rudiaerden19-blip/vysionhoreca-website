@@ -1,4 +1,8 @@
 import { getServerSupabaseClient } from '@/lib/supabase-server'
+import {
+  normalizeRetailMarginBtw,
+  type RetailMarginProductRow,
+} from '@/lib/retail-product-margin'
 import { createZohoMailTransport, assertZohoSmtpConfigured } from '@/lib/zoho-smtp'
 
 export type RetailSupplier = {
@@ -50,6 +54,90 @@ export async function listRetailPurchaseProducts(tenantSlug: string) {
     .order('name')
   if (error) return { ok: false as const, error: error.message, products: [] }
   return { ok: true as const, products: data ?? [] }
+}
+
+export async function listRetailMarginProducts(tenantSlug: string) {
+  const supabase = getServerSupabaseClient()
+  if (!supabase) return { ok: false as const, error: 'db_unavailable', products: [] as RetailMarginProductRow[] }
+
+  const { data, error } = await supabase
+    .from('menu_products')
+    .select('id, name, price, cost_price, category_id, retail_margin_btw_percentage')
+    .eq('tenant_slug', tenantSlug)
+    .eq('is_active', true)
+    .order('name')
+
+  if (error) {
+    if (/retail_margin_btw_percentage|column .* does not exist/i.test(error.message)) {
+      return {
+        ok: false as const,
+        error: 'migration_required',
+        products: [] as RetailMarginProductRow[],
+      }
+    }
+    return { ok: false as const, error: error.message, products: [] as RetailMarginProductRow[] }
+  }
+
+  const rows = data ?? []
+  const categoryIds = [...new Set(rows.map((r) => r.category_id).filter(Boolean))] as string[]
+  const categoryBtw = new Map<string, number>()
+
+  if (categoryIds.length > 0) {
+    const { data: cats } = await supabase
+      .from('menu_categories')
+      .select('id, default_btw_percentage')
+      .eq('tenant_slug', tenantSlug)
+      .in('id', categoryIds)
+    for (const c of cats ?? []) {
+      if (c.id) {
+        categoryBtw.set(c.id, normalizeRetailMarginBtw(c.default_btw_percentage, 21))
+      }
+    }
+  }
+
+  const products: RetailMarginProductRow[] = rows.map((r) => {
+    const catBtw = r.category_id ? categoryBtw.get(r.category_id) : undefined
+    return {
+      id: r.id,
+      name: r.name,
+      price: Number(r.price) || 0,
+      cost_price: r.cost_price == null ? null : Number(r.cost_price),
+      category_id: r.category_id,
+      retail_margin_btw_percentage:
+        r.retail_margin_btw_percentage == null ? null : Number(r.retail_margin_btw_percentage),
+      effective_margin_btw: normalizeRetailMarginBtw(
+        r.retail_margin_btw_percentage ?? catBtw ?? 21,
+        21,
+      ),
+    }
+  })
+
+  return { ok: true as const, products }
+}
+
+export async function saveRetailMarginFields(
+  tenantSlug: string,
+  productId: string,
+  patch: { cost_price?: number | null; retail_margin_btw_percentage?: number | null },
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getServerSupabaseClient()
+  if (!supabase) return { ok: false, error: 'db_unavailable' }
+  const update: Record<string, unknown> = {}
+  if (patch.cost_price !== undefined) {
+    update.cost_price = patch.cost_price
+  }
+  if (patch.retail_margin_btw_percentage !== undefined) {
+    update.retail_margin_btw_percentage =
+      patch.retail_margin_btw_percentage == null
+        ? null
+        : normalizeRetailMarginBtw(patch.retail_margin_btw_percentage, 21)
+  }
+  const { error } = await supabase
+    .from('menu_products')
+    .update(update)
+    .eq('tenant_slug', tenantSlug)
+    .eq('id', productId)
+  return error ? { ok: false, error: error.message } : { ok: true }
 }
 
 export async function saveRetailPurchaseFields(

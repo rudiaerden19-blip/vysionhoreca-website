@@ -3659,7 +3659,24 @@
       "Jeu",
       "Ven",
       "Sam"
-    ]
+    ],
+    "retailMargin": {
+      "title": "Marge par produit (caisse retail)",
+      "subtitle": "Saisissez le prix d'achat. Le prix de vente vient de vos produits. TVA par article — marge par unité = vente − achat.",
+      "searchPlaceholder": "Rechercher un article…",
+      "empty": "Aucun produit actif.",
+      "loadError": "Impossible de charger les marges.",
+      "saveError": "Échec de l'enregistrement.",
+      "migrationHint": "Exécutez la migration retail margin dans Supabase (colonne retail_margin_btw_percentage).",
+      "colProduct": "Produit",
+      "colPurchase": "Prix d'achat",
+      "colSale": "Prix de vente",
+      "colVat": "TVA",
+      "colProfit": "Marge / unité",
+      "exclShort": "HT",
+      "formula": "Marge TTC = prix de vente − prix d'achat. HT selon la TVA choisie.",
+      "totalHint": "Somme des marges unitaires ({count} lignes avec prix d'achat) : €{sum}."
+    }
   },
   "popularPage": {
     "title": "Articles populaires",

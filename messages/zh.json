@@ -4159,7 +4159,24 @@
       "四",
       "五",
       "六"
-    ]
+    ],
+    "retailMargin": {
+      "title": "单品毛利（零售收银）",
+      "subtitle": "填写进货价；售价从产品自动读取。每品选择增值税 — 单件利润 = 售价 − 进货价。",
+      "searchPlaceholder": "搜索产品…",
+      "empty": "没有有效产品。",
+      "loadError": "无法加载毛利数据。",
+      "saveError": "保存失败。",
+      "migrationHint": "请在 Supabase 执行 retail margin 迁移。",
+      "colProduct": "产品",
+      "colPurchase": "进货价",
+      "colSale": "售价",
+      "colVat": "增值税",
+      "colProfit": "利润/件",
+      "exclShort": "不含税",
+      "formula": "含税利润 = 售价 − 进货价；不含税按所选税率计算。",
+      "totalHint": "列表中有进货价的 {count} 行利润合计：€{sum}。"
+    }
   },
   "popularPage": {
     "title": "热门商品",

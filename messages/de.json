@@ -3659,7 +3659,24 @@
       "Do",
       "Vr",
       "Za"
-    ]
+    ],
+    "retailMargin": {
+      "title": "Marge pro Produkt (Einzelhandel-Kasse)",
+      "subtitle": "Einkaufspreis hier eingeben. Verkaufspreis kommt aus den Produkten. MwSt. pro Artikel — Gewinn pro Stück = Verkauf − Einkauf.",
+      "searchPlaceholder": "Artikel suchen…",
+      "empty": "Keine aktiven Produkte.",
+      "loadError": "Margendaten konnten nicht geladen werden.",
+      "saveError": "Speichern fehlgeschlagen.",
+      "migrationHint": "Retail-Margin-Migration in Supabase ausführen (Spalte retail_margin_btw_percentage).",
+      "colProduct": "Produkt",
+      "colPurchase": "Einkaufspreis",
+      "colSale": "Verkaufspreis",
+      "colVat": "MwSt.",
+      "colProfit": "Gewinn / Stück",
+      "exclShort": "exkl.",
+      "formula": "Gewinn inkl. = Verkaufspreis − Einkaufspreis. Exkl. mit gewählter MwSt.",
+      "totalHint": "Summe Gewinn pro Stück ({count} Zeilen mit Einkaufspreis): €{sum}."
+    }
   },
   "popularPage": {
     "title": "Beliebte Artikel",
