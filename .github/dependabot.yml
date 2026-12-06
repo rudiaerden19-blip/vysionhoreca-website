@@ -1,24 +1,17 @@
-# Alleen dependency-PR’s voor de website-root (Next.js). Geen auto-merge.
-# Alerts zelf: GitHub → Settings → Security → Dependabot alerts → Enable.
+# Geen Dependabot-versie-PR’s (voorkomt Vercel-preview-spam en Next 14→16 e.d.).
+# Wel in GitHub Settings → Security:
+#   - Dependabot alerts: Enable
+#   - Dependabot security updates: optioneel (alleen echte CVE-fixes, handmatig mergen)
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-      time: '09:00'
-      timezone: Europe/Brussels
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: chore
-      include: scope
-    groups:
-      npm-development:
-        dependency-type: development
-        patterns:
-          - '*'
-      npm-production-patch:
-        dependency-type: production
-        update-types:
-          - patch
+      interval: monthly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: npm
+    directory: /apps/vysion-print-agent
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0

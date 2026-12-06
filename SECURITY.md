@@ -18,5 +18,6 @@ We reageren zo snel mogelijk (doel: binnen enkele werkdagen) en houden je op de 
 
 ## Dependency-updates
 
-- **Dependabot alerts** zet je aan onder GitHub → Settings → Security (lost dit bestand niet automatisch in).
-- Geautomatiseerde update-PR’s (indien geconfigureerd) worden handmatig gereviewd; er is geen auto-merge naar `main`.
+- **Dependabot alerts** aan onder GitHub → Settings → Security.
+- **Geen** wekelijkse “bump all deps”-PR’s (`open-pull-requests-limit: 0` in `.github/dependabot.yml`) — grote upgrades (bijv. Next major) horen bewust, niet via auto-PR.
+- Optioneel: **Dependabot security updates** voor CVE-fix-PR’s; altijd handmatig reviewen en `npm run lockfile:sync-ci` vóór merge naar `main`.
