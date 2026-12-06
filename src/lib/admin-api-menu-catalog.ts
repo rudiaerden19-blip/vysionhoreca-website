@@ -296,12 +296,15 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
 
   const persist = async (opts: {
     includeZoom: boolean
-    includeRetailPackaging: boolean
+    retailSaleUnit: boolean
+    retailUnitQuantity: boolean
+    retailKgNav: boolean
     includeRetailPromo: boolean
   }) => {
     const {
       retail_sale_unit,
       retail_unit_quantity,
+      retail_kg_nav,
       retail_promo_buy,
       retail_promo_free,
       retail_promo_from,
@@ -309,10 +312,20 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
       retail_promo_partner_id,
       ...baseWithoutRetailExtras
     } = baseProduct as MenuProduct
+    const wantsRetailPromo =
+      retail_promo_buy != null ||
+      retail_promo_free != null ||
+      retail_promo_from != null ||
+      retail_promo_until != null ||
+      retail_promo_partner_id != null
     const core = {
       ...baseWithoutRetailExtras,
-      ...(opts.includeRetailPackaging ? { retail_sale_unit, retail_unit_quantity } : {}),
-      ...(opts.includeRetailPromo
+      ...(opts.retailSaleUnit ? { retail_sale_unit } : {}),
+      ...(opts.retailUnitQuantity ? { retail_unit_quantity } : {}),
+      ...(opts.retailKgNav && retail_sale_unit === 'kg'
+        ? { retail_kg_nav: retail_kg_nav ?? 'groente' }
+        : {}),
+      ...(opts.includeRetailPromo && wantsRetailPromo
         ? {
             retail_promo_buy,
             retail_promo_free,
@@ -342,79 +355,66 @@ export async function saveMenuProduct(product: MenuProduct): Promise<{ data: Men
       : adminDb.insert<MenuProduct[]>('menu_products', payload, { tenantSlug: tenant, select: '*'})
   }
 
-  const isMissingRetailPackagingColumn = (msg: string) =>
-    /retail_sale_unit|retail_unit_quantity/i.test(msg)
   const isMissingRetailPromoColumn = (msg: string) =>
-    /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(msg)
+    /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(
+      msg,
+    )
 
-  /** Zelfde als categorieën: geen blind upsert — id wordt door de proxy gestript → zou dubbele rijen geven. */
-  let r = await persist({ includeZoom: true, includeRetailPackaging: true, includeRetailPromo: true })
+  const wantsRetailPromo =
+    product.retail_promo_buy != null ||
+    product.retail_promo_free != null ||
+    product.retail_promo_from != null ||
+    product.retail_promo_until != null ||
+    product.retail_promo_partner_id != null
 
-  if (r.ok) {
-    return wrapOk(r.data)
+  type PersistFlags = Parameters<typeof persist>[0]
+  let flags: PersistFlags = {
+    includeZoom: true,
+    retailSaleUnit: true,
+    retailUnitQuantity: true,
+    retailKgNav: true,
+    includeRetailPromo: true,
   }
 
-  if (isMissingRetailPromoColumn(r.error || '')) {
-    const wantsPromo =
-      product.retail_promo_buy != null ||
-      product.retail_promo_free != null ||
-      product.retail_promo_from != null ||
-      product.retail_promo_until != null ||
-      product.retail_promo_partner_id != null
-    if (!wantsPromo) {
-      const rPromo = await persist({
-        includeZoom: true,
-        includeRetailPackaging: true,
-        includeRetailPromo: false,
-      })
-      if (rPromo.ok) return wrapOk(rPromo.data)
-      r = rPromo
+  const relaxFlags = (message: string, current: PersistFlags): PersistFlags | null => {
+    const m = message.toLowerCase()
+    if (current.includeRetailPromo && isMissingRetailPromoColumn(m)) {
+      return { ...current, includeRetailPromo: false }
     }
-  }
-
-  if (isMissingRetailPackagingColumn(r.error || '')) {
-    const rRetail = await persist({
-      includeZoom: true,
-      includeRetailPackaging: false,
-      includeRetailPromo: !isMissingRetailPromoColumn(r.error || ''),
-    })
-    if (rRetail.ok) return wrapOk(rRetail.data)
-    r = rRetail
-  }
-
-  // Fallback: kolom kassa_image_zoom mist nog in DB? probeer zonder.
-  if (/kassa_image_zoom/i.test(r.error || '')) {
-    const r2 = await persist({
-      includeZoom: false,
-      includeRetailPackaging: true,
-      includeRetailPromo: true,
-    })
-    if (r2.ok) return wrapOk(r2.data)
-    if (isMissingRetailPromoColumn(r2.error || '')) {
-      const rPromo = await persist({
-        includeZoom: false,
-        includeRetailPackaging: true,
-        includeRetailPromo: false,
-      })
-      if (rPromo.ok) return wrapOk(rPromo.data)
-      r = rPromo
-    } else {
-      r = r2
+    if (current.retailKgNav && /retail_kg_nav/i.test(m)) {
+      return { ...current, retailKgNav: false }
     }
-    if (isMissingRetailPackagingColumn(r.error || '')) {
-      const r3 = await persist({
-        includeZoom: false,
-        includeRetailPackaging: false,
-        includeRetailPromo: false,
-      })
-      if (r3.ok) return wrapOk(r3.data)
-      return { data: null, error: r3.error }
+    if (current.retailUnitQuantity && /retail_unit_quantity/i.test(m)) {
+      return { ...current, retailUnitQuantity: false }
     }
-    return { data: null, error: r.error }
+    if (current.retailSaleUnit && /retail_sale_unit/i.test(m)) {
+      return { ...current, retailSaleUnit: false, retailKgNav: false }
+    }
+    if (current.includeZoom && /kassa_image_zoom/i.test(m)) {
+      return { ...current, includeZoom: false }
+    }
+    return null
   }
 
-  console.error('Error saving menu product:', r.error)
-  return { data: null, error: r.error }
+  let lastError = 'Opslaan mislukt'
+  for (let step = 0; step < 10; step++) {
+    const r = await persist(flags)
+    if (r.ok) return wrapOk(r.data)
+    lastError = r.error || lastError
+    const next = relaxFlags(r.error || '', flags)
+    if (!next) break
+    if (flags.includeRetailPromo && !next.includeRetailPromo && wantsRetailPromo) {
+      return {
+        data: null,
+        error:
+          'Promotie-kolommen ontbreken nog in Supabase (retail_promo_*). Vraag migratie of laat promotievelden leeg.',
+      }
+    }
+    flags = next
+  }
+
+  console.error('Error saving menu product:', lastError)
+  return { data: null, error: lastError }
 }
 
 /** Product + optioneel optie-koppelingen in één server-request (producten-modal). */
