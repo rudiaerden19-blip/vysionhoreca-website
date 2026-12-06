@@ -4765,7 +4765,7 @@
       "title": "Marge per product (winkelkassa)",
       "subtitle": "Aankoopprijs vul je hier in. De verkoopprijs leest het systeem af van je producten. Kies BTW per artikel — winst per stuk = verkoop − aankoop.",
       "searchPlaceholder": "Zoek artikel…",
-      "empty": "Geen actieve producten gevonden.",
+      "empty": "Geen producten in je catalogus (zelfde lijst als Producten).",
       "loadError": "Margegegevens konden niet geladen worden.",
       "saveError": "Opslaan mislukt.",
       "migrationHint": "Voer de retail-marge migratie uit in Supabase (kolom retail_margin_btw_percentage).",
