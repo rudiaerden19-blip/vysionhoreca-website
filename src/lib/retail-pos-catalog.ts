@@ -206,14 +206,24 @@ async function fetchRetailPosSkusFromDb(tenantSlug: string): Promise<RetailPosSk
   let prodRows: ProductRow[] | null = null
   if (promoRes.error) {
     if (/retail_kg_nav/i.test(promoRes.error.message)) {
-      const legacyPromo = await supabase
+      const kgNavPromo = await supabase
         .from('menu_products')
-        .select(PRODUCT_SELECT_PROMO_LEGACY)
+        .select(PRODUCT_SELECT_KG_NAV)
         .eq('tenant_slug', tenantSlug)
         .eq('is_active', true)
         .order('name')
-      if (!legacyPromo.error) {
-        prodRows = (legacyPromo.data || []) as ProductRow[]
+      if (!kgNavPromo.error) {
+        prodRows = (kgNavPromo.data || []) as ProductRow[]
+      } else {
+        const legacyPromo = await supabase
+          .from('menu_products')
+          .select(PRODUCT_SELECT_PROMO_LEGACY)
+          .eq('tenant_slug', tenantSlug)
+          .eq('is_active', true)
+          .order('name')
+        if (!legacyPromo.error) {
+          prodRows = (legacyPromo.data || []) as ProductRow[]
+        }
       }
     }
     const missingCol =
@@ -224,12 +234,37 @@ async function fetchRetailPosSkusFromDb(tenantSlug: string): Promise<RetailPosSk
     if (missingCol) {
       const unitRes = await supabase
         .from('menu_products')
-        .select(PRODUCT_SELECT_UNIT)
+        .select(PRODUCT_SELECT_KG_NAV)
         .eq('tenant_slug', tenantSlug)
         .eq('is_active', true)
         .order('name')
       if (!unitRes.error) {
         prodRows = (unitRes.data || []) as ProductRow[]
+      } else if (/retail_kg_nav/i.test(unitRes.error.message)) {
+        const unitOnly = await supabase
+          .from('menu_products')
+          .select(PRODUCT_SELECT_UNIT)
+          .eq('tenant_slug', tenantSlug)
+          .eq('is_active', true)
+          .order('name')
+        if (!unitOnly.error) {
+          prodRows = (unitOnly.data || []) as ProductRow[]
+        } else if (/retail_sale_unit/i.test(unitOnly.error.message)) {
+          const baseRes = await supabase
+            .from('menu_products')
+            .select(PRODUCT_SELECT)
+            .eq('tenant_slug', tenantSlug)
+            .eq('is_active', true)
+            .order('name')
+          if (baseRes.error) {
+            console.warn('[retail-pos] products:', baseRes.error.message)
+            return []
+          }
+          prodRows = (baseRes.data || []) as ProductRow[]
+        } else {
+          console.warn('[retail-pos] products:', unitOnly.error.message)
+          return []
+        }
       } else if (/retail_sale_unit/i.test(unitRes.error.message)) {
         const baseRes = await supabase
           .from('menu_products')
