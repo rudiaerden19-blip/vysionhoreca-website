@@ -2624,7 +2624,11 @@
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
       "pricePerKg": "Price per kg (€)",
-      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, Fruit button on POS)"
+      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, Fruit button on POS)",
+      "retailKgPerToggle": "キロ売り（レジの野菜または魚ボタン、バーコード不要）",
+      "retailKgNavLabel": "レジボタン",
+      "retailKgNavGroente": "野菜",
+      "retailKgNavVis": "魚"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6738,8 +6742,14 @@
     "storeCreditErrorInsufficientBalance": "Insufficient credit.",
     "storeCreditErrorRedeemFailed": "Could not apply store credit.",
     "fruitButton": "Fruit",
+    "groenteButton": "野菜",
+    "visButton": "魚",
     "fruitDialogTitle": "Choose fruit",
+    "groenteDialogTitle": "野菜を選ぶ",
+    "visDialogTitle": "魚を選ぶ",
     "fruitDialogEmpty": "No fruit in the list. Check «Fruit per kg» on the product and set a price.",
+    "groenteDialogEmpty": "野菜がありません。商品：キロ売り＋野菜ボタン、価格を入力。",
+    "visDialogEmpty": "魚がありません。商品：キロ売り＋魚ボタン、価格を入力。",
     "fruitWeightLabel": "Weight from scale (kg)",
     "fruitAddToCart": "Add to cart",
     "fruitWeightInvalid": "Enter a valid weight.",

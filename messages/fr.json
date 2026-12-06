@@ -2124,7 +2124,11 @@
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
       "pricePerKg": "Prix au kilo (€)",
-      "retailFruitPerKgToggle": "Fruits — vente au kg (pas de code-barres, bouton Fruits en caisse)"
+      "retailFruitPerKgToggle": "Fruits — vente au kg (pas de code-barres, bouton Fruits en caisse)",
+      "retailKgPerToggle": "Vente au kg (Légumes ou Poisson en caisse, pas de code-barres)",
+      "retailKgNavLabel": "Bouton caisse",
+      "retailKgNavGroente": "Légumes",
+      "retailKgNavVis": "Poisson"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6761,8 +6765,14 @@
     "storeCreditErrorInsufficientBalance": "Solde insuffisant.",
     "storeCreditErrorRedeemFailed": "Impossible d'appliquer l'avoir.",
     "fruitButton": "Fruits",
+    "groenteButton": "Légumes",
+    "visButton": "Poisson",
     "fruitDialogTitle": "Choisir un fruit",
+    "groenteDialogTitle": "Choisir des légumes",
+    "visDialogTitle": "Choisir du poisson",
     "fruitDialogEmpty": "Aucun fruit. Sur le produit : cochez « Fruit au kg » et indiquez un prix.",
+    "groenteDialogEmpty": "Aucun légume. Produit : vente au kg + bouton Légumes, indiquez un prix.",
+    "visDialogEmpty": "Aucun poisson. Produit : vente au kg + bouton Poisson, indiquez un prix.",
     "fruitWeightLabel": "Poids de la balance (kg)",
     "fruitAddToCart": "Au panier",
     "fruitWeightInvalid": "Saisissez un poids valide.",

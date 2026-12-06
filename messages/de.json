@@ -2124,7 +2124,11 @@
       "retailPricePackHintSingle": "Prijs = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Prijs = per 1 {unit} met {n} stuks (1 scan = 1 {unit}).",
       "pricePerKg": "Preis pro Kilogramm (€)",
-      "retailFruitPerKgToggle": "Obst — Verkauf pro kg (kein Barcode, Kassenknopf Obst)"
+      "retailFruitPerKgToggle": "Obst — Verkauf pro kg (kein Barcode, Kassenknopf Obst)",
+      "retailKgPerToggle": "Verkauf pro kg (Gemüse oder Fisch an der Kasse, kein Barcode)",
+      "retailKgNavLabel": "Kassenknopf",
+      "retailKgNavGroente": "Gemüse",
+      "retailKgNavVis": "Fisch"
     },
     "productIntake": {
       "title": "Mit Handy scannen",
@@ -6761,8 +6765,14 @@
     "storeCreditErrorInsufficientBalance": "Nicht genug Guthaben.",
     "storeCreditErrorRedeemFailed": "Guthaben konnte nicht verrechnet werden.",
     "fruitButton": "Obst",
+    "groenteButton": "Gemüse",
+    "visButton": "Fisch",
     "fruitDialogTitle": "Obst wählen",
+    "groenteDialogTitle": "Gemüse wählen",
+    "visDialogTitle": "Fisch wählen",
     "fruitDialogEmpty": "Kein Obst in der Liste. Beim Produkt «Obst pro kg» aktivieren und Preis eintragen.",
+    "groenteDialogEmpty": "Kein Gemüse in der Liste. Produkt: pro kg + Knopf Gemüse, Preis eintragen.",
+    "visDialogEmpty": "Kein Fisch in der Liste. Produkt: pro kg + Knopf Fisch, Preis eintragen.",
     "fruitWeightLabel": "Gewicht von der Waage (kg)",
     "fruitAddToCart": "In den Warenkorb",
     "fruitWeightInvalid": "Gültiges Gewicht eingeben.",

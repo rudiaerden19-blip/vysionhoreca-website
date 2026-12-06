@@ -2624,7 +2624,11 @@
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
       "pricePerKg": "Prezzo al chilo (€)",
-      "retailFruitPerKgToggle": "Frutta — vendita al kg (senza barcode, pulsante Frutta in cassa)"
+      "retailFruitPerKgToggle": "Frutta — vendita al kg (senza barcode, pulsante Frutta in cassa)",
+      "retailKgPerToggle": "Vendita al kg (Verdura o Pesce in cassa, senza barcode)",
+      "retailKgNavLabel": "Pulsante cassa",
+      "retailKgNavGroente": "Verdura",
+      "retailKgNavVis": "Pesce"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6738,8 +6742,14 @@
     "storeCreditErrorInsufficientBalance": "Saldo insufficiente.",
     "storeCreditErrorRedeemFailed": "Impossibile applicare il buono.",
     "fruitButton": "Frutta",
+    "groenteButton": "Verdura",
+    "visButton": "Pesce",
     "fruitDialogTitle": "Scegli frutta",
+    "groenteDialogTitle": "Scegli verdura",
+    "visDialogTitle": "Scegli pesce",
     "fruitDialogEmpty": "Nessuna frutta. Sul prodotto: spunta «Frutta al kg» e inserisci il prezzo.",
+    "groenteDialogEmpty": "Nessuna verdura. Prodotto: al kg + pulsante Verdura, inserisci prezzo.",
+    "visDialogEmpty": "Nessun pesce. Prodotto: al kg + pulsante Pesce, inserisci prezzo.",
     "fruitWeightLabel": "Peso dalla bilancia (kg)",
     "fruitAddToCart": "Nel carrello",
     "fruitWeightInvalid": "Inserisci un peso valido.",

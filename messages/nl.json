@@ -2962,7 +2962,11 @@
       "kassaImageZoomHint": "Alleen op het kassascherm. Onder 100% = uitzoomen (meer van de foto zichtbaar). Boven 100% = inzoomen voor strakkere uitsnede.",
       "kassaImageZoomPreview": "Voorbeeld hoe het er op de kassa uitziet",
       "pricePerKg": "Prijs per kilo (€)",
-      "retailFruitPerKgToggle": "Fruit — verkopen per kilo (geen barcode, kassa-knop Fruit)"
+      "retailFruitPerKgToggle": "Fruit — verkopen per kilo (geen barcode, kassa-knop Fruit)",
+      "retailKgPerToggle": "Verkopen per kilo (Groente of Vis op kassa, geen barcode)",
+      "retailKgNavLabel": "Tonen op kassa-knop",
+      "retailKgNavGroente": "Groente",
+      "retailKgNavVis": "Vis"
     },
     "productIntake": {
       "title": "Scan met telefoon",
@@ -6630,8 +6634,14 @@
     "storeCreditErrorInsufficientBalance": "Onvoldoende tegoed.",
     "storeCreditErrorRedeemFailed": "Tegoed kon niet worden verrekend.",
     "fruitButton": "Fruit",
+    "groenteButton": "Groente",
+    "visButton": "Vis",
     "fruitDialogTitle": "Kies fruit",
+    "groenteDialogTitle": "Kies groente",
+    "visDialogTitle": "Kies vis",
     "fruitDialogEmpty": "Geen fruit in de lijst. Bij product: vink «Fruit per kilo» aan en vul een prijs in.",
+    "groenteDialogEmpty": "Geen groente in de lijst. Bij product: verkopen per kilo + knop Groente, en vul een prijs in.",
+    "visDialogEmpty": "Geen vis in de lijst. Bij product: verkopen per kilo + knop Vis, en vul een prijs in.",
     "fruitWeightLabel": "Gewicht van de weegschaal (kg)",
     "fruitAddToCart": "In mandje",
     "fruitWeightInvalid": "Vul een geldig gewicht in.",

@@ -2624,7 +2624,11 @@
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
       "pricePerKg": "Price per kg (€)",
-      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, Fruit button on POS)"
+      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, Fruit button on POS)",
+      "retailKgPerToggle": "按公斤销售（收银台蔬菜或鱼类按钮，无条码）",
+      "retailKgNavLabel": "收银按钮",
+      "retailKgNavGroente": "蔬菜",
+      "retailKgNavVis": "鱼类"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6738,8 +6742,14 @@
     "storeCreditErrorInsufficientBalance": "Insufficient credit.",
     "storeCreditErrorRedeemFailed": "Could not apply store credit.",
     "fruitButton": "Fruit",
+    "groenteButton": "蔬菜",
+    "visButton": "鱼类",
     "fruitDialogTitle": "Choose fruit",
+    "groenteDialogTitle": "选择蔬菜",
+    "visDialogTitle": "选择鱼类",
     "fruitDialogEmpty": "No fruit in the list. Check «Fruit per kg» on the product and set a price.",
+    "groenteDialogEmpty": "无蔬菜。产品：按公斤 + 蔬菜按钮，请设价格。",
+    "visDialogEmpty": "无鱼类。产品：按公斤 + 鱼类按钮，请设价格。",
     "fruitWeightLabel": "Weight from scale (kg)",
     "fruitAddToCart": "Add to cart",
     "fruitWeightInvalid": "Enter a valid weight.",

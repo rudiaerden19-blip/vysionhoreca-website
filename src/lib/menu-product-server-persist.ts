@@ -38,6 +38,7 @@ function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Recor
   const {
     retail_sale_unit,
     retail_unit_quantity,
+    retail_kg_nav,
     retail_promo_buy,
     retail_promo_free,
     retail_promo_from,
@@ -49,7 +50,9 @@ function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Recor
 
   const core = {
     ...baseWithoutRetailExtras,
-    ...(opts.includeRetailPackaging ? { retail_sale_unit, retail_unit_quantity } : {}),
+    ...(opts.includeRetailPackaging
+      ? { retail_sale_unit, retail_unit_quantity, retail_kg_nav }
+      : {}),
     ...(opts.includeRetailPromo
       ? {
           retail_promo_buy,
@@ -93,7 +96,8 @@ async function runPersist(
   return { ok: true, data }
 }
 
-const isMissingRetailPackagingColumn = (msg: string) => /retail_sale_unit|retail_unit_quantity/i.test(msg)
+const isMissingRetailPackagingColumn = (msg: string) =>
+  /retail_sale_unit|retail_unit_quantity|retail_kg_nav/i.test(msg)
 const isMissingRetailPromoColumn = (msg: string) =>
   /retail_promo_buy|retail_promo_free|retail_promo_from|retail_promo_until|retail_promo_partner_id/i.test(msg)
 

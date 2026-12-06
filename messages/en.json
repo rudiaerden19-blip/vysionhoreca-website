@@ -2962,7 +2962,11 @@
       "retailPricePackHintSingle": "Price = per 1 {unit} (1 scan = 1 {unit}).",
       "retailPricePackHint": "Price = per 1 {unit} containing {n} units (1 scan = 1 {unit}).",
       "pricePerKg": "Price per kg (€)",
-      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, use Fruit button on POS)"
+      "retailFruitPerKgToggle": "Fruit — sell by kg (no barcode, use Fruit button on POS)",
+      "retailKgPerToggle": "Sell by kg (Vegetables or Fish on POS, no barcode)",
+      "retailKgNavLabel": "Show on POS button",
+      "retailKgNavGroente": "Vegetables",
+      "retailKgNavVis": "Fish"
     },
     "productIntake": {
       "title": "Scan with phone",
@@ -6697,8 +6701,14 @@
     "storeCreditErrorInsufficientBalance": "Insufficient credit.",
     "storeCreditErrorRedeemFailed": "Could not apply store credit.",
     "fruitButton": "Fruit",
+    "groenteButton": "Vegetables",
+    "visButton": "Fish",
     "fruitDialogTitle": "Choose fruit",
+    "groenteDialogTitle": "Choose vegetables",
+    "visDialogTitle": "Choose fish",
     "fruitDialogEmpty": "No fruit in the list. On the product: check «Fruit per kg» and enter a price.",
+    "groenteDialogEmpty": "No vegetables in the list. Product: sell by kg + Vegetables button, set a price.",
+    "visDialogEmpty": "No fish in the list. Product: sell by kg + Fish button, set a price.",
     "fruitWeightLabel": "Weight from the scale (kg)",
     "fruitAddToCart": "Add to cart",
     "fruitWeightInvalid": "Enter a valid weight.",

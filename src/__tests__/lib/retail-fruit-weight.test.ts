@@ -1,6 +1,7 @@
 import type { RetailPosSku } from '@/lib/retail-pos-catalog'
 import {
   filterRetailFruitSkus,
+  filterRetailWeightSkus,
   parseRetailWeightKgInput,
   retailPayableForWeightLine,
   retailSkuSoldByWeightKg,
@@ -25,6 +26,7 @@ function sku(partial: Partial<RetailPosSku> & Pick<RetailPosSku, 'productId'>): 
     low_stock_threshold: 5,
     category_id: null,
     saleUnit: partial.saleUnit ?? 'stuk',
+    kgNav: partial.kgNav ?? null,
   }
 }
 
@@ -36,14 +38,16 @@ describe('retail-fruit-weight', () => {
     expect(retailSkuSoldByWeightKg({ saleUnit: 'stuk' })).toBe(false)
   })
 
-  it('filterRetailFruitSkus only kg with positive price', () => {
+  it('filterRetailWeightSkus only kg with positive price per nav', () => {
     const list = [
-      sku({ productId: 'a', saleUnit: 'kg', price: 2.99 }),
+      sku({ productId: 'a', saleUnit: 'kg', price: 2.99, kgNav: 'groente' }),
       sku({ productId: 'b', saleUnit: 'stuk', price: 1 }),
       sku({ productId: 'c', saleUnit: 'kg', price: 0 }),
+      sku({ productId: 'd', saleUnit: 'kg', price: 8, kgNav: 'vis' }),
+      sku({ productId: 'e', saleUnit: 'kg', price: 3, kgNav: null }),
     ]
-    const out = filterRetailFruitSkus(list)
-    expect(out.map((s) => s.productId)).toEqual(['a'])
+    expect(filterRetailFruitSkus(list).map((s) => s.productId).sort()).toEqual(['a', 'e'])
+    expect(filterRetailWeightSkus(list, 'vis').map((s) => s.productId)).toEqual(['d'])
   })
 
   it('weighted lines get unique cart keys', () => {
