@@ -567,6 +567,8 @@ const KASSA_NUMPAD_KEYS = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3'
 const KASSA_TILE_TAP_SLOP_PX = 18
 /** Categoriebalk boven producten — reserve bij rijhoogte op categorie-overzicht zodat tegels gelijk blijven. */
 const KASSA_CATEGORY_STRIP_LAYOUT_RESERVE_PX_FALLBACK = 49
+/** Ruimte na laatste chip zodat volledige labelnaam zichtbaar is bij scroll tot rechts. */
+const KASSA_CATEGORY_STRIP_SCROLL_END_CLASS = 'min-w-8 shrink-0 sm:min-w-10'
 /** Horizontale categoriebalk: ruimere slop + scroll-as detectie (17″/21″/iPad). */
 const KASSA_STRIP_TAP_SLOP_PX = 24
 const KASSA_STRIP_SCROLL_AXIS_MIN_PX = 8
@@ -7094,8 +7096,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         <div
           ref={kassaCategoryStripBarRef}
           data-testid="kassa-category-strip-bar"
-          className={`flex w-full shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
-            kassaAppearanceDark ? 'pl-2': ''
+          className={`box-border flex w-full max-w-none shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
+            kassaAppearanceDark ? 'pl-2 pr-1' : 'pr-1'
           }`}
         >
               <button
@@ -7124,7 +7126,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 onPointerUp={handleCategoryStripPointerUp}
                 onPointerCancel={handleCategoryStripPointerCancel}
                 onClick={handleCategoryStripClick}
-                className={`flex min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain select-none [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch] ${
+                className={`flex min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain select-none scroll-pe-4 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch] ${
                   kassaCompactChrome ? 'gap-2 px-2 py-2': 'gap-1.5 px-1.5 py-1.5'
                 }`}
               >
@@ -7165,6 +7167,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                     </button>
                   )
                 })}
+                <div className={KASSA_CATEGORY_STRIP_SCROLL_END_CLASS} aria-hidden />
               </div>
         </div>
       )}
