@@ -231,20 +231,48 @@ export default function KassaProfielStudioPage() {
 
       <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-4 lg:grid-cols-[220px_minmax(0,1fr)_320px]">
         <nav className="flex flex-row gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
-          {KASSA_VIEWPORT_PROFILE_IDS.map((id) => (
+          <p className="hidden w-full px-1 text-[10px] font-bold uppercase tracking-wide text-zinc-500 lg:block">
+            Desktop
+          </p>
+          {KASSA_VIEWPORT_PROFILE_IDS.filter((id) =>
+            ['wide15', 'wide1024', 'sxga', 'default'].includes(id),
+          ).map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveProfile(id)}
-              className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+              className={`shrink-0 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
                 activeProfile === id
-                  ? 'border-teal-500 bg-teal-500/15 font-semibold text-white'
-                  : 'border-zinc-700 bg-zinc-900/80 text-zinc-300 hover:border-zinc-500'
+                  ? id === 'wide15'
+                    ? 'border-teal-400 bg-teal-500/20 font-semibold text-white'
+                    : 'border-teal-500 bg-teal-500/15 font-semibold text-white'
+                  : id === 'wide15'
+                    ? 'border-teal-700/80 bg-zinc-900/80 text-teal-100 hover:border-teal-500'
+                    : 'border-zinc-700 bg-zinc-900/80 text-zinc-300 hover:border-zinc-500'
               }`}
             >
               {KASSA_VIEWPORT_PROFILE_REGISTRY[id].labelNl}
             </button>
           ))}
+          <p className="hidden w-full px-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-zinc-500 lg:block">
+            iPad
+          </p>
+          {KASSA_VIEWPORT_PROFILE_IDS.filter((id) => id === 'ipad_129' || id === 'ipad_10').map(
+            (id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveProfile(id)}
+                className={`shrink-0 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                  activeProfile === id
+                    ? 'border-teal-500 bg-teal-500/15 font-semibold text-white'
+                    : 'border-zinc-700 bg-zinc-900/80 text-zinc-300 hover:border-zinc-500'
+                }`}
+              >
+                {KASSA_VIEWPORT_PROFILE_REGISTRY[id].labelNl}
+              </button>
+            ),
+          )}
         </nav>
 
         <section className="min-w-0">

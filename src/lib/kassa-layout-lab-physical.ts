@@ -7,10 +7,12 @@ import type { KassaLayoutLabFrame } from '@/lib/kassa-layout-preview'
  * iPad 10,2″ landschap 1080×810.
  */
 export const KASSA_LAB_FIXED_BOX_CM: Record<
-  '21' | '15' | '17' | 'ipad-pro-13' | 'ipad-10',
+  '21' | '15' | '15-xga' | '17' | 'ipad-pro-13' | 'ipad-10',
   { widthCm: number; heightCm: number }
 > = {
   '15': { widthCm: 34.5, heightCm: 19.4 },
+  /** 15″ 4∶3 actief beeld ~1024×768 (niet 16∶9 1366×768). */
+  '15-xga': { widthCm: 30.5, heightCm: 22.9 },
   '17': { widthCm: 33.6, heightCm: 26.9 },
   '21': { widthCm: 47.5, heightCm: 26.7 },
   'ipad-pro-13': { widthCm: 26.06, heightCm: 19.49 },
