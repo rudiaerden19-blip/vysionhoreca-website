@@ -11,6 +11,7 @@ import {
   KASSA_SXGA_SIDEBAR_ACTION_LABEL,
   KASSA_SIDEBAR_WIDTH_SXGA_COMPACT_PX,
   KASSA_SIDEBAR_WIDTH_WIDE15_PX,
+  KASSA_SIDEBAR_WIDTH_WIDE1024_PX,
   KASSA_SIDEBAR_WIDTH_DEFAULT_LG_PX,
   KASSA_SIDEBAR_WIDTH_IPAD_10_PX,
   getKassaViewportChromeTokens,
@@ -61,7 +62,15 @@ describe('kassa-viewport-chrome-tokens', () => {
     expect(w15.menuClassicGridCols).toBe(4)
   })
 
-  it('vijf platformprofielen met vaste defaults', () => {
+  it('wide1024 (15″ XGA) eigen mand en 3 kolommen', () => {
+    const w1024 = getKassaViewportChromeTokens('wide1024')
+    expect(w1024.sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE1024_PX)
+    expect(w1024.menuClassicGridCols).toBe(3)
+    expect(w1024.oskRightInsetPx).toBe(4)
+    expect(getKassaViewportChromeTokens('wide15').sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_PX)
+  })
+
+  it('zes platformprofielen met vaste defaults', () => {
     const ipad = getKassaViewportChromeTokens('ipad_10')
     expect(ipad.menuClassicGridCols).toBe(4)
     expect(ipad.profile).toBe('ipad_10')

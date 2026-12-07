@@ -17,12 +17,14 @@ import {
 } from '@/lib/kassa-viewport-profile-context'
 import {
   isSxga17CssViewport,
+  isWide1024XgaCssViewport,
   readKassaIpadClientFromWindow,
   readKassaViewportProfileFromWindow,
 } from '@/lib/kassa-viewport-profile'
 
 export const KASSA_VIEWPORT_PROFILE_IDS = [
   'wide15',
+  'wide1024',
   'sxga',
   'default',
   'ipad_129',
@@ -44,7 +46,8 @@ export const KASSA_VIEWPORT_PROFILE_REGISTRY: Record<
   KassaViewportProfileId,
   KassaViewportProfileMeta
 > = {
-  wide15: { id: 'wide15', labelNl: '15 inch breedbeeld', labFrameId: '15' },
+  wide15: { id: 'wide15', labelNl: '15 inch breedbeeld (1366×768)', labFrameId: '15' },
+  wide1024: { id: 'wide1024', labelNl: '15 inch XGA (1024×768)', labFrameId: '15-xga' },
   sxga: { id: 'sxga', labelNl: '17 inch vierkant (SXGA)', labFrameId: '17' },
   default: { id: 'default', labelNl: '21 inch Full HD', labFrameId: '21' },
   ipad_129: { id: 'ipad_129', labelNl: 'iPad 12,9 inch', labFrameId: 'ipad-pro-13' },
@@ -101,6 +104,7 @@ export function resolveKassaViewportProfileIdFromWindow(input: {
     if (w >= 1300 && h >= 980) return 'ipad_129'
     return 'ipad_10'
   }
+  if (isWide1024XgaCssViewport(input.cssW, input.cssH)) return 'wide1024'
   if (input.wide15) return 'wide15'
   if (input.sxgaDense) return 'sxga'
   return 'default'

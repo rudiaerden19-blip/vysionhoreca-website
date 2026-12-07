@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public.kassa_viewport_profile_settings (
   updated_by_email TEXT,
   PRIMARY KEY (profile_id, tenant_slug),
   CONSTRAINT kassa_viewport_profile_settings_profile_chk CHECK (
-    profile_id IN ('wide15', 'sxga', 'default', 'ipad_129', 'ipad_10')
+    profile_id IN ('wide15', 'wide1024', 'sxga', 'default', 'ipad_129', 'ipad_10')
   ),
   CONSTRAINT kassa_viewport_profile_settings_platform_only CHECK (tenant_slug = '_platform')
 );

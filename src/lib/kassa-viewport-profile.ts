@@ -18,6 +18,16 @@ export function isSxga17PhysicalPair(a: number, b: number): boolean {
 }
 
 /**
+ * 15″ klassiek XGA / SVGA landschap — **1024×768** (4∶3, niet 17″ SXGA).
+ * Los profiel in studio; voorkomt foute SXGA-detectie via screen.* 1280×1024.
+ */
+export function isWide1024XgaCssViewport(wCss: number, hCss: number): boolean {
+  if (!(wCss > 0 && hCss > 0) || wCss <= hCss) return false
+  if (isSxga17CssViewport(wCss, hCss)) return false
+  return wCss >= 992 && wCss <= 1088 && hCss >= 700 && hCss <= 800
+}
+
+/**
  * 15–16″ landschap: 1366×768, 1440×900, 15″ Mac (1440×932 / 1710×1107).
  * Geen 17″ 4∶3 en geen volle 1920×1080 / 21″.
  */
@@ -103,21 +113,24 @@ export function resolveKassaViewportProfile(input: {
 }): KassaViewportProfile {
   const { cssW, cssH } = input
   if (isSxga17CssViewport(cssW, cssH)) return 'sxga17'
+  const wide1024Panel = isWide1024XgaCssViewport(cssW, cssH)
   if (
     input.screenW != null &&
     input.screenH != null &&
-    isSxga17PhysicalPair(input.screenW, input.screenH)
+    isSxga17PhysicalPair(input.screenW, input.screenH) &&
+    !wide1024Panel
   ) {
     return 'sxga17'
   }
   if (
     input.availW != null &&
     input.availH != null &&
-    isSxga17PhysicalPair(input.availW, input.availH)
+    isSxga17PhysicalPair(input.availW, input.availH) &&
+    !wide1024Panel
   ) {
     return 'sxga17'
   }
-  if (input.matchMediaSxga) return 'sxga17'
+  if (input.matchMediaSxga && !wide1024Panel) return 'sxga17'
 
   if (cssW > cssH && cssW >= 860 && cssH >= 620) {
     const inSizeBand = cssW >= 980 && cssW <= 1400 && cssH >= 796 && cssH <= 1090
@@ -127,6 +140,7 @@ export function resolveKassaViewportProfile(input: {
     }
   }
 
+  if (wide1024Panel) return 'wide15'
   if (isWide15CssViewport(cssW, cssH)) return 'wide15'
   return 'default'
 }

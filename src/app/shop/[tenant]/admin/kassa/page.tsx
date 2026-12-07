@@ -458,6 +458,7 @@ import {
   kassaCompactChromeFromProfileId,
   isKassaTabletViewportProfile,
   kassaIpadTabletLayoutActive,
+  isKassaWide15LayoutProfile,
 } from '@/lib/kassa-chrome-from-profile'
 
 /** Tik-feedback ná paint — zwakkere touch-terminals blijven UI-updates beter bijbenen */
@@ -1422,7 +1423,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   )
 
   /** Lab + zaak: chrome uit profiel-id, niet uit losse viewport-flags. */
-  const kassaWide15Chrome = kassaViewportProfileId === 'wide15'
+  const kassaWide15Chrome = isKassaWide15LayoutProfile(kassaViewportProfileId)
   const kassaSxgaDenseTiles = kassaViewportProfileId === 'sxga'
   const kassaIpadMenuGridCap = kassaIpadTabletLayoutActive(kassaViewportProfileId)
   const kassaTabletViewportChrome = isKassaTabletViewportProfile(kassaViewportProfileId)
