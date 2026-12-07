@@ -570,9 +570,6 @@ const KASSA_CATEGORY_STRIP_LAYOUT_RESERVE_PX_FALLBACK = 49
 /** Ruimte na laatste chip zodat volledige labelnaam zichtbaar is bij scroll tot rechts. */
 const KASSA_CATEGORY_STRIP_SCROLL_END_CLASS = 'min-w-8 shrink-0 sm:min-w-10'
 /** Horizontale categoriebalk: ruimere slop + scroll-as detectie (17″/21″/iPad). */
-const KASSA_STRIP_TAP_SLOP_PX = 24
-const KASSA_STRIP_SCROLL_AXIS_MIN_PX = 8
-const KASSA_STRIP_SCROLL_DELTA_PX = 4
 
 /** Titelbalk: klantscherm + geluid tijdelijk verborgen (code blijft voor later). */
 const KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND = true
@@ -1593,14 +1590,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     x: number
     y: number
     chip: HTMLElement | null
-  } | null>(null)
-  const suppressCategoryStripClickRef = useRef(false)
-  const categoryStripPointerRef = useRef<{
-    pointerId: number
-    x: number
-    y: number
-    chip: HTMLElement | null
-    scrollLeft: number
   } | null>(null)
 
   // ── Nieuwe bestelling alarm (exact donor) ────────────────────────────────
@@ -4422,73 +4411,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     [categoryGridById, handleCategorySelect],
   )
 
-  const handleCategoryStripPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    const chip = (e.target as HTMLElement).closest('[data-kassa-strip-category-id]')
-    categoryStripPointerRef.current = {
-      pointerId: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      chip: chip instanceof HTMLElement ? chip : null,
-      scrollLeft: kassaCategoryStripRef.current?.scrollLeft ?? 0,
-    }
-  }, [])
-
-  const handleCategoryStripPointerCancel = useCallback(() => {
-    categoryStripPointerRef.current = null
-  }, [])
-
-  const handleCategoryStripPointerUp = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      const start = categoryStripPointerRef.current
-      categoryStripPointerRef.current = null
-      if (!start || start.pointerId !== e.pointerId) return
-      if (e.pointerType === 'mouse' && e.button !== 0) return
-      if (!start.chip) return
-
-      const scrollEl = kassaCategoryStripRef.current
-      if (
-        scrollEl &&
-        Math.abs(scrollEl.scrollLeft - start.scrollLeft) > KASSA_STRIP_SCROLL_DELTA_PX
-      ) {
-        return
-      }
-
-      const dx = e.clientX - start.x
-      const dy = e.clientY - start.y
-      const adx = Math.abs(dx)
-      const ady = Math.abs(dy)
-      if (adx > KASSA_STRIP_SCROLL_AXIS_MIN_PX && adx >= ady) return
-      if (adx > KASSA_STRIP_TAP_SLOP_PX || ady > KASSA_STRIP_TAP_SLOP_PX) return
-
-      const endChip = (e.target as HTMLElement).closest('[data-kassa-strip-category-id]')
-      if (!(endChip instanceof HTMLElement) || endChip !== start.chip) return
-      const id = endChip.dataset.kassaStripCategoryId
-      if (!id) return
-      const picked = categoryGridById.get(id)
-      if (!picked) return
-      suppressCategoryStripClickRef.current = true
-      handleCategorySelect(picked)
-    },
-    [categoryGridById, handleCategorySelect],
-  )
-
-  const handleCategoryStripClick = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (suppressCategoryStripClickRef.current) {
-        suppressCategoryStripClickRef.current = false
-        return
-      }
-      const el = (e.target as HTMLElement).closest('[data-kassa-strip-category-id]')
-      if (!el || !(el instanceof HTMLElement)) return
-      const id = el.dataset.kassaStripCategoryId
-      if (!id) return
-      const picked = categoryGridById.get(id)
-      if (picked) handleCategorySelect(picked)
-    },
-    [categoryGridById, handleCategorySelect],
-  )
-
   // ── Numpad ────────────────────────────────────────────────────────────────
   const handleNumpad = useCallback((key: string) => {
     setNumpadValue((prev) => {
@@ -7122,10 +7044,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 data-testid="kassa-category-strip"
                 role="tablist"
                 aria-label={t('kassaApp.categories')}
-                onPointerDown={handleCategoryStripPointerDown}
-                onPointerUp={handleCategoryStripPointerUp}
-                onPointerCancel={handleCategoryStripPointerCancel}
-                onClick={handleCategoryStripClick}
                 className="min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pe-4 [-webkit-overflow-scrolling:touch]"
               >
                 <div
@@ -7147,7 +7065,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                       role="tab"
                       aria-selected={active}
                       data-kassa-strip-category-id={cat.id != null ? String(cat.id) : undefined}
-                      className={`shrink-0 whitespace-nowrap leading-tight ${
+                      onClick={() => handleCategorySelect(cat)}
+                      className={`shrink-0 touch-pan-x whitespace-nowrap leading-tight ${
                         kassaCompactChrome
                           ? 'px-3 py-1.5 text-sm'
                           : 'px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm'

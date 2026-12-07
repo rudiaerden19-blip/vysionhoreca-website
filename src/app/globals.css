@@ -706,10 +706,14 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
   }
 }
 
-/* Categorie-chips: horizontaal vegen op touch/kiosk (los van productgrid). */
+/* Categorie-chips: horizontaal vegen op touch/kiosk — geen pointer-capture op de strip. */
 [data-testid='kassa-category-strip'] {
   touch-action: pan-x;
   -webkit-overflow-scrolling: touch;
+}
+
+[data-testid='kassa-category-strip'] [data-kassa-strip-category-id] {
+  touch-action: pan-x;
 }
 
 /*
