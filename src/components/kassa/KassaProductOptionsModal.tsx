@@ -26,7 +26,7 @@ import { KASSA_OSK_PROGRAMMATIC_INPUT_EVENT } from '@/lib/dom-input-value'
 import { flushSync } from 'react-dom'
 import { scheduleScrollInputAboveKeyboard } from '@/lib/scroll-input-above-keyboard'
 import { useEffect, useRef } from 'react'
-import { readKassa15InchViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
+import { readKassaWide1024ViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
 
 export interface KassaProductOptionsModalModel {
   product: MenuProduct
@@ -64,12 +64,12 @@ export function KassaProductOptionsModal({
 
   const optionsSessionKey = `${model.product.id ?? ''}:${model.editingCartKey ?? ''}`
   const lineNoteInputRef = useRef<HTMLInputElement>(null)
-  const kassa15InchOskLazy = readKassa15InchViewportFromDocument()
+  const kassaWide1024OskLazy = readKassaWide1024ViewportFromDocument()
 
   useEffect(() => {
-    if (!kassa15InchOskLazy) return
+    if (!kassaWide1024OskLazy) return
     azertyOsk?.dismiss()
-  }, [azertyOsk, kassa15InchOskLazy, optionsSessionKey])
+  }, [azertyOsk, kassaWide1024OskLazy, optionsSessionKey])
 
   useEffect(() => {
     const el = lineNoteInputRef.current
@@ -216,14 +216,14 @@ export function KassaProductOptionsModal({
               data-no-capitalize="true"
               autoCapitalize="off"
               autoCorrect="off"
-              inputMode={kassa15InchOskLazy ? 'none' : undefined}
+              inputMode={kassaWide1024OskLazy ? 'none' : undefined}
               value={model.lineNote ?? ''}
               maxLength={120}
               onChange={(e) => onLineNoteChange(e.target.value)}
               onPointerDown={(e) => {
                 const el = e.currentTarget
                 if (!(el instanceof HTMLInputElement)) return
-                if (kassa15InchOskLazy) {
+                if (kassaWide1024OskLazy) {
                   azertyOsk?.bindActiveField(el)
                 }
                 el.focus()

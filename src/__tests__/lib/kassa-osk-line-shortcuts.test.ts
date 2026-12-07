@@ -52,7 +52,7 @@ describe('kassa-osk-line-shortcuts', () => {
     expect(shouldOpenAzertyOskForFieldFocus(true, true, plain)).toBe(true)
   })
 
-  it('15″ opties-modal: OSK alleen bij opmerking-veld (niet bij vast Toetsenbord)', () => {
+  it('wide1024 opties-modal: OSK alleen bij opmerking-veld (niet bij vast Toetsenbord)', () => {
     const profileRoot = document.createElement('div')
     profileRoot.setAttribute('data-kassa-profile-id', 'wide1024')
     document.body.appendChild(profileRoot)
