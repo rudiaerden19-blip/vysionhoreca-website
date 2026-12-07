@@ -18,7 +18,7 @@ export function kassaAzertyOskNumpadStripWidthFromKeyWidth(keyWidth: string): st
 }
 
 export function resolveKassaOskNumpadKeyWidth(profile: KassaViewportProfileId): string {
-  if (profile === 'wide15' || profile === 'sxga') {
+  if (profile === 'wide15' || profile === 'wide1024' || profile === 'sxga') {
     return KASSA_AZERTY_OSK_NUMPAD_KEY_WIDTH_WIDE_COMPACT
   }
   return KASSA_AZERTY_OSK_NUMPAD_KEY_WIDTH_DEFAULT
@@ -75,6 +75,8 @@ export const KASSA_SXGA_INLINE_BTN_LABEL =
   'text-xs font-medium leading-tight tracking-[0.01em] sm:text-sm'
 /** 15″ breedbeeld — smallere (smaller) tegels, hogere rij, bredere mand (nov 2026). */
 export const KASSA_SIDEBAR_WIDTH_WIDE15_PX = 400
+/** 15″ 1024×768 XGA — smallere mand, 3 menu-kolommen (apart profiel in studio). */
+export const KASSA_SIDEBAR_WIDTH_WIDE1024_PX = 336
 /** iPad 10.2″ landschap — smallere tegels, bredere mand (nov 2026). */
 export const KASSA_SIDEBAR_WIDTH_IPAD_10_PX = 360
 /** 21″ / grote desktop (lg breakpoint in kassa). */
@@ -93,8 +95,25 @@ export function resolveKassaOskRightInsetPx(
   profile: KassaViewportProfileId,
   sidebarWidthPx: number,
 ): number {
-  if (profile === 'wide15' || profile === 'sxga') return OSK_EDGE_GUTTER_PX
+  if (profile === 'wide15' || profile === 'wide1024' || profile === 'sxga') return OSK_EDGE_GUTTER_PX
   return sidebarWidthPx + OSK_EDGE_GUTTER_PX
+}
+
+const WIDE1024: KassaViewportChromeTokens = {
+  profile: 'wide1024',
+  sidebarWidthPx: KASSA_SIDEBAR_WIDTH_WIDE1024_PX,
+  oskRightInsetPx: resolveKassaOskRightInsetPx('wide1024', KASSA_SIDEBAR_WIDTH_WIDE1024_PX),
+  oskNumpadKeyWidth: resolveKassaOskNumpadKeyWidth('wide1024'),
+  oskNumpadStripWidth: kassaAzertyOskNumpadStripWidthFromKeyWidth(
+    resolveKassaOskNumpadKeyWidth('wide1024'),
+  ),
+  menuGridHorizontalPadPx: 28,
+  menuClassicGridCols: 3,
+  menuTileHeightBoost: 1.04,
+  menuGridGapPx: 12,
+  menuVisibleRows: 3,
+  kdsColumnWidthPx: 280,
+  kdsColumnCompactTypography: true,
 }
 
 const WIDE15: KassaViewportChromeTokens = {
@@ -184,6 +203,7 @@ const IPAD_10: KassaViewportChromeTokens = {
 
 const PROFILE_TABLE: Record<KassaViewportProfileId, KassaViewportChromeTokens> = {
   wide15: WIDE15,
+  wide1024: WIDE1024,
   sxga: SXGA,
   default: DEFAULT_DESKTOP,
   ipad_129: IPAD_129,
@@ -228,6 +248,7 @@ export function estimateKassaSidebarWidthPxForInnerWidth(
   const t = getKassaViewportChromeTokens(profile)
   if (
     profile === 'wide15' ||
+    profile === 'wide1024' ||
     profile === 'sxga' ||
     profile === 'ipad_129' ||
     profile === 'ipad_10'

@@ -19,10 +19,11 @@ import {
   writeKassaLayoutLabTenantSlug,
 } from '@/lib/kassa-layout-lab-tenant'
 
-const SCREEN_IDS = ['15', '17', '21', 'ipad-pro-13', 'ipad-10'] as const
+const SCREEN_IDS = ['15', '15-xga', '17', '21', 'ipad-pro-13', 'ipad-10'] as const
 
 const LABELS: Record<(typeof SCREEN_IDS)[number], string> = {
-  '15': '15 inch',
+  '15': '15 inch (1366×768)',
+  '15-xga': '15 inch XGA (1024×768)',
   '17': '17 inch vierkant',
   '21': '21 inch',
   'ipad-pro-13': 'iPad 12,9 inch',
@@ -150,7 +151,9 @@ export default function SuperadminKassaLayoutLabPage() {
           <Link href="/superadmin" className="text-sm text-[#58CCFF]">
             ← Superadmin
           </Link>
-          <span className="text-sm font-bold">15″ · 17″ · 21″ · iPad 12,9″ · iPad 10″</span>
+          <span className="text-sm font-bold">
+            15″ · 15″ 1024×768 · 17″ · 21″ · iPad 12,9″ · iPad 10″
+          </span>
           <label className="flex items-center gap-1.5 text-xs text-zinc-400">
             <span className="sr-only">Preview-zaak</span>
             <input

@@ -9,13 +9,18 @@ export type KassaChromeDensity = 'wide15' | 'sxga' | 'default'
 export function kassaChromeDensityFromProfileId(
   profileId: KassaViewportProfileId,
 ): KassaChromeDensity {
-  if (profileId === 'wide15') return 'wide15'
+  if (profileId === 'wide15' || profileId === 'wide1024') return 'wide15'
   if (profileId === 'sxga') return 'sxga'
   return 'default'
 }
 
 export function kassaCompactChromeFromProfileId(profileId: KassaViewportProfileId): boolean {
-  return profileId === 'wide15' || profileId === 'sxga'
+  return profileId === 'wide15' || profileId === 'wide1024' || profileId === 'sxga'
+}
+
+/** 15″-layout (1366×768 én 1024×768) — zelfde UI-takken, aparte studio-tokens per profiel-id. */
+export function isKassaWide15LayoutProfile(profileId: KassaViewportProfileId): boolean {
+  return profileId === 'wide15' || profileId === 'wide1024'
 }
 
 export function isKassaTabletViewportProfile(profileId: KassaViewportProfileId): boolean {

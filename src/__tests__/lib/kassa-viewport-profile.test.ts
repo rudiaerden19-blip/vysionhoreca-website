@@ -6,7 +6,9 @@ import {
   kassaDefaultMenuClassicGridCols,
   kassaDefaultMenuGridTailwindCols,
   resolveKassaViewportProfile,
+  isWide1024XgaCssViewport,
 } from '@/lib/kassa-viewport-profile'
+import { resolveKassaViewportProfileIdFromWindow } from '@/lib/kassa-viewport-profile-id'
 
 describe('kassa-viewport-profile', () => {
   it('houdt 17″ SXGA 1280×1024 apart', () => {
@@ -21,6 +23,13 @@ describe('kassa-viewport-profile', () => {
     expect(resolveKassaViewportProfile({ cssW: 1280, cssH: 800 })).toBe('wide15')
     expect(resolveKassaViewportProfile({ cssW: 1536, cssH: 864 })).toBe('wide15')
     expect(resolveKassaViewportProfile({ cssW: 1024, cssH: 768 })).toBe('wide15')
+    expect(resolveKassaViewportProfileIdFromWindow({
+      wide15: true,
+      sxgaDense: false,
+      ipadClient: false,
+      cssW: 1024,
+      cssH: 768,
+    })).toBe('wide1024')
     expect(resolveKassaViewportProfile({ cssW: 1440, cssH: 900 })).toBe('wide15')
     expect(resolveKassaViewportProfile({ cssW: 1440, cssH: 932 })).toBe('wide15')
     expect(resolveKassaViewportProfile({ cssW: 1710, cssH: 1107 })).toBe('wide15')
@@ -99,5 +108,26 @@ describe('kassa-viewport-profile', () => {
         screenH: 1024,
       }),
     ).toBe('sxga17')
+  })
+
+  it('1024×768 blijft wide15-vlag maar profiel wide1024; geen SXGA via screen.1280×1024', () => {
+    expect(isWide1024XgaCssViewport(1024, 768)).toBe(true)
+    expect(
+      resolveKassaViewportProfile({
+        cssW: 1024,
+        cssH: 768,
+        screenW: 1280,
+        screenH: 1024,
+      }),
+    ).toBe('wide15')
+    expect(
+      resolveKassaViewportProfileIdFromWindow({
+        wide15: true,
+        sxgaDense: false,
+        ipadClient: false,
+        cssW: 1024,
+        cssH: 768,
+      }),
+    ).toBe('wide1024')
   })
 })

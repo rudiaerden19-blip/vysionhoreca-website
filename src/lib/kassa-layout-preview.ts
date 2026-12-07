@@ -20,6 +20,14 @@ export type KassaLayoutLabFrame = {
 export const KASSA_LAYOUT_LAB_FRAMES: KassaLayoutLabFrame[] = [
   { id: '21', label: '21″ Full HD', cssW: 1920, cssH: 1080, vp: 'default', ipadClient: false },
   { id: '15', label: '15″ breedbeeld', cssW: 1366, cssH: 768, vp: 'wide15', ipadClient: false },
+  {
+    id: '15-xga',
+    label: '15″ XGA 1024×768',
+    cssW: 1024,
+    cssH: 768,
+    vp: 'wide15',
+    ipadClient: false,
+  },
   { id: '17', label: '17″ vierkant SXGA', cssW: 1280, cssH: 1024, vp: 'sxga17', ipadClient: false },
   { id: 'ipad-mini', label: 'iPad mini (landschap)', cssW: 1024, cssH: 768, vp: 'default', ipadClient: true },
   { id: 'ipad-10', label: 'iPad 10.2″ (landschap)', cssW: 1080, cssH: 810, vp: 'default', ipadClient: true },
@@ -76,9 +84,11 @@ export function resolveKassaLayoutPreviewViewportPixels(
   }
   const vp = parseViewportOverride(sp.get('vp'))
   if (!vp) return null
-  const frame = KASSA_LAYOUT_LAB_FRAMES.find(
-    (f) => f.vp === vp && (f.id === '15' || f.id === '17' || f.id === '21'),
-  )
+  const frame = KASSA_LAYOUT_LAB_FRAMES.find((f) => {
+    if (f.vp !== vp) return false
+    if (f.id === '15' || f.id === '15-xga' || f.id === '17' || f.id === '21') return true
+    return false
+  })
   return frame ? { w: frame.cssW, h: frame.cssH } : null
 }
 
@@ -118,6 +128,7 @@ export function kassaLayoutLabProfileIdForFrame(
   frame: KassaLayoutLabFrame,
 ): import('@/lib/kassa-viewport-profile-id').KassaViewportProfileId {
   if (frame.id === '15') return 'wide15'
+  if (frame.id === '15-xga') return 'wide1024'
   if (frame.id === '17') return 'sxga'
   if (frame.id === '21') return 'default'
   if (frame.id === 'ipad-pro-13') return 'ipad_129'
