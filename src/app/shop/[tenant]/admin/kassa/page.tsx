@@ -7090,21 +7090,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       )}
 
       {/* ── Body: midden + rechts ── */}
-      <div
-        className={`flex min-h-0 flex-1 w-full ${
-          kassaSidebarToolsSlidePanel && selectedCategory
-            ? 'overflow-x-visible overflow-y-hidden'
-            : 'overflow-hidden'
-        }`}
-      >
+      <div className="flex min-h-0 flex-1 overflow-hidden w-full">
 
         {/* ── Midden: categorieën / producten ── */}
         <div
-          className={`relative flex min-h-0 flex-1 flex-col ${
-            kassaSidebarToolsSlidePanel
-              ? 'overflow-x-visible overflow-y-hidden'
-              : 'overflow-hidden'
-          } ${kassaPlateBgClass}`}
+          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${kassaPlateBgClass}`}
         >
 
           {/* Categoriebalk boven producten: alle tenant-categorieën, horizontaal scrollbaar */}
@@ -7114,10 +7104,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               data-testid="kassa-category-strip-bar"
               className={`flex shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
                 kassaAppearanceDark ? 'pl-2': ''
-              } ${
-                kassaSidebarToolsSlidePanel
-                  ? 'relative z-[25] -mr-14 w-[calc(100%+3.5rem)] max-w-none'
-                  : ''
               }`}
             >
               <button
@@ -7148,7 +7134,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 onClick={handleCategoryStripClick}
                 className={`flex min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain select-none [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch] ${
                   kassaCompactChrome ? 'gap-2 px-2 py-2': 'gap-1.5 px-1.5 py-1.5'
-                } ${kassaSidebarToolsSlidePanel ? 'pr-16' : ''}`}
+                }`}
               >
                 {categories.map((cat) => {
                   const active =
@@ -7419,6 +7405,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           } relative flex min-h-0 min-w-0 flex-shrink-0 flex-col overflow-y-hidden ${
             kassaSxgaDenseTiles ? 'overflow-x-visible': 'overflow-hidden'
           } ${
+            selectedCategory && categories.length > 0 ? 'mt-[3.25rem]' : ''
+          } ${
             kassaPosLuxury
               ? `border-l ${KASSA_POS_RULE_BLACK} ${kassaPlateBgClass}`
               : ui.sidebarBg
@@ -7434,7 +7422,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             title={kassaSidebarToolsOpen ? 'Knoppen sluiten' : 'Knoppen openen'}
             aria-label={kassaSidebarToolsOpen ? 'Knoppen sluiten' : 'Knoppen openen'}
             onClick={toggleKassaSidebarToolsOpen}
-            className="absolute left-0 top-0 z-20 flex h-10 w-14 items-center justify-center rounded-br-xl border border-l-0 border-t-0 border-black/70 bg-[#1a1a1a] text-[#ececec] shadow-[0_4px_10px_rgba(0,0,0,0.55)]"
+            className="absolute left-0 top-0 z-30 flex h-10 w-14 items-center justify-center rounded-br-xl border border-l-0 border-t-0 border-black/70 bg-[#1a1a1a] text-[#ececec] shadow-[0_4px_10px_rgba(0,0,0,0.55)]"
           >
             <svg
               viewBox="0 0 24 24"
