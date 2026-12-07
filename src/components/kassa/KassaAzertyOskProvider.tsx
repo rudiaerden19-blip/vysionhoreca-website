@@ -20,6 +20,7 @@ import {
   clampKassaOskLineShortcutDraft,
   normalizeKassaOskLineShortcuts,
   shouldOpenAzertyOskForFieldFocus,
+  isKassaProductOptionsModalOpen,
 } from '@/lib/kassa-osk-line-shortcuts'
 import { readKassaWide1024ViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
 import {
@@ -129,14 +130,23 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
     isKassaOskLineShortcutsEnabled(tenantSlugForOsk) && isKassaHorecaPosPath(pathname)
   const speelsDarkOsk = useKassaSpeelsDarkOskChrome(pathname)
 
-  const suppressOskForWide1024OptionsModal =
-    readKassaWide1024ViewportFromDocument() && optionsModalOpen && !lineNoteFieldActive
+  const wide1024OptionsLineNoteAttached =
+    readKassaWide1024ViewportFromDocument() &&
+    optionsModalOpen &&
+    activeRef.current !== null &&
+    isKassaOskLineNoteField(activeRef.current)
+
+  const wide1024HideOskUntilLineNote =
+    readKassaWide1024ViewportFromDocument() &&
+    optionsModalOpen &&
+    !lineNoteFieldActive &&
+    !wide1024OptionsLineNoteAttached
 
   const showKeyboardPanel =
     enabled &&
     visible &&
-    (!manualOpen || keyboardPinned || lineNoteFieldActive) &&
-    !suppressOskForWide1024OptionsModal
+    (!manualOpen || keyboardPinned || lineNoteFieldActive || wide1024OptionsLineNoteAttached) &&
+    !wide1024HideOskUntilLineNote
   const showLineShortcutsColumn =
     lineShortcutsOnKassaPos && showKeyboardPanel && !suppressedRef.current
 
@@ -279,12 +289,24 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
       } else {
         seedKassaOskControlledFieldEditState(el)
       }
-      setLineNoteFieldActive(
+      const lineNoteActiveForOsk =
         isKassaOskLineNoteField(el) ||
-          isAdminOskNextFormField(el) ||
-          isKassaOskShortcutSlotField(el),
-      )
-      if (shouldOpenAzertyOskForFieldFocus(manualOpen, keyboardPinned, el)) {
+        isAdminOskNextFormField(el) ||
+        isKassaOskShortcutSlotField(el)
+      setLineNoteFieldActive(lineNoteActiveForOsk)
+
+      const wide1024OptionsLineNote =
+        readKassaWide1024ViewportFromDocument() &&
+        isKassaProductOptionsModalOpen() &&
+        isKassaOskLineNoteField(el)
+
+      if (wide1024OptionsLineNote) {
+        suppressedRef.current = false
+        flushSync(() => {
+          setLineNoteFieldActive(true)
+          setVisible(true)
+        })
+      } else if (shouldOpenAzertyOskForFieldFocus(manualOpen, keyboardPinned, el)) {
         setVisible(true)
       }
     },

@@ -223,10 +223,11 @@ export function KassaProductOptionsModal({
               onPointerDown={(e) => {
                 const el = e.currentTarget
                 if (!(el instanceof HTMLInputElement)) return
+                e.preventDefault()
                 if (kassaWide1024OskLazy) {
                   azertyOsk?.bindActiveField(el)
                 }
-                el.focus()
+                el.focus({ preventScroll: true })
               }}
               placeholder={t('kassaApp.cartLineNotePlaceholder')}
               className={
