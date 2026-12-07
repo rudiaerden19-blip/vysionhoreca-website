@@ -7126,10 +7126,13 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 onPointerUp={handleCategoryStripPointerUp}
                 onPointerCancel={handleCategoryStripPointerCancel}
                 onClick={handleCategoryStripClick}
-                className={`flex min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain select-none scroll-pe-4 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch] ${
-                  kassaCompactChrome ? 'gap-2 px-2 py-2': 'gap-1.5 px-1.5 py-1.5'
-                }`}
+                className="min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pe-4 [-webkit-overflow-scrolling:touch]"
               >
+                <div
+                  className={`flex w-max min-w-full select-none ${
+                    kassaCompactChrome ? 'gap-2 px-2 py-2' : 'gap-1.5 px-1.5 py-1.5'
+                  }`}
+                >
                 {categories.map((cat) => {
                   const active =
                     cat.id !== undefined &&
@@ -7144,7 +7147,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                       role="tab"
                       aria-selected={active}
                       data-kassa-strip-category-id={cat.id != null ? String(cat.id) : undefined}
-                      className={`shrink-0 touch-pan-x whitespace-nowrap leading-tight ${
+                      className={`shrink-0 whitespace-nowrap leading-tight ${
                         kassaCompactChrome
                           ? 'px-3 py-1.5 text-sm'
                           : 'px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm'
@@ -7168,6 +7171,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   )
                 })}
                 <div className={KASSA_CATEGORY_STRIP_SCROLL_END_CLASS} aria-hidden />
+                </div>
               </div>
         </div>
       )}
