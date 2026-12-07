@@ -103,6 +103,8 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
   const [optionsModalOpen, setOptionsModalOpen] = useState(false)
   const optionsModalOpenRef = useRef(optionsModalOpen)
   optionsModalOpenRef.current = optionsModalOpen
+  /** DOM-sync: OSK alleen verbergen bij openen opties-popup, niet bij elke mutatie in de modal. */
+  const optionsModalDomOpenRef = useRef(false)
 
   const enabled = isAzertyOskActiveForSession({
     pathname,
@@ -217,8 +219,10 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
     if (!enabled || typeof document === 'undefined') return
     const syncOptionsModal = () => {
       const open = !!document.querySelector('[data-testid="kassa-options-modal"]')
+      const wasOpen = optionsModalDomOpenRef.current
+      optionsModalDomOpenRef.current = open
       setOptionsModalOpen(open)
-      if (open && readKassa15InchViewportFromDocument()) {
+      if (open && !wasOpen && readKassa15InchViewportFromDocument()) {
         clearFocusOutTimer()
         if (activeRef.current) {
           disarmKassaOskInput(activeRef.current)
