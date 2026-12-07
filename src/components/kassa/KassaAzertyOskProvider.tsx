@@ -21,6 +21,7 @@ import {
   normalizeKassaOskLineShortcuts,
   shouldOpenAzertyOskForFieldFocus,
 } from '@/lib/kassa-osk-line-shortcuts'
+import { readKassa15InchViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
 import {
   KASSA_AZERTY_LETTER_ROWS,
   KASSA_AZERTY_AT_CHAR,
@@ -126,21 +127,16 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
     isKassaOskLineShortcutsEnabled(tenantSlugForOsk) && isKassaHorecaPosPath(pathname)
   const speelsDarkOsk = useKassaSpeelsDarkOskChrome(pathname)
 
+  const suppressOskFor15InchOptionsModal =
+    readKassa15InchViewportFromDocument() && optionsModalOpen && !lineNoteFieldActive
+
   const showKeyboardPanel =
-    enabled && visible && (!manualOpen || keyboardPinned || lineNoteFieldActive)
+    enabled &&
+    visible &&
+    (!manualOpen || keyboardPinned || lineNoteFieldActive) &&
+    !suppressOskFor15InchOptionsModal
   const showLineShortcutsColumn =
     lineShortcutsOnKassaPos && showKeyboardPanel && !suppressedRef.current
-
-  useEffect(() => {
-    if (!lineShortcutsOnKassaPos || typeof document === 'undefined') return
-    const syncOptionsModal = () => {
-      setOptionsModalOpen(!!document.querySelector('[data-testid="kassa-options-modal"]'))
-    }
-    syncOptionsModal()
-    const mo = new MutationObserver(syncOptionsModal)
-    mo.observe(document.body, { childList: true, subtree: true })
-    return () => mo.disconnect()
-  }, [lineShortcutsOnKassaPos, showKeyboardPanel])
 
   useEffect(() => {
     setHostTenantSlug(getCurrentTenantSlug())
@@ -216,6 +212,35 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
       focusOutTimerRef.current = undefined
     }
   }, [])
+
+  useEffect(() => {
+    if (!enabled || typeof document === 'undefined') return
+    const syncOptionsModal = () => {
+      const open = !!document.querySelector('[data-testid="kassa-options-modal"]')
+      setOptionsModalOpen(open)
+      if (open && readKassa15InchViewportFromDocument()) {
+        clearFocusOutTimer()
+        if (activeRef.current) {
+          disarmKassaOskInput(activeRef.current)
+          activeRef.current = null
+        }
+        setVisible(false)
+        setLineNoteFieldActive(false)
+        const active = document.activeElement
+        if (
+          active instanceof HTMLInputElement &&
+          isKassaOskLineNoteField(active) &&
+          active.closest('[data-testid="kassa-options-modal"]')
+        ) {
+          active.blur()
+        }
+      }
+    }
+    syncOptionsModal()
+    const mo = new MutationObserver(syncOptionsModal)
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => mo.disconnect()
+  }, [clearFocusOutTimer, enabled])
 
   const hideKeyboard = useCallback((disarm: boolean) => {
     if (disarm) {
@@ -342,6 +367,15 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
           return
         }
         if (manualOpen && (keyboardPinned || lineNoteFieldActive)) {
+          return
+        }
+        if (
+          readKassa15InchViewportFromDocument() &&
+          optionsModalOpenRef.current &&
+          !isKassaOskLineNoteField(active)
+        ) {
+          setVisible(false)
+          setLineNoteFieldActive(false)
           return
         }
         const tracked = activeRef.current

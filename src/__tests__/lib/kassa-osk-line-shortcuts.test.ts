@@ -52,6 +52,22 @@ describe('kassa-osk-line-shortcuts', () => {
     expect(shouldOpenAzertyOskForFieldFocus(true, true, plain)).toBe(true)
   })
 
+  it('15″ opties-modal: OSK alleen bij opmerking-veld (niet bij vast Toetsenbord)', () => {
+    const profileRoot = document.createElement('div')
+    profileRoot.setAttribute('data-kassa-profile-id', 'wide1024')
+    document.body.appendChild(profileRoot)
+    const modal = document.createElement('div')
+    modal.setAttribute('data-testid', 'kassa-options-modal')
+    document.body.appendChild(modal)
+    const note = document.createElement('input')
+    note.setAttribute('data-kassa-osk-line-note', 'true')
+    const plain = document.createElement('input')
+    expect(shouldOpenAzertyOskForFieldFocus(true, true, note)).toBe(true)
+    expect(shouldOpenAzertyOskForFieldFocus(true, true, plain)).toBe(false)
+    document.body.removeChild(modal)
+    document.body.removeChild(profileRoot)
+  })
+
   it('findKassaOskLineNoteInput: slaat numpad-opmerking over in aria-hidden paneel', () => {
     const panel = document.createElement('div')
     panel.setAttribute('data-testid', 'kassa-numpad-panel')
