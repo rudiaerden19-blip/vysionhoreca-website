@@ -7089,23 +7089,15 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         </div>
       )}
 
-      {/* ── Body: midden + rechts ── */}
-      <div className="flex min-h-0 flex-1 overflow-hidden w-full">
-
-        {/* ── Midden: categorieën / producten ── */}
+      {/* Categoriebalk: volle breedte (tot onder uitloggen), niet alleen middenkolom */}
+      {selectedCategory && categories.length > 0 && (
         <div
-          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${kassaPlateBgClass}`}
+          ref={kassaCategoryStripBarRef}
+          data-testid="kassa-category-strip-bar"
+          className={`flex w-full shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
+            kassaAppearanceDark ? 'pl-2': ''
+          }`}
         >
-
-          {/* Categoriebalk boven producten: alle tenant-categorieën, horizontaal scrollbaar */}
-          {selectedCategory && categories.length > 0 && (
-            <div
-              ref={kassaCategoryStripBarRef}
-              data-testid="kassa-category-strip-bar"
-              className={`flex shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
-                kassaAppearanceDark ? 'pl-2': ''
-              }`}
-            >
               <button
                 type="button"
                 onClick={handleCategoryClear}
@@ -7174,8 +7166,16 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   )
                 })}
               </div>
-            </div>
-          )}
+        </div>
+      )}
+
+      {/* ── Body: midden + rechts ── */}
+      <div className="flex min-h-0 flex-1 overflow-hidden w-full">
+
+        {/* ── Midden: categorieën / producten ── */}
+        <div
+          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${kassaPlateBgClass}`}
+        >
 
           <div className={`flex min-h-0 flex-1 flex-col ${kassaAppearanceDark ? 'px-3 pb-3 pt-1.5': ''}`}>
             <div
@@ -7404,8 +7404,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             kassa15InchLayoutChrome ? 'max-w-[46vw]' : ''
           } relative flex min-h-0 min-w-0 flex-shrink-0 flex-col overflow-y-hidden ${
             kassaSxgaDenseTiles ? 'overflow-x-visible': 'overflow-hidden'
-          } ${
-            selectedCategory && categories.length > 0 ? 'mt-[3.25rem]' : ''
           } ${
             kassaPosLuxury
               ? `border-l ${KASSA_POS_RULE_BLACK} ${kassaPlateBgClass}`
