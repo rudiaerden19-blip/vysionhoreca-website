@@ -589,86 +589,62 @@ html.kassa-speels-layout .kassa-speels-menu-tile::after,
 }
 
 /*
- * 15″ breedbeeld (wide15 1366×768) + XGA (wide1024): vlakke tegels, geen drop-shadow.
+ * ALLEEN 15″ XGA wide1024 (1024×768) — geen wide15/1366×768/sxga/default/iPad.
  * Specificiteit hoger dan html.kassa-speels-layout .kassa-speels-menu-tile (3× box-shadow).
  */
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile {
   contain: layout style;
   transition: transform 100ms ease-out !important;
   box-shadow: none !important;
 }
 
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:hover,
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus,
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus-visible,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:hover,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus-visible,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:active,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:active,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active {
   box-shadow: none !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:hover,
-  html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus-visible,
   html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
   html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
-  [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:hover,
-  [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:focus-visible,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible {
     transform: translateY(-2px);
   }
 }
 
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:active,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:active,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active {
   transform: scale(0.97) translateY(1px) !important;
 }
 
-html.kassa-speels-layout [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile::after,
 html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile::after,
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile::after,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile::after {
   background: none;
   box-shadow: none;
 }
 
-/* Wit/grijs fotovlak — studio-gradient + film-vignette uit (ziet eruit als schaduw op de foto). */
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile-photo-well,
+/* Wit/grijs fotovlak wide1024 — studio-gradient + film-vignette uit. */
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile-photo-well {
   background: #efefef !important;
   background-image: none !important;
 }
 
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile-photo-well > div:not([aria-hidden]),
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile-photo-well > div:not([aria-hidden]) {
   background: transparent !important;
   background-image: none !important;
 }
 
-[data-kassa-profile-id='wide15'] .kassa-speels-menu-tile-photo-well > div[aria-hidden],
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile-photo-well > div[aria-hidden] {
   display: none !important;
 }
 
-[data-kassa-profile-id='wide15'] .kassa-speels-plate-grain,
-[data-kassa-profile-id='wide15'] .kassa-speels-sidebar-cart-vak,
-[data-kassa-profile-id='wide15'] .kassa-speels-tile-label-grain,
 [data-kassa-profile-id='wide1024'] .kassa-speels-plate-grain,
 [data-kassa-profile-id='wide1024'] .kassa-speels-sidebar-cart-vak,
 [data-kassa-profile-id='wide1024'] .kassa-speels-tile-label-grain {
@@ -678,9 +654,6 @@ html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-t
 }
 
 html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
-    [data-kassa-profile-id='wide15']
-  ),
-html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
     [data-kassa-profile-id='wide1024']
   ) {
   background-image: none !important;
@@ -688,10 +661,6 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
   -webkit-background-blend-mode: normal !important;
 }
 
-html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
-    [data-kassa-profile-id='wide15']
-  )
-  body,
 html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
     [data-kassa-profile-id='wide1024']
   )
@@ -701,9 +670,6 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
   -webkit-background-blend-mode: normal !important;
 }
 
-[data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame,
-[data-kassa-profile-id='wide15'] button[data-kassa-product-id],
-[data-kassa-profile-id='wide15'] button[data-kassa-category-id],
 [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame,
 [data-kassa-profile-id='wide1024'] button[data-kassa-product-id],
 [data-kassa-profile-id='wide1024'] button[data-kassa-category-id] {
@@ -712,8 +678,6 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame:hover,
-  [data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame:focus-visible,
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:hover,
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:focus-visible {
     transform: translateY(-2px);
@@ -721,9 +685,6 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
   }
 }
 
-[data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame:active,
-[data-kassa-profile-id='wide15'] button[data-kassa-product-id]:active,
-[data-kassa-profile-id='wide15'] button[data-kassa-category-id]:active,
 [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:active,
 [data-kassa-profile-id='wide1024'] button[data-kassa-product-id]:active,
 [data-kassa-profile-id='wide1024'] button[data-kassa-category-id]:active {
@@ -732,17 +693,11 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile,
-  [data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile,
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame {
     transition: none !important;
   }
 
-  [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:hover,
-  [data-kassa-profile-id='wide15'] .kassa-speels-menu-tile:active,
-  [data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame:hover,
-  [data-kassa-profile-id='wide15'] button.kassa-light-menu-tile-frame:active,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:hover,
