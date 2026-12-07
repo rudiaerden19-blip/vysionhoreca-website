@@ -6781,7 +6781,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             className={`pointer-events-none absolute inset-y-0 left-0 right-0 z-[15] flex items-center justify-center overflow-visible ${KASSA_LUXURY_HEADER_TENANT_OVERLAY_PADDING_DEFAULT}`}
             aria-hidden={false}
           >
-            <div className="pointer-events-auto flex w-full justify-center overflow-visible">
+            <div
+              className={`pointer-events-auto flex w-full justify-center overflow-visible ${
+                kassaWide1024Chrome ? 'translate-x-[2cm]' : ''
+              }`}
+            >
               {renderKassaTenantNameButton(
                 kassa15InchLayoutChrome
                   ? 'text-base sm:text-lg'
