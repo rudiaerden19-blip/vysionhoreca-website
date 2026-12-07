@@ -178,3 +178,12 @@ export function readKassa15InchViewportFromDocument(): boolean {
   const id = document.querySelector('[data-kassa-profile-id]')?.getAttribute('data-kassa-profile-id')
   return id === 'wide15' || id === 'wide1024'
 }
+
+/** Alleen 15″ XGA 1024×768 (`wide1024`) — layout/OSK-taken die wide15 niet mogen raken. */
+export function readKassaWide1024ViewportFromDocument(): boolean {
+  if (typeof document === 'undefined') return false
+  return (
+    document.querySelector('[data-kassa-profile-id]')?.getAttribute('data-kassa-profile-id') ===
+    'wide1024'
+  )
+}

@@ -21,7 +21,7 @@ import {
   normalizeKassaOskLineShortcuts,
   shouldOpenAzertyOskForFieldFocus,
 } from '@/lib/kassa-osk-line-shortcuts'
-import { readKassa15InchViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
+import { readKassaWide1024ViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
 import {
   KASSA_AZERTY_LETTER_ROWS,
   KASSA_AZERTY_AT_CHAR,
@@ -129,14 +129,14 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
     isKassaOskLineShortcutsEnabled(tenantSlugForOsk) && isKassaHorecaPosPath(pathname)
   const speelsDarkOsk = useKassaSpeelsDarkOskChrome(pathname)
 
-  const suppressOskFor15InchOptionsModal =
-    readKassa15InchViewportFromDocument() && optionsModalOpen && !lineNoteFieldActive
+  const suppressOskForWide1024OptionsModal =
+    readKassaWide1024ViewportFromDocument() && optionsModalOpen && !lineNoteFieldActive
 
   const showKeyboardPanel =
     enabled &&
     visible &&
     (!manualOpen || keyboardPinned || lineNoteFieldActive) &&
-    !suppressOskFor15InchOptionsModal
+    !suppressOskForWide1024OptionsModal
   const showLineShortcutsColumn =
     lineShortcutsOnKassaPos && showKeyboardPanel && !suppressedRef.current
 
@@ -222,7 +222,7 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
       const wasOpen = optionsModalDomOpenRef.current
       optionsModalDomOpenRef.current = open
       setOptionsModalOpen(open)
-      if (open && !wasOpen && readKassa15InchViewportFromDocument()) {
+      if (open && !wasOpen && readKassaWide1024ViewportFromDocument()) {
         clearFocusOutTimer()
         if (activeRef.current) {
           disarmKassaOskInput(activeRef.current)
@@ -374,7 +374,7 @@ function KassaAzertyOskProviderInner({ children }: { children: React.ReactNode }
           return
         }
         if (
-          readKassa15InchViewportFromDocument() &&
+          readKassaWide1024ViewportFromDocument() &&
           optionsModalOpenRef.current &&
           !isKassaOskLineNoteField(active)
         ) {
