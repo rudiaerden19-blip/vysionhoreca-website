@@ -6783,7 +6783,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           >
             <div
               className={`pointer-events-auto flex w-full justify-center overflow-visible ${
-                kassaWide1024Chrome ? 'translate-x-[2cm]' : ''
+                kassaWide1024Chrome ? 'translate-x-[4cm]' : ''
               }`}
             >
               {renderKassaTenantNameButton(
