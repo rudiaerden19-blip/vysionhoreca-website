@@ -5214,7 +5214,13 @@
     "time": "Time",
     "today": "Today",
     "asSoonAsPossible": "As soon as possible",
-    "todayNotAvailable": "Today is no longer available. Please choose another date."
+    "todayNotAvailable": "Today is no longer available. Please choose another date.",
+    "minDeliveryNotMet": "The minimum order amount for delivery has not been reached.",
+    "deliveryRadiusHint": "We deliver within {km} km of our store.",
+    "deliveryRadiusChecking": "Checking address…",
+    "deliveryOutOfRadius": "Sorry, we do not deliver to this address. Maximum distance: {km} km.",
+    "deliveryRadiusDistance": "Estimated distance from our store: {distance} km.",
+    "deliveryRadiusUnavailable": "We could not verify your address. Check street, postal code and city, or choose pickup."
   },
   "accountPage": {
     "login": "Log in",

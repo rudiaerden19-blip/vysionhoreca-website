@@ -4650,7 +4650,13 @@
     "time": "时间",
     "today": "今天",
     "asSoonAsPossible": "尽快",
-    "todayNotAvailable": "今天已无法选择。请选择其他日期。"
+    "todayNotAvailable": "今天已无法选择。请选择其他日期。",
+    "minDeliveryNotMet": "未达到外卖最低订单金额。",
+    "deliveryRadiusHint": "我们在店铺 {km} 公里范围内配送。",
+    "deliveryRadiusChecking": "正在验证地址…",
+    "deliveryOutOfRadius": "抱歉，我们无法配送到该地址。最大距离：{km} 公里。",
+    "deliveryRadiusDistance": "与店铺的估计距离：{distance} 公里。",
+    "deliveryRadiusUnavailable": "无法验证您的地址。请检查街道、邮编和城市，或选择自取。"
   },
   "accountPage": {
     "login": "登录",

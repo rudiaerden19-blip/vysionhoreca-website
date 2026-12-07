@@ -4650,7 +4650,13 @@
     "time": "الوقت",
     "today": "اليوم",
     "asSoonAsPossible": "في أقرب وقت ممكن",
-    "todayNotAvailable": "اليوم لم يعد متاحاً. يرجى اختيار تاريخ آخر."
+    "todayNotAvailable": "اليوم لم يعد متاحاً. يرجى اختيار تاريخ آخر.",
+    "minDeliveryNotMet": "لم يتم بلوغ الحد الأدنى للطلب للتوصيل.",
+    "deliveryRadiusHint": "نوصّل ضمن نطاق {km} كم من متجرنا.",
+    "deliveryRadiusChecking": "جارٍ التحقق من العنوان…",
+    "deliveryOutOfRadius": "عذراً، لا نوصّل إلى هذا العنوان. الحد الأقصى للمسافة: {km} كم.",
+    "deliveryRadiusDistance": "المسافة التقريبية من المتجر: {distance} كم.",
+    "deliveryRadiusUnavailable": "تعذّر التحقق من العنوان. راجع الشارع والرمز البريدي والمدينة، أو اختر الاستلام من المتجر."
   },
   "accountPage": {
     "login": "تسجيل الدخول",

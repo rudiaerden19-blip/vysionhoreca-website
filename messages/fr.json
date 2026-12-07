@@ -4150,7 +4150,13 @@
     "time": "Heure",
     "today": "Aujourd'hui",
     "asSoonAsPossible": "Dès que possible",
-    "todayNotAvailable": "Aujourd'hui n'est plus disponible. Veuillez choisir une autre date."
+    "todayNotAvailable": "Aujourd'hui n'est plus disponible. Veuillez choisir une autre date.",
+    "minDeliveryNotMet": "Le montant minimum pour la livraison n'est pas atteint.",
+    "deliveryRadiusHint": "Nous livrons dans un rayon de {km} km autour de notre établissement.",
+    "deliveryRadiusChecking": "Vérification de l'adresse…",
+    "deliveryOutOfRadius": "Désolé, nous ne livrons pas à cette adresse. Distance maximale : {km} km.",
+    "deliveryRadiusDistance": "Distance estimée depuis notre établissement : {distance} km.",
+    "deliveryRadiusUnavailable": "Impossible de vérifier l'adresse. Vérifiez rue, code postal et ville, ou choisissez à emporter."
   },
   "accountPage": {
     "login": "Se connecter",
