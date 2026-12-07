@@ -523,6 +523,9 @@ function readKassaViewportChromeProfileFromWindow(): KassaViewportProfileId {
 }
 const KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE15 =
   'w-[7.5rem] min-w-[7.5rem] max-w-[7.5rem] shrink-0'
+/** Alleen profiel wide1024 (15″ XGA) — smallere kolom zodat totaalbedrag volledig past. */
+const KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE1024 =
+  'w-[5.25rem] min-w-[5.25rem] max-w-[5.25rem] shrink-0'
 /** Snel menu + Totaal-balk op 15″ — iets hoger dan overige footerknoppen. */
 const KASSA_WIDE15_FOOTER_TOTAL_ROW_MIN_H = 'min-h-[4.25rem]'
 
@@ -6151,9 +6154,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const kassaRootChromeStyle = kassaViewportChromeCssVars(
     kassaViewportChromeTokens,
   ) as React.CSSProperties
-  const kassaSidebarFooterLeftCol = kassa15InchLayoutChrome
-    ? KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE15
-    : KASSA_SIDEBAR_FOOTER_LEFT_COL
+  const kassaSidebarFooterLeftCol = kassaWide1024Chrome
+    ? KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE1024
+    : kassa15InchLayoutChrome
+      ? KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE15
+      : KASSA_SIDEBAR_FOOTER_LEFT_COL
 
   const cartLineQtyBtnCompact =
     kassa15InchLayoutChrome ? false : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
@@ -6185,10 +6190,12 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           ? KASSA_LIGHT_SIDEBAR_ACTION_LABEL
           : 'text-center text-xs font-bold leading-tight sm:text-sm'
 
-  /** Snel menu + Num pad op 15″ — één regel. */
-  const kassaSidebarFooterLeftLabelClass = kassa15InchLayoutChrome
-    ? `${kassaSidebarActionLabelClass} whitespace-nowrap`
-    : kassaSidebarActionLabelClass
+  /** Snel menu + Num pad op 15″ — één regel; XGA 1024 mag wrappen in smallere kolom. */
+  const kassaSidebarFooterLeftLabelClass = kassaWide1024Chrome
+    ? `${kassaSidebarActionLabelClass} max-w-full whitespace-normal break-words text-[12px] leading-tight`
+    : kassa15InchLayoutChrome
+      ? `${kassaSidebarActionLabelClass} whitespace-nowrap`
+      : kassaSidebarActionLabelClass
 
   /** Zelfde typografie als Num pad / BTW-bon; Op rekening mag wrappen. */
   const kassaSidebarPairLabelClass = `max-w-full whitespace-normal break-words px-2 ${kassaSidebarActionLabelClass}`
@@ -7964,14 +7971,20 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               <div
                 role="status"
                 aria-live="polite"
-                className={`flex min-w-0 flex-1 items-center justify-between gap-1.5 px-2 ${kassaPosRaisedStripClass(posChrome)} ${
-                  kassa15InchLayoutChrome ? 'min-h-[4.25rem]' : ''
+                className={`flex min-w-0 flex-1 ${kassaPosRaisedStripClass(posChrome)} ${
+                  kassaWide1024Chrome
+                    ? 'flex-col items-stretch justify-center gap-0.5 px-1.5 py-1.5 min-h-[4.25rem]'
+                    : `items-center justify-between gap-1.5 px-2 ${
+                        kassa15InchLayoutChrome ? 'min-h-[4.25rem]' : ''
+                      }`
                 }`}
               >
                 <span
                   className={`shrink-0 font-bold tracking-[0.04em] ${ui.numpadMeta} ${
                   isTheLagoonTenant(tenant)
                     ? 'text-xl sm:text-2xl'
+                    : kassaWide1024Chrome
+                      ? 'text-xs leading-none'
                     : kassa15InchLayoutChrome
                       ? 'text-lg leading-none'
                       : 'text-base sm:text-lg'
@@ -7980,14 +7993,18 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   {t('kassaApp.cartTotal')}
                 </span>
                 <span
-                  className={`min-w-0 truncate text-right font-bold tabular-nums tracking-tight ${ui.priceAccentClass} ${
-                    isTheLagoonTenant(tenant)
-                      ? 'text-3xl sm:text-[2.15rem]'
-                      : kassa15InchLayoutChrome
-                        ? 'text-[1.55rem] leading-none'
-                        : kassaCompactChrome || kassaSidebarFooterTier !== 'dense'
-                          ? 'text-2xl sm:text-[1.65rem]'
-                          : 'text-xl'
+                  className={`text-right font-bold tabular-nums tracking-tight ${ui.priceAccentClass} ${
+                    kassaWide1024Chrome
+                      ? 'w-full shrink-0 text-[1.4rem] leading-none'
+                      : `min-w-0 truncate ${
+                          isTheLagoonTenant(tenant)
+                            ? 'text-3xl sm:text-[2.15rem]'
+                            : kassa15InchLayoutChrome
+                              ? 'text-[1.55rem] leading-none'
+                              : kassaCompactChrome || kassaSidebarFooterTier !== 'dense'
+                                ? 'text-2xl sm:text-[1.65rem]'
+                                : 'text-xl'
+                        }`
                   }`}
                 >
                   €{payableTotal.toFixed(2)}
@@ -8247,7 +8264,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               <div
                 role="status"
                 aria-live="polite"
-                className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2.5 py-2 ${
+                className={`flex min-w-0 flex-1 rounded-xl ${
+                  kassaWide1024Chrome
+                    ? 'flex-col items-stretch justify-center gap-0.5 px-1.5 py-1.5'
+                    : 'items-center justify-between gap-2 px-2.5 py-2'
+                } ${
                   kassaClassicDark
                     ? 'border border-zinc-600 bg-[#151a21]'
                     : 'border border-gray-200 bg-gray-50'
@@ -8255,7 +8276,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               >
                 <span
                   className={
-                    kassaLight
+                    kassaWide1024Chrome
+                      ? `text-xs font-bold leading-none ${ui.numpadMeta}`
+                      : kassaLight
                       ? 'text-base font-bold leading-tight text-gray-800 sm:text-lg'
                       : `text-sm font-bold ${ui.numpadMeta}`
                   }
@@ -8263,7 +8286,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   {t('kassaApp.cartTotal')}
                 </span>
                 <span
-                  className={`truncate text-right font-bold tabular-nums ${
+                  className={`text-right font-bold tabular-nums ${
+                    kassaWide1024Chrome
+                      ? 'w-full shrink-0 text-[1.4rem] leading-none'
+                      : 'truncate'
+                  } ${
                     kassaClassicDark
                       ? 'text-xl text-red-500'
                       : kassaLight
