@@ -458,7 +458,6 @@ import {
   kassaCompactChromeFromProfileId,
   isKassaTabletViewportProfile,
   kassaIpadTabletLayoutActive,
-  isKassaWide15LayoutProfile,
 } from '@/lib/kassa-chrome-from-profile'
 
 /** Tik-feedback ná paint — zwakkere touch-terminals blijven UI-updates beter bijbenen */
@@ -1423,7 +1422,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   )
 
   /** Lab + zaak: chrome uit profiel-id, niet uit losse viewport-flags. */
-  const kassaWide15Chrome = isKassaWide15LayoutProfile(kassaViewportProfileId)
+  const kassaWide15Chrome = kassaViewportProfileId === 'wide15'
+  const kassaWide1024Chrome = kassaViewportProfileId === 'wide1024'
+  const kassa15InchLayoutChrome = kassaWide15Chrome || kassaWide1024Chrome
   const kassaSxgaDenseTiles = kassaViewportProfileId === 'sxga'
   const kassaIpadMenuGridCap = kassaIpadTabletLayoutActive(kassaViewportProfileId)
   const kassaTabletViewportChrome = isKassaTabletViewportProfile(kassaViewportProfileId)
@@ -2422,7 +2423,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             : 0
         const menuScrollInnerH = Math.max(0, innerH - categoryStripReservePx)
         const menuGridGapPxForRow =
-          kassaWide15Chrome && !kassaSxgaDenseTiles ? 8 : KASSA_MENU_GRID_GAP_PX
+          kassa15InchLayoutChrome && !kassaSxgaDenseTiles ? 8 : KASSA_MENU_GRID_GAP_PX
         const gridInnerW = Math.max(0, el.clientWidth - pl - pr)
         const vpWsrc =
           window.visualViewport?.width != null && window.visualViewport.width > 0
@@ -2469,7 +2470,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     categories.length,
     menuLoading,
     kassaSxgaDenseTiles,
-    kassaWide15Chrome,
+    kassa15InchLayoutChrome,
     kassaViewportProfileId,
     kassaActiveChromeTokens.menuGridGapPx,
     kassaActiveChromeTokens.menuTileHeightBoost,
@@ -6095,11 +6096,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     return <KassaSoundActivationScreen ui={ui} onActivate={activateSound} />
   }
 
-  const kassaDarkHeaderBtnShell = kassaWide15Chrome
+  const kassaDarkHeaderBtnShell = kassa15InchLayoutChrome
     ? 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.55rem] px-3.5 py-2'
     : 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.65rem] px-4 py-2 sm:min-h-[2.85rem] sm:px-[1.2rem] sm:py-2.5'
 
-  const kassaHeaderQuickLinkShell = kassaWide15Chrome
+  const kassaHeaderQuickLinkShell = kassa15InchLayoutChrome
     ? 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.55rem] px-3.5 py-2'
     : 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.65rem] px-4 py-2 sm:min-h-[2.85rem] sm:px-[1.2rem] sm:py-2.5'
 
@@ -6112,7 +6113,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const kassaSpeelsTopChromeTextClass =
     kassaPosLuxury && posChrome === 'speels' ? KASSA_SPEELS_TOP_CHROME_BTN_CLASS : ''
 
-  const headerQuickLinkBtnClass = kassaWide15Chrome
+  const headerQuickLinkBtnClass = kassa15InchLayoutChrome
     ? `${kassaHeaderQuickLinkShell} ${
         kassaPosLuxury
           ? `${kassaPosButtonClass(false, posChrome)} ${kassaSpeelsTopChromeTextClass}`
@@ -6150,19 +6151,19 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const kassaRootChromeStyle = kassaViewportChromeCssVars(
     kassaViewportChromeTokens,
   ) as React.CSSProperties
-  const kassaSidebarFooterLeftCol = kassaWide15Chrome
+  const kassaSidebarFooterLeftCol = kassa15InchLayoutChrome
     ? KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE15
     : KASSA_SIDEBAR_FOOTER_LEFT_COL
 
   const cartLineQtyBtnCompact =
-    kassaWide15Chrome ? false : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
-  const kassaWide15CartLineShell = kassaWide15Chrome ? 'min-h-[4.25rem] gap-2.5 !p-2.5' : ''
-  const kassaWide15CartQtyExtra = kassaWide15Chrome
+    kassa15InchLayoutChrome ? false : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
+  const kassaWide15CartLineShell = kassa15InchLayoutChrome ? 'min-h-[4.25rem] gap-2.5 !p-2.5' : ''
+  const kassaWide15CartQtyExtra = kassa15InchLayoutChrome
     ? 'h-9 w-9 min-h-9 min-w-9 text-base'
     : ''
 
   const kassaSidebarRowGapClass = kassaAppearanceDark
-    ? kassaWide15Chrome
+    ? kassa15InchLayoutChrome
       ? 'gap-1.5'
       : kassaCompactChrome
       ? 'gap-2'
@@ -6172,7 +6173,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const kassaSidebarFooterBtnFlexClass = 'flex items-center justify-center'
 
   const kassaSidebarActionLabelClass =
-    kassaAppearanceDark && kassaWide15Chrome
+    kassaAppearanceDark && kassa15InchLayoutChrome
       ? 'text-center text-[15px] font-semibold leading-none tracking-[0.02em]'
       : kassaAppearanceDark && kassaSxgaDenseTiles
         ? KASSA_SXGA_SIDEBAR_ACTION_LABEL
@@ -6185,7 +6186,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           : 'text-center text-xs font-bold leading-tight sm:text-sm'
 
   /** Snel menu + Num pad op 15″ — één regel. */
-  const kassaSidebarFooterLeftLabelClass = kassaWide15Chrome
+  const kassaSidebarFooterLeftLabelClass = kassa15InchLayoutChrome
     ? `${kassaSidebarActionLabelClass} whitespace-nowrap`
     : kassaSidebarActionLabelClass
 
@@ -6244,7 +6245,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   }
 
   const kassaSidebarZoneLabelClass =
-    kassaAppearanceDark && kassaWide15Chrome
+    kassaAppearanceDark && kassa15InchLayoutChrome
       ? 'text-[15px] font-semibold tracking-[0.02em]'
       : kassaAppearanceDark && kassaSxgaDenseTiles
         ? KASSA_SXGA_SIDEBAR_ZONE_LABEL
@@ -6275,7 +6276,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     const choicesTotal = (item.choices || []).reduce((s, c) => s + c.price, 0)
     const lineTotal = ((item.product.price + choicesTotal) * item.quantity).toFixed(2)
     const thumbClass = kassaAppearanceDark
-      ? `${KASSA_POS_CART_THUMB_SHELL} ${kassaWide15Chrome ? 'h-11 w-11' : 'h-10 w-10'}`
+      ? `${KASSA_POS_CART_THUMB_SHELL} ${kassa15InchLayoutChrome ? 'h-11 w-11' : 'h-10 w-10'}`
       : `h-12 w-12 rounded-lg flex-shrink-0 ${ui.cartThumbPlaceholder}`
 
     return (
@@ -6444,12 +6445,12 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
 
   const sidebarCartLinesScrollClass = kassaAppearanceDark
     ? `min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${
-        kassaWide15Chrome ? 'space-y-2.5 py-1' : 'space-y-2 py-0.5'
+        kassa15InchLayoutChrome ? 'space-y-2.5 py-1' : 'space-y-2 py-0.5'
       }`
     : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain'
 
   const kassaSidebarToolsSlidePanel =
-    isTheLagoonTenant(tenant) || kassaWide15Chrome || kassaIpad10Chrome
+    isTheLagoonTenant(tenant) || kassa15InchLayoutChrome || kassaIpad10Chrome
   const kassaSidebarToolsOpen = isTheLagoonTenant(tenant)
     ? lagoonSidebarToolsOpen
     : kassaWide15SidebarToolsOpen
@@ -6546,10 +6547,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       {/* ── Blauwe balk: één rij — kleine tenantnaam zodat snelkoppelingen naast elkaar passen zonder horizontale scrollbar ── */}
       <div
         className={`relative z-30 flex w-full min-w-0 shrink-0 items-center ${
-          kassaWide15Chrome ? 'min-h-[56px] gap-1 px-1.5 py-1.5' : 'min-h-[64px] gap-1.5 px-2 py-2 sm:gap-2 sm:px-3'
+          kassa15InchLayoutChrome ? 'min-h-[56px] gap-1 px-1.5 py-1.5' : 'min-h-[64px] gap-1.5 px-2 py-2 sm:gap-2 sm:px-3'
         } ${
           kassaPosLuxury
-            ? `${kassaWide15Chrome ? 'pb-1.5' : 'pb-3'} ${kassaPlateBgClass}`
+            ? `${kassa15InchLayoutChrome ? 'pb-1.5' : 'pb-3'} ${kassaPlateBgClass}`
             : kassaLayout === 'speels'
               ? kassaPlateBgClass
               : 'bg-black'
@@ -6587,7 +6588,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               setHamburgerSubOpen(null)
             }}
             className={`flex items-center transition-colors ${
-              kassaWide15Chrome
+              kassa15InchLayoutChrome
                 ? 'gap-1 px-2 py-1'
                 : 'gap-1.5 px-3 py-1.5 sm:gap-2 sm:px-3.5 sm:py-1.5'
             } ${
@@ -6702,10 +6703,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           >
             <div className="pointer-events-auto flex w-full justify-center overflow-visible">
               {renderKassaTenantNameButton(
-                kassaWide15Chrome
+                kassa15InchLayoutChrome
                   ? 'text-base sm:text-lg'
                   : 'text-lg sm:text-xl md:text-2xl lg:text-3xl min-[1800px]:!text-xl min-[1800px]:translate-x-6',
-                kassaWide15Chrome
+                kassa15InchLayoutChrome
                   ? 'max-w-[min(100%,16rem)]'
                   : 'max-w-[min(100%,26rem)] sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,36rem)]',
                 true,
@@ -6736,7 +6737,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         {!kassaPosLuxury && !kassaSxga17HeaderRowLight ? (
         <div
           className={`flex min-w-0 shrink-0 flex-col justify-center px-0.5 ${
-            kassaWide15Chrome
+            kassa15InchLayoutChrome
               ? 'ml-1 max-w-[5.25rem]'
               : kassaCompactChrome
               ? 'ml-2 max-w-[6.5rem]'
@@ -6758,7 +6759,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           } ${
             kassaSxga17HeaderRowLayout
               ? ''
-              : kassaWide15Chrome || kassaTabletViewportChrome
+              : kassa15InchLayoutChrome || kassaTabletViewportChrome
                 ? 'ml-1.5'
                 : kassaCompactChrome
                   ? 'ml-[2cm]'
@@ -6770,7 +6771,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             className={`flex min-h-0 min-w-0 items-center justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               kassaSxga17HeaderRowLayout
                 ? 'max-w-none shrink-0 flex-nowrap gap-1'
-                : kassaWide15Chrome
+                : kassa15InchLayoutChrome
                   ? 'min-w-0 flex-1 flex-nowrap gap-1'
                   : 'min-w-0 flex-1 flex-nowrap gap-1.5 sm:gap-2'
             }`}
@@ -6968,7 +6969,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           title={t('kassaApp.logout')}
           className={
             kassaPosLuxury
-              ? `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${kassaWide15Chrome ? kassaHeaderQuickLinkShell : kassaDarkHeaderBtnShell} ${
+              ? `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${kassa15InchLayoutChrome ? kassaHeaderQuickLinkShell : kassaDarkHeaderBtnShell} ${
                   posChrome === 'speels'
                     ? kassaSpeelsRedGlossButtonClass(false)
                     : `${kassaSpeelsBlackGlossButtonClass(true)} ${kassaSpeelsTopChromeTextClass}`
@@ -7128,14 +7129,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   className={`grid min-h-0 w-full grid-cols-2 pb-1 touch-manipulation select-none ${
                     kassaSxgaDenseTiles
                       ? 'gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5'
-                      : kassaWide15Chrome
+                      : kassa15InchLayoutChrome
                         ? 'gap-2 grid-cols-4'
                         : kassaDefaultMenuGridColsClass
                   } [&>*]:min-h-0 ${kassaSxgaDenseTiles ? 'items-start': 'items-stretch'}`}
                   style={
                     kassaSxgaDenseTiles
                       ? { gridAutoRows: 'max-content' }
-                      : kassaWide15Chrome
+                      : kassa15InchLayoutChrome
                         ? {
                             gridAutoRows: `${kassaMenuRowPx}px`,
                             gridTemplateColumns: `repeat(${kassaMenuClassicGridCols}, minmax(0, 1fr))`,
@@ -7182,14 +7183,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                     className={`grid min-h-0 w-full grid-cols-2 pb-1 touch-manipulation select-none ${
                       kassaSxgaDenseTiles
                         ? 'gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5'
-                        : kassaWide15Chrome
+                        : kassa15InchLayoutChrome
                           ? 'gap-2 grid-cols-4'
                           : kassaDefaultMenuGridColsClass
                     } [&>*]:min-h-0 ${kassaSxgaDenseTiles ? 'items-start': 'items-stretch'}`}
                     style={
                       kassaSxgaDenseTiles
                         ? { gridAutoRows: 'max-content' }
-                        : kassaWide15Chrome
+                        : kassa15InchLayoutChrome
                           ? {
                               gridAutoRows: `${kassaMenuRowPx}px`,
                               gridTemplateColumns: `repeat(${kassaMenuClassicGridCols}, minmax(0, 1fr))`,
@@ -7317,7 +7318,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
               ? `w-[var(--kassa-sidebar-width)] ${kassaIpadTabletChrome ? 'max-w-[42vw]' : 'max-w-[46vw]'}`
               : 'w-80 sm:w-96 lg:w-[var(--kassa-sidebar-width)]'
           } ${
-            kassaWide15Chrome ? 'max-w-[46vw]' : ''
+            kassa15InchLayoutChrome ? 'max-w-[46vw]' : ''
           } relative flex min-h-0 min-w-0 flex-shrink-0 flex-col overflow-y-hidden ${
             kassaSxgaDenseTiles ? 'overflow-x-visible': 'overflow-hidden'
           } ${
@@ -7372,7 +7373,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         {/* Zone: Verkoop / Binnen / Terras */}
         <div
           className={`shrink-0 ${
-            kassaWide15Chrome
+            kassa15InchLayoutChrome
               ? 'px-2 pt-2 pb-0.5'
               : kassaAppearanceDark
                 ? 'px-2.5 pt-3 pb-1 sm:px-3'
@@ -7480,7 +7481,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         <div
           className={`shrink-0 ${
             kassaAppearanceDark
-              ? kassaWide15Chrome
+              ? kassa15InchLayoutChrome
                 ? 'mx-2 mb-2 mt-1.5 space-y-1.5'
                 : kassaCompactChrome
                 ? 'mx-2.5 mb-3 mt-2.5 space-y-2'
@@ -7931,14 +7932,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             className={`sticky bottom-0 z-10 shrink-0 border-t ${KASSA_POS_RULE_BLACK} ${kassaPlateBgClass} ${
               isTheLagoonTenant(tenant)
                 ? 'px-2 py-1.5 space-y-1.5'
-                : kassaWide15Chrome ? 'px-2 py-1.5 space-y-1.5' : kassaCompactChrome ? 'px-2.5 py-2 space-y-2': 'px-3 py-2.5 space-y-2.5'
+                : kassa15InchLayoutChrome ? 'px-2 py-1.5 space-y-1.5' : kassaCompactChrome ? 'px-2.5 py-2 space-y-2': 'px-3 py-2.5 space-y-2.5'
             }`}
           >
             <div
               className={`flex w-full touch-manipulation select-none ${kassaCompactChrome ? 'gap-2': 'gap-3'} ${
                 isTheLagoonTenant(tenant)
                   ? 'min-h-[5.25rem]'
-                  : kassaWide15Chrome
+                  : kassa15InchLayoutChrome
                     ? KASSA_WIDE15_FOOTER_TOTAL_ROW_MIN_H
                     : kassaFooterActionTouchMinHClass(
                         kassaChromeDensity,
@@ -7953,7 +7954,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 aria-pressed={kassaQuickMenuVisible}
                 onClick={toggleKassaQuickMenu}
                 className={`${kassaSidebarFooterBtnFlexClass} px-2 ${kassaSidebarFooterLeftCol} ${kassaPosButtonClass(kassaQuickMenuVisible, posChrome)} ${
-                  kassaWide15Chrome ? 'h-full min-h-[4.25rem] self-stretch' : ''
+                  kassa15InchLayoutChrome ? 'h-full min-h-[4.25rem] self-stretch' : ''
                 }`}
                 title={t('kassaApp.quickMenu')}
               >
@@ -7964,14 +7965,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 role="status"
                 aria-live="polite"
                 className={`flex min-w-0 flex-1 items-center justify-between gap-1.5 px-2 ${kassaPosRaisedStripClass(posChrome)} ${
-                  kassaWide15Chrome ? 'min-h-[4.25rem]' : ''
+                  kassa15InchLayoutChrome ? 'min-h-[4.25rem]' : ''
                 }`}
               >
                 <span
                   className={`shrink-0 font-bold tracking-[0.04em] ${ui.numpadMeta} ${
                   isTheLagoonTenant(tenant)
                     ? 'text-xl sm:text-2xl'
-                    : kassaWide15Chrome
+                    : kassa15InchLayoutChrome
                       ? 'text-lg leading-none'
                       : 'text-base sm:text-lg'
                 }`}
@@ -7982,7 +7983,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   className={`min-w-0 truncate text-right font-bold tabular-nums tracking-tight ${ui.priceAccentClass} ${
                     isTheLagoonTenant(tenant)
                       ? 'text-3xl sm:text-[2.15rem]'
-                      : kassaWide15Chrome
+                      : kassa15InchLayoutChrome
                         ? 'text-[1.55rem] leading-none'
                         : kassaCompactChrome || kassaSidebarFooterTier !== 'dense'
                           ? 'text-2xl sm:text-[1.65rem]'
@@ -8175,7 +8176,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                     ? kassaSpeelsGrayUtilityButtonClass(numpadPanelVisible)
                     : kassaPosButtonClass(numpadPanelVisible, posChrome)
                 } ${
-                  kassaWide15Chrome ? 'min-h-[3.5rem] py-2' : kassaCompactChrome ? 'min-h-[4rem] py-3.5': 'min-h-[3.5rem] py-3'
+                  kassa15InchLayoutChrome ? 'min-h-[3.5rem] py-2' : kassaCompactChrome ? 'min-h-[4rem] py-3.5': 'min-h-[3.5rem] py-3'
                 }`}
               >
                 <span className={kassaSidebarFooterLeftLabelClass}>{t('kassaApp.numpadToggle')}</span>
@@ -8192,7 +8193,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 className={`min-w-0 flex-1 ${kassaSidebarFooterBtnFlexClass} ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${kassaPosCheckoutButtonClass(posChrome)} ${
                   isTheLagoonTenant(tenant)
                     ? 'min-h-[4.25rem] py-3 text-2xl font-bold'
-                    : kassaWide15Chrome
+                    : kassa15InchLayoutChrome
                       ? 'min-h-[3.6rem] py-2 text-lg font-bold'
                       : kassaSxgaDenseTiles
                       ? 'min-h-[4rem] py-3.5 text-xl font-bold'
@@ -8207,7 +8208,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           </div>
         ) : (
           <div className={`shrink-0 border-t ${
-            kassaWide15Chrome ? 'px-2 py-1.5 space-y-1.5' : 'px-3 py-2.5 space-y-2.5'
+            kassa15InchLayoutChrome ? 'px-2 py-1.5 space-y-1.5' : 'px-3 py-2.5 space-y-2.5'
           } ${
             kassaClassicDark
               ? 'border-zinc-700'
@@ -8459,10 +8460,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 }}
                 className={`flex items-center justify-center rounded-xl font-bold ${kassaSidebarFooterLeftCol} ${
                   kassaLight
-                    ? kassaWide15Chrome
+                    ? kassa15InchLayoutChrome
                       ? 'min-h-[3.25rem] py-2'
                       : 'min-h-[3.5rem] py-3'
-                    : kassaWide15Chrome
+                    : kassa15InchLayoutChrome
                       ? 'min-h-[3.25rem] py-2 text-sm'
                       : 'min-h-[3.5rem] py-3 text-sm sm:text-base'
                 } ${
@@ -8490,7 +8491,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 className={`flex min-w-0 flex-1 items-center justify-center ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${
                   kassaLight ? kassaLayoutCheckoutBtnClass('light') : 'rounded-xl bg-emerald-500 font-bold text-white hover:bg-emerald-600 disabled:bg-emerald-900/45'
                 } ${
-                  kassaWide15Chrome ? 'min-h-[3.35rem] py-2.5 text-base font-bold' : 'min-h-[3.5rem] py-3 text-lg'
+                  kassa15InchLayoutChrome ? 'min-h-[3.35rem] py-2.5 text-base font-bold' : 'min-h-[3.5rem] py-3 text-lg'
                 }`}
               >
                 {t('kassaApp.checkout')}
