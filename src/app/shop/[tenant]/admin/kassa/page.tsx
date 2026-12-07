@@ -6165,11 +6165,23 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       ? KASSA_SIDEBAR_FOOTER_LEFT_COL_WIDE15
       : KASSA_SIDEBAR_FOOTER_LEFT_COL
 
-  const cartLineQtyBtnCompact =
-    kassa15InchLayoutChrome ? false : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
-  const kassaWide15CartLineShell = kassa15InchLayoutChrome ? 'min-h-[4.25rem] gap-2.5 !p-2.5' : ''
-  const kassaWide15CartQtyExtra = kassa15InchLayoutChrome
+  const cartLineQtyBtnCompact = kassaWide1024Chrome
+    ? true
+    : kassa15InchLayoutChrome
+      ? false
+      : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
+  const kassaWide15CartLineShell = kassaWide15Chrome
+    ? 'min-h-[4.25rem] gap-2.5 !p-2.5'
+    : kassaWide1024Chrome
+      ? 'min-h-0 gap-1.5 !p-2'
+      : ''
+  const kassaWide15CartQtyExtra = kassaWide15Chrome
     ? 'h-9 w-9 min-h-9 min-w-9 text-base'
+    : ''
+  const kassaWide1024CartThumbClass = kassaWide1024Chrome
+    ? kassaAppearanceDark
+      ? `${KASSA_POS_CART_THUMB_SHELL} h-9 w-9`
+      : 'h-10 w-10 rounded-lg flex-shrink-0'
     : ''
 
   const kassaSidebarRowGapClass = kassaAppearanceDark
@@ -6297,21 +6309,25 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         ? KASSA_LIGHT_CART_QTY_BTN_FACE
         : 'bg-[#3C4D6B] text-white font-bold hover:bg-[#2D3A52]'
     } ${
-      compact
-        ? iconSize === 'sm'
-          ? 'h-8 w-8 text-sm'
-          : 'h-8 w-8 text-base'
-        : iconSize === 'sm'
-          ? 'h-9 w-9 text-sm'
-          : 'h-9 w-9 text-lg'
+      kassaWide1024Chrome
+        ? 'h-7 w-7 min-h-7 min-w-7 text-sm'
+        : compact
+          ? iconSize === 'sm'
+            ? 'h-8 w-8 text-sm'
+            : 'h-8 w-8 text-base'
+          : iconSize === 'sm'
+            ? 'h-9 w-9 text-sm'
+            : 'h-9 w-9 text-lg'
     }`
 
   const renderSidebarCartLine = (item: (typeof cartLinesByCategory)[number]) => {
     const choicesTotal = (item.choices || []).reduce((s, c) => s + c.price, 0)
     const lineTotal = ((item.product.price + choicesTotal) * item.quantity).toFixed(2)
-    const thumbClass = kassaAppearanceDark
-      ? `${KASSA_POS_CART_THUMB_SHELL} ${kassa15InchLayoutChrome ? 'h-11 w-11' : 'h-10 w-10'}`
-      : `h-12 w-12 rounded-lg flex-shrink-0 ${ui.cartThumbPlaceholder}`
+    const thumbClass = kassaWide1024CartThumbClass
+      ? `${kassaWide1024CartThumbClass} ${ui.cartThumbPlaceholder}`
+      : kassaAppearanceDark
+        ? `${KASSA_POS_CART_THUMB_SHELL} ${kassa15InchLayoutChrome ? 'h-11 w-11' : 'h-10 w-10'}`
+        : `h-12 w-12 rounded-lg flex-shrink-0 ${ui.cartThumbPlaceholder}`
 
     return (
       <div key={item.cartKey} className={`${ui.cartRowBg} ${kassaWide15CartLineShell}`}>
@@ -6347,7 +6363,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
             €{lineTotal}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          className={`flex shrink-0 items-center ${kassaWide1024Chrome ? 'gap-1' : 'gap-1.5'}`}
+        >
           <button
             type="button"
             onClick={() => updateQty(item.cartKey, item.quantity - 1)}
@@ -6359,14 +6377,20 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                       : `${kassaPosCartQtyButtonClass(cartLineQtyBtnCompact, posChrome)} ${kassaWide15CartQtyExtra}`
                   }`
                 : `${KASSA_BLONKYS_KEEP_CHROME_CLASS} touch-manipulation rounded-lg bg-red-500 text-white font-bold flex items-center justify-center hover:bg-red-600 active:brightness-95 ${
-                    cartLineQtyBtnCompact ? 'h-8 w-8 text-base': 'h-9 w-9 text-lg'
+                    cartLineQtyBtnCompact ? 'h-7 w-7 text-sm': 'h-9 w-9 text-lg'
                   }`
             }
             aria-label={item.quantity === 1 ? t('kassaApp.ariaRemoveLine') : t('kassaApp.ariaDecreaseQty')}
           >
             {item.quantity === 1 ? (
               <KassaCartIconTrash
-                className={kassaAppearanceDark ? 'h-[1.05rem] w-[1.05rem]': 'h-4 w-4'}
+                className={
+                  kassaWide1024Chrome
+                    ? 'h-3.5 w-3.5'
+                    : kassaAppearanceDark
+                      ? 'h-[1.05rem] w-[1.05rem]'
+                      : 'h-4 w-4'
+                }
               />
             ) : (
               '−'
@@ -6384,10 +6408,18 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 title={t('kassaApp.ariaEditLine')}
                 aria-label={t('kassaApp.ariaEditLine')}
               >
-                <KassaCartIconPencil className="h-4 w-4" />
+                <KassaCartIconPencil
+                  className={kassaWide1024Chrome ? 'h-3.5 w-3.5' : 'h-4 w-4'}
+                />
               </button>
             )}
-          <span className={`w-6 text-center text-base font-bold ${ui.numpadInput}`}>{item.quantity}</span>
+          <span
+            className={`text-center font-bold ${ui.numpadInput} ${
+              kassaWide1024Chrome ? 'w-5 text-sm' : 'w-6 text-base'
+            }`}
+          >
+            {item.quantity}
+          </span>
           <button
             type="button"
             onClick={() => updateQty(item.cartKey, item.quantity + 1)}
@@ -6426,7 +6458,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           </p>
         </div>
         {!demoViewOnly ? (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            className={`flex shrink-0 items-center ${kassaWide1024Chrome ? 'gap-1' : 'gap-1.5'}`}
+          >
             <button
               type="button"
               onClick={() => updateParkedOnTableQty(item.cartKey, item.quantity - 1)}
@@ -6438,20 +6472,32 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                         : `${kassaPosCartQtyButtonClass(cartLineQtyBtnCompact, posChrome)} ${kassaWide15CartQtyExtra}`
                     }`
                   : `${KASSA_BLONKYS_KEEP_CHROME_CLASS} touch-manipulation rounded-lg bg-red-500 text-white font-bold flex items-center justify-center hover:bg-red-600 active:brightness-95 ${
-                      cartLineQtyBtnCompact ? 'h-8 w-8 text-base': 'h-9 w-9 text-lg'
+                      cartLineQtyBtnCompact ? 'h-7 w-7 text-sm' : 'h-9 w-9 text-lg'
                     }`
               }
               aria-label={item.quantity === 1 ? t('kassaApp.ariaRemoveLine') : t('kassaApp.ariaDecreaseQty')}
             >
               {item.quantity === 1 ? (
                 <KassaCartIconTrash
-                  className={kassaAppearanceDark ? 'h-[1.05rem] w-[1.05rem]': 'h-4 w-4'}
+                  className={
+                    kassaWide1024Chrome
+                      ? 'h-3.5 w-3.5'
+                      : kassaAppearanceDark
+                        ? 'h-[1.05rem] w-[1.05rem]'
+                        : 'h-4 w-4'
+                  }
                 />
               ) : (
                 '−'
               )}
             </button>
-            <span className={`w-6 text-center text-base font-bold ${ui.numpadInput}`}>{item.quantity}</span>
+            <span
+              className={`text-center font-bold ${ui.numpadInput} ${
+                kassaWide1024Chrome ? 'w-5 text-sm' : 'w-6 text-base'
+              }`}
+            >
+              {item.quantity}
+            </span>
             <button
               type="button"
               onClick={() => updateParkedOnTableQty(item.cartKey, item.quantity + 1)}
@@ -8003,30 +8049,30 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 aria-live="polite"
                 className={`flex min-w-0 flex-1 ${kassaPosRaisedStripClass(posChrome)} ${
                   kassaWide1024Chrome
-                    ? 'flex-col items-stretch justify-center gap-0.5 px-1.5 py-1.5 min-h-[3.75rem]'
+                    ? 'flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 min-h-[3.75rem] text-center'
                     : `items-center justify-between gap-1.5 px-2 ${
                         kassa15InchLayoutChrome ? 'min-h-[4.25rem]' : ''
                       }`
                 }`}
               >
                 <span
-                  className={`shrink-0 font-bold tracking-[0.04em] ${ui.numpadMeta} ${
+                  className={`font-bold tracking-[0.04em] ${ui.numpadMeta} ${
                   isTheLagoonTenant(tenant)
                     ? 'text-xl sm:text-2xl'
                     : kassaWide1024Chrome
-                      ? 'text-xs leading-none'
+                      ? 'shrink-0 text-xs leading-none'
                     : kassa15InchLayoutChrome
-                      ? 'text-lg leading-none'
-                      : 'text-base sm:text-lg'
+                      ? 'shrink-0 text-lg leading-none'
+                      : 'shrink-0 text-base sm:text-lg'
                 }`}
                 >
                   {t('kassaApp.cartTotal')}
                 </span>
                 <span
-                  className={`text-right font-bold tabular-nums tracking-tight ${ui.priceAccentClass} ${
+                  className={`font-bold tabular-nums tracking-tight ${ui.priceAccentClass} ${
                     kassaWide1024Chrome
-                      ? 'w-full shrink-0 text-[1.4rem] leading-none'
-                      : `min-w-0 truncate ${
+                      ? 'shrink-0 text-[1.25rem] leading-none'
+                      : `min-w-0 truncate text-right ${
                           isTheLagoonTenant(tenant)
                             ? 'text-3xl sm:text-[2.15rem]'
                             : kassa15InchLayoutChrome
@@ -8297,7 +8343,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                 aria-live="polite"
                 className={`flex min-w-0 flex-1 rounded-xl ${
                   kassaWide1024Chrome
-                    ? 'flex-col items-stretch justify-center gap-0.5 px-1.5 py-1.5'
+                    ? 'flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 text-center'
                     : 'items-center justify-between gap-2 px-2.5 py-2'
                 } ${
                   kassaClassicDark
@@ -8317,10 +8363,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                   {t('kassaApp.cartTotal')}
                 </span>
                 <span
-                  className={`text-right font-bold tabular-nums ${
+                  className={`font-bold tabular-nums ${
                     kassaWide1024Chrome
-                      ? 'w-full shrink-0 text-[1.4rem] leading-none'
-                      : 'truncate'
+                      ? 'shrink-0 text-[1.25rem] leading-none'
+                      : 'truncate text-right'
                   } ${
                     kassaClassicDark
                       ? 'text-xl text-red-500'
