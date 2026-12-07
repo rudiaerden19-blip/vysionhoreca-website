@@ -100,7 +100,10 @@ export default function CheckoutPageClient({
   const [scheduledTime, setScheduledTime] = useState<string>('') // HH:MM
   const [whatsappPhone, setWhatsappPhone] = useState<string | null>(null) // Phone from WhatsApp link
   const [businessWhatsApp, setBusinessWhatsApp] = useState<string>('') // Business WhatsApp number
-  const [radiusConfirmed] = useState(true)
+  const [deliveryRadiusStatus, setDeliveryRadiusStatus] = useState<
+    'idle' | 'checking' | 'ok' | 'out' | 'error'
+  >('idle')
+  const [deliveryRadiusDistanceKm, setDeliveryRadiusDistanceKm] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -267,7 +270,73 @@ export default function CheckoutPageClient({
       ...prev,
       [name]: processedValue
     }))
+    if (
+      orderType === 'delivery' &&
+      (name === 'address' || name === 'postal_code' || name === 'city')
+    ) {
+      setDeliveryRadiusStatus('idle')
+      setDeliveryRadiusDistanceKm(null)
+    }
   }
+
+  useEffect(() => {
+    if (orderType !== 'delivery') {
+      setDeliveryRadiusStatus('idle')
+      setDeliveryRadiusDistanceKm(null)
+      return
+    }
+    const { address, postal_code, city } = customerInfo
+    if (!address.trim() || !postal_code.trim() || !city.trim()) {
+      setDeliveryRadiusStatus('idle')
+      setDeliveryRadiusDistanceKm(null)
+      return
+    }
+    const ac = new AbortController()
+    setDeliveryRadiusStatus('checking')
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/shop/${encodeURIComponent(params.tenant)}/delivery-radius-check`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              cache: 'no-store',
+              body: JSON.stringify({
+                order_type: 'delivery',
+                address: address.trim(),
+                postal_code: postal_code.trim(),
+                city: city.trim(),
+              }),
+              signal: ac.signal,
+            },
+          )
+          const json = (await res.json()) as {
+            allowed?: boolean
+            distanceKm?: number | null
+          }
+          if (ac.signal.aborted) return
+          setDeliveryRadiusDistanceKm(
+            typeof json.distanceKm === 'number' ? json.distanceKm : null,
+          )
+          setDeliveryRadiusStatus(json.allowed === true ? 'ok' : 'out')
+        } catch (e) {
+          if (e instanceof DOMException && e.name === 'AbortError') return
+          if (!ac.signal.aborted) setDeliveryRadiusStatus('error')
+        }
+      })()
+    }, 700)
+    return () => {
+      ac.abort()
+      clearTimeout(timer)
+    }
+  }, [
+    orderType,
+    customerInfo.address,
+    customerInfo.postal_code,
+    customerInfo.city,
+    params.tenant,
+  ])
 
   const subtotal = cart.reduce((sum, item) => sum + item.totalPrice * item.quantity, 0)
   const deliveryFee = orderType === 'delivery'? (deliverySettings?.delivery_fee || 0) : 0
@@ -319,8 +388,13 @@ export default function CheckoutPageClient({
     if (isDateInExceptionalClosing(scheduledDate, exceptionalClosings)) return false
     // Blokkeer als minimale bestelling niet bereikt bij bezorging
     if (orderType === 'delivery' && deliverySettings?.min_order_amount && subtotal < deliverySettings.min_order_amount) return false
-    // Radius bevestiging verplicht bij bezorging
-    if (orderType === 'delivery' && !radiusConfirmed) return false
+    if (orderType === 'delivery') {
+      const addrComplete =
+        !!customerInfo.address.trim() &&
+        !!customerInfo.postal_code.trim() &&
+        !!customerInfo.city.trim()
+      if (addrComplete && deliveryRadiusStatus !== 'ok') return false
+    }
     return true
   }
 
@@ -338,6 +412,12 @@ export default function CheckoutPageClient({
       if (!customerInfo.city) return t('checkoutPage.fillCity')
       if (deliverySettings?.min_order_amount && subtotal < deliverySettings.min_order_amount)
         return t('checkoutPage.minDeliveryNotMet') || `Minimale bestelling voor bezorging is €${deliverySettings.min_order_amount.toFixed(2)}`
+      if (deliveryRadiusStatus === 'checking') return t('checkoutPage.deliveryRadiusChecking')
+      if (deliveryRadiusStatus === 'out') {
+        const km = deliverySettings?.delivery_radius_km ?? 0
+        return t('checkoutPage.deliveryOutOfRadius').replace('{km}', String(km))
+      }
+      if (deliveryRadiusStatus === 'error') return t('checkoutPage.deliveryRadiusUnavailable')
     }
     return null
   }
@@ -414,45 +494,70 @@ export default function CheckoutPageClient({
       // `orders_assign_webshop_order_number`(BEFORE INSERT trigger). De trigger
       // overschrijft `order_number = 0`met een per-tenant volgnummer
       // (`tenant_order_sequences`). Race-safe; geen client-side MAX+1 meer.
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          tenant_slug: params.tenant,
-          order_number: 0,
-          customer_name: customerInfo.name,
-          customer_email: customerInfo.email.trim(),
-          customer_phone: customerInfo.phone,
-          customer_address: orderType === 'delivery'? `${customerInfo.address}, ${customerInfo.postal_code} ${customerInfo.city}`: null,
-          customer_notes: customerInfo.notes || null,
-          order_type: orderType,
-          scheduled_date: scheduledDate || null,  // Date for pickup/delivery
-          scheduled_time: scheduledTime || null,  // Time for pickup/delivery
-          status: paymentMethod === 'cash' ? 'new' : 'awaiting_payment',
-          items: cart.map(item => ({
-            product_id: item.id,
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-            options: item.options,
-            notes: item.notes,  // Voice order modifications
-            total_price: item.totalPrice * item.quantity,
-          })),
-          subtotal: subtotal,
-          delivery_fee: orderType === 'delivery'? (deliverySettings?.delivery_fee || 0) : 0,
-          discount_amount: discount > 0 ? discount : 0,
-          discount_code: promoCodeDiscount > 0 && promoCode ? promoCode.toUpperCase() : null,
-          tax: 0,
-          total: total,
-          payment_method: paymentMethod === 'cash'? 'cash': 'online',
-          payment_status: 'pending',
-        })
-        .select()
-        .single()
-      
-      if (orderError) {
-        console.error('Order error:', orderError)
-        throw orderError
+      const orderRes = await fetch(
+        `/api/shop/${encodeURIComponent(params.tenant)}/webshop-order`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({
+            customer_name: customerInfo.name,
+            customer_email: customerInfo.email.trim(),
+            customer_phone: customerInfo.phone,
+            customer_address:
+              orderType === 'delivery'
+                ? `${customerInfo.address}, ${customerInfo.postal_code} ${customerInfo.city}`
+                : null,
+            customer_notes: customerInfo.notes || null,
+            order_type: orderType,
+            scheduled_date: scheduledDate || null,
+            scheduled_time: scheduledTime || null,
+            status: paymentMethod === 'cash' ? 'new' : 'awaiting_payment',
+            items: cart.map((item) => ({
+              product_id: item.id,
+              name: item.name,
+              quantity: item.quantity,
+              price: item.price,
+              options: item.options,
+              notes: item.notes,
+              total_price: item.totalPrice * item.quantity,
+            })),
+            subtotal,
+            delivery_fee: orderType === 'delivery' ? deliverySettings?.delivery_fee || 0 : 0,
+            discount_amount: discount > 0 ? discount : 0,
+            discount_code: promoCodeDiscount > 0 && promoCode ? promoCode.toUpperCase() : null,
+            tax: 0,
+            total,
+            payment_method: paymentMethod === 'cash' ? 'cash' : 'online',
+            payment_status: 'pending',
+            delivery_address:
+              orderType === 'delivery'
+                ? {
+                    address: customerInfo.address.trim(),
+                    postal_code: customerInfo.postal_code.trim(),
+                    city: customerInfo.city.trim(),
+                  }
+                : undefined,
+          }),
+        },
+      )
+      const orderPayload = (await orderRes.json().catch(() => null)) as {
+        order?: { id: string; order_number: number }
+        error?: string
+        maxRadiusKm?: number
+      } | null
+      if (!orderRes.ok) {
+        if (orderPayload?.error === 'delivery_radius') {
+          const km = orderPayload.maxRadiusKm ?? deliverySettings?.delivery_radius_km ?? 0
+          alert(t('checkoutPage.deliveryOutOfRadius').replace('{km}', String(km)))
+          setDeliveryRadiusStatus('out')
+          setSubmitting(false)
+          return
+        }
+        throw new Error(orderPayload?.error || 'order_failed')
       }
+      const order = orderPayload?.order
+      if (!order?.id) throw new Error('order_failed')
       
       // Update promo usage if used
       if (discount > 0 && promoCode) {
@@ -860,6 +965,39 @@ export default function CheckoutPageClient({
                         />
                       </div>
                     </div>
+                    {deliverySettings?.delivery_radius_km != null &&
+                      deliverySettings.delivery_radius_km > 0 && (
+                        <p className="text-sm text-gray-500">
+                          {t('checkoutPage.deliveryRadiusHint').replace(
+                            '{km}',
+                            String(deliverySettings.delivery_radius_km),
+                          )}
+                        </p>
+                      )}
+                    {deliveryRadiusStatus === 'checking' && (
+                      <p className="text-sm text-gray-500">{t('checkoutPage.deliveryRadiusChecking')}</p>
+                    )}
+                    {deliveryRadiusStatus === 'out' && (
+                      <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
+                        {t('checkoutPage.deliveryOutOfRadius').replace(
+                          '{km}',
+                          String(deliverySettings?.delivery_radius_km ?? 0),
+                        )}
+                        {deliveryRadiusDistanceKm != null && (
+                          <span className="block font-normal mt-1">
+                            {t('checkoutPage.deliveryRadiusDistance').replace(
+                              '{distance}',
+                              deliveryRadiusDistanceKm.toFixed(1),
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {deliveryRadiusStatus === 'error' && (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-sm">
+                        {t('checkoutPage.deliveryRadiusUnavailable')}
+                      </div>
+                    )}
                   </>
                 )}
 

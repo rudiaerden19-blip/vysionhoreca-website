@@ -5214,7 +5214,13 @@
     "time": "Tijd",
     "today": "Vandaag",
     "asSoonAsPossible": "Zo snel mogelijk",
-    "todayNotAvailable": "Vandaag is niet meer beschikbaar. Kies een andere datum."
+    "todayNotAvailable": "Vandaag is niet meer beschikbaar. Kies een andere datum.",
+    "minDeliveryNotMet": "Het minimumbedrag voor bezorging is niet bereikt.",
+    "deliveryRadiusHint": "We bezorgen binnen {km} km van onze zaak.",
+    "deliveryRadiusChecking": "Adres controleren…",
+    "deliveryOutOfRadius": "Helaas bezorgen we niet op dit adres. Maximale afstand: {km} km.",
+    "deliveryRadiusDistance": "Geschatte afstand van onze zaak: {distance} km.",
+    "deliveryRadiusUnavailable": "We konden je adres niet verifiëren. Controleer straat, postcode en stad, of kies afhalen."
   },
   "accountPage": {
     "login": "Inloggen",
