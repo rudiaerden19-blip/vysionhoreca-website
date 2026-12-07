@@ -24,7 +24,8 @@ export function isSxga17PhysicalPair(a: number, b: number): boolean {
 export function isWide1024XgaCssViewport(wCss: number, hCss: number): boolean {
   if (!(wCss > 0 && hCss > 0) || wCss <= hCss) return false
   if (isSxga17CssViewport(wCss, hCss)) return false
-  return wCss >= 992 && wCss <= 1088 && hCss >= 700 && hCss <= 800
+  /* ≥620: kiosk/taskbar; fysiek 768px hoog blijft binnen band. */
+  return wCss >= 960 && wCss <= 1100 && hCss >= 620 && hCss <= 820
 }
 
 /**

@@ -515,7 +515,13 @@ export default function SuperAdminDashboard() {
               href="/superadmin/kassa-layout-lab"
               className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl transition-colors"
             >
-               Kassa 15″ · 17″ · 21″
+              Kassa layout-lab
+            </Link>
+            <Link
+              href="/superadmin/kassa-layout-lab#lab-frame-15"
+              className="px-4 py-2 bg-teal-500 hover:bg-teal-400 text-[#063042] font-semibold rounded-xl transition-colors"
+            >
+              15″ 1366×768
             </Link>
             <Link
               href="/superadmin/kassa-profiel-studio"

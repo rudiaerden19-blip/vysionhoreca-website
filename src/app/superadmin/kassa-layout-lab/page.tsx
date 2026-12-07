@@ -22,8 +22,8 @@ import {
 const SCREEN_IDS = ['15', '15-xga', '17', '21', 'ipad-pro-13', 'ipad-10'] as const
 
 const LABELS: Record<(typeof SCREEN_IDS)[number], string> = {
-  '15': '15 inch (1366×768)',
-  '15-xga': '15 inch XGA (1024×768)',
+  '15': '15″ breedbeeld — 1366×768',
+  '15-xga': '15″ XGA — 1024×768 (ander profiel)',
   '17': '17 inch vierkant',
   '21': '21 inch',
   'ipad-pro-13': 'iPad 12,9 inch',
@@ -74,7 +74,7 @@ function Preview({
   }, [frame.cssH, frame.cssW, physical.heightCm, physical.widthCm])
 
   return (
-    <section className="mb-8">
+    <section id={`lab-frame-${frame.id}`} className="mb-8 scroll-mt-24">
       <h2 className="mb-1 text-sm font-bold text-white">{label}</h2>
       <p className="mb-2 text-xs text-zinc-500">
         {physical.widthCm}×{physical.heightCm} cm · {frame.cssW}×{frame.cssH}px
@@ -130,11 +130,12 @@ export default function SuperadminKassaLayoutLabPage() {
 
   const screens = useMemo(
     () =>
-      SCREEN_IDS.map((id) => ({
-        id,
-        frame: KASSA_LAYOUT_LAB_FRAMES.find((f) => f.id === id)!,
-        label: LABELS[id],
-      })),
+      SCREEN_IDS.map((id) => {
+        const frame = KASSA_LAYOUT_LAB_FRAMES.find((f) => f.id === id)
+        return { id, frame, label: LABELS[id] }
+      }).filter((s): s is { id: (typeof SCREEN_IDS)[number]; frame: KassaLayoutLabFrame; label: string } =>
+        Boolean(s.frame),
+      ),
     [],
   )
 
@@ -208,7 +209,28 @@ export default function SuperadminKassaLayoutLabPage() {
 
       <main className="overflow-x-auto overflow-y-visible px-4 py-6">
         {tenantSlug ? (
-          screens.map(({ frame, label }) => (
+          <>
+            <nav
+              className="mb-6 flex flex-wrap gap-2"
+              aria-label="Spring naar schermprofiel"
+            >
+              {screens.map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={`#lab-frame-${id}`}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    id === '15'
+                      ? 'border-teal-400 bg-teal-500/25 text-teal-50'
+                      : id === '15-xga'
+                        ? 'border-zinc-600 bg-zinc-900 text-zinc-400 hover:border-zinc-400'
+                        : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:border-zinc-400'
+                  }`}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+            {screens.map(({ frame, label }) => (
             <Preview
               key={frame.id}
               frame={frame}
@@ -218,8 +240,11 @@ export default function SuperadminKassaLayoutLabPage() {
               iframeKey={iframeKey}
               posPath={posPath}
             />
-          ))
-        ) : null}
+            ))}
+          </>
+        ) : (
+          <p className="text-sm text-zinc-400">Vul een preview-zaak in (bv. ohgreen) om de schermen te laden.</p>
+        )}
       </main>
     </div>
   )
