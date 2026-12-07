@@ -1,5 +1,6 @@
 import { setNativeInputValue } from '@/lib/dom-input-value'
 import { isKassaAzertyOskManualOpenEnabled, readKassaOskFieldValue } from '@/lib/kassa-azerty-osk'
+import { readKassa15InchViewportFromDocument } from '@/lib/kassa-viewport-profile-id'
 
 export const KASSA_OSK_LINE_SHORTCUT_SLOTS = 10
 export const KASSA_OSK_LINE_SHORTCUT_MAX_LEN = 15
@@ -96,11 +97,23 @@ export function isAdminOskNextFormField(target: EventTarget | null): boolean {
   return root instanceof HTMLElement
 }
 
+export function isKassaProductOptionsModalOpen(): boolean {
+  if (typeof document === 'undefined') return false
+  return !!document.querySelector('[data-testid="kassa-options-modal"]')
+}
+
 export function shouldOpenAzertyOskForFieldFocus(
   manualOpen: boolean,
   keyboardPinned: boolean,
   target: EventTarget | null,
 ): boolean {
+  /** 15″: in opties-popup alleen opmerking-veld — niet bij sauzen/toppings tikken. */
+  if (
+    readKassa15InchViewportFromDocument() &&
+    isKassaProductOptionsModalOpen()
+  ) {
+    return isKassaOskLineNoteField(target)
+  }
   if (!manualOpen || keyboardPinned) return true
   return (
     isKassaOskLineNoteField(target) ||

@@ -167,3 +167,14 @@ export function readKassaViewportProfileIdFromWindow(): KassaViewportProfileId {
     return 'default'
   }
 }
+
+/** 15″ landschap-profielen (1366×768 en 1024×768) — los van 17″/21″/iPad. */
+export function isKassa15InchViewportProfileId(profileId: KassaViewportProfileId): boolean {
+  return profileId === 'wide15' || profileId === 'wide1024'
+}
+
+export function readKassa15InchViewportFromDocument(): boolean {
+  if (typeof document === 'undefined') return false
+  const id = document.querySelector('[data-kassa-profile-id]')?.getAttribute('data-kassa-profile-id')
+  return id === 'wide15' || id === 'wide1024'
+}
