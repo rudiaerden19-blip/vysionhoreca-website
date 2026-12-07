@@ -589,60 +589,92 @@ html.kassa-speels-layout .kassa-speels-menu-tile::after,
 }
 
 /*
- * Alleen 15″ XGA (profiel wide1024): categorie- + producttegels — lift, schaduw, tik.
- * Andere profielen (wide15, sxga, default, iPad) houden bovenstaande speels-defaults.
+ * Alleen 15″ XGA (wide1024): product-/categorie-tegels vlak (geen drop-shadow), lichte tik.
+ * Specificiteit hoger dan html.kassa-speels-layout .kassa-speels-menu-tile (die zet 3× schaduw).
  */
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile {
-  transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out,
-    filter 150ms ease-out !important;
+  contain: layout style;
+  transition: transform 100ms ease-out !important;
+  box-shadow: none !important;
+}
+
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus,
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus,
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active {
+  box-shadow: none !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
+  html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
+  html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
   [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible {
-    filter: brightness(1.05);
-    transform: translateY(-3px);
-    box-shadow:
-      0 0 0 1px #000000,
-      0 8px 18px rgba(0, 0, 0, 0.52),
-      0 14px 26px rgba(0, 0, 0, 0.4),
-      0 0 16px rgba(212, 180, 131, 0.14) !important;
+    transform: translateY(-2px);
   }
 }
 
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
 [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active {
-  transform: scale(0.96) translateY(2px) !important;
-  filter: brightness(0.86);
-  box-shadow:
-    0 0 0 1px #000000,
-    0 2px 8px rgba(0, 0, 0, 0.48),
-    inset 0 5px 14px rgba(0, 0, 0, 0.38) !important;
+  transform: scale(0.97) translateY(1px) !important;
 }
 
-[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame {
-  transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out,
-    filter 150ms ease-out;
+html.kassa-speels-layout [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile::after,
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile::after {
+  background: none;
+  box-shadow: none;
+}
+
+[data-kassa-profile-id='wide1024'] .kassa-speels-plate-grain,
+[data-kassa-profile-id='wide1024'] .kassa-speels-sidebar-cart-vak,
+[data-kassa-profile-id='wide1024'] .kassa-speels-tile-label-grain {
+  background-image: none !important;
+  background-blend-mode: normal !important;
+  -webkit-background-blend-mode: normal !important;
+}
+
+html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
+    [data-kassa-profile-id='wide1024']
+  ) {
+  background-image: none !important;
+  background-blend-mode: normal !important;
+  -webkit-background-blend-mode: normal !important;
+}
+
+html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
+    [data-kassa-profile-id='wide1024']
+  )
+  body {
+  background-image: none !important;
+  background-blend-mode: normal !important;
+  -webkit-background-blend-mode: normal !important;
+}
+
+[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame,
+[data-kassa-profile-id='wide1024'] button[data-kassa-product-id],
+[data-kassa-profile-id='wide1024'] button[data-kassa-category-id] {
+  box-shadow: none !important;
+  transition: transform 100ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:hover,
   [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:focus-visible {
-    transform: translateY(-3px);
-    filter: brightness(1.03);
-    box-shadow:
-      0 10px 28px rgba(0, 0, 0, 0.42),
-      0 4px 12px rgba(0, 0, 0, 0.28) !important;
+    transform: translateY(-2px);
+    box-shadow: none !important;
   }
 }
 
-[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:active {
-  transform: scale(0.96) translateY(2px);
-  filter: brightness(0.9);
-  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:active,
+[data-kassa-profile-id='wide1024'] button[data-kassa-product-id]:active,
+[data-kassa-profile-id='wide1024'] button[data-kassa-category-id]:active {
+  transform: scale(0.97) translateY(1px);
+  box-shadow: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
