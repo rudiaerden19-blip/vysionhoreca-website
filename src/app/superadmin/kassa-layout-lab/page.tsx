@@ -197,6 +197,14 @@ export default function SuperadminKassaLayoutLabPage() {
             Keuken
           </button>
         </div>
+        <p className="mt-2 rounded-md border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-100/90">
+          <strong className="text-emerald-300">Layout per scherm is gescheiden:</strong> elk oranje
+          kader = ander profiel. Tunen via{' '}
+          <Link href="/superadmin/kassa-profiel-studio" className="text-[#58CCFF] underline">
+            Profiel studio
+          </Link>{' '}
+          — wijzigingen aan 15″ 1366×768 raken 17″/21″/iPad (en omgekeerd) niet.
+        </p>
         <p className="mt-2 text-xs text-zinc-500">
           Eén deploy op main = dezelfde layout voor alle tenants. Na deploy:{' '}
           <strong className="text-zinc-300">Vernieuwen</strong> op elk iframe. Preview = oranje
