@@ -108,7 +108,7 @@ const WIDE1024: KassaViewportChromeTokens = {
     resolveKassaOskNumpadKeyWidth('wide1024'),
   ),
   menuGridHorizontalPadPx: 28,
-  menuClassicGridCols: 3,
+  menuClassicGridCols: 4,
   menuTileHeightBoost: 1.04,
   menuGridGapPx: 12,
   menuVisibleRows: 3,
