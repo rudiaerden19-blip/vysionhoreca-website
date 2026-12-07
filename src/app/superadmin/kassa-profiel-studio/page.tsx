@@ -89,6 +89,43 @@ function LabPreview({
   )
 }
 
+function KassaProfileIsolationChecklist({ activeProfile }: { activeProfile: KassaViewportProfileId }) {
+  const activeLabel = KASSA_VIEWPORT_PROFILE_REGISTRY[activeProfile].labelNl
+  const otherLabels = useMemo(
+    () =>
+      KASSA_VIEWPORT_PROFILE_IDS.filter((id) => id !== activeProfile).map(
+        (id) => KASSA_VIEWPORT_PROFILE_REGISTRY[id].labelNl,
+      ),
+    [activeProfile],
+  )
+
+  return (
+    <div
+      className="rounded-lg border border-emerald-500/45 bg-emerald-950/35 p-3 text-xs leading-relaxed text-zinc-200"
+      role="note"
+      data-testid="kassa-profile-isolation-checklist"
+    >
+      <p className="font-bold text-emerald-300">Checklist — gescheiden schermprofielen</p>
+      <p className="mt-1.5">
+        Je past nu alleen <strong className="text-white">{activeLabel}</strong> aan (
+        <span className="font-mono text-[10px] text-zinc-400">{activeProfile}</span>).
+      </p>
+      <ul className="mt-2 list-inside list-disc space-y-1 text-zinc-300">
+        <li>
+          <strong className="font-semibold text-zinc-200">17″, 21″, iPad</strong> en het andere
+          15″-profiel blijven <strong className="text-emerald-200">ongewijzigd</strong> bij Opslaan
+        </li>
+        <li>Alleen deze profiel-rij in de database wordt bijgewerkt (platformbreed, alle zaken)</li>
+        <li>Alleen kassa&apos;s die dit profiel tonen (linksonder <span className="font-mono">profiel …</span>) krijgen de wijziging na verversen</li>
+        <li>Print, OSK, afrekenen en betaalflow zitten <strong>niet</strong> in deze sliders</li>
+      </ul>
+      <p className="mt-2 border-t border-emerald-500/20 pt-2 text-[10px] leading-snug text-zinc-500">
+        Blijft zoals het is: {otherLabels.join(' · ')}
+      </p>
+    </div>
+  )
+}
+
 function SliderField({
   label,
   value,
@@ -230,6 +267,9 @@ export default function KassaProfielStudioPage() {
       </header>
 
       <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-4 lg:grid-cols-[220px_minmax(0,1fr)_320px]">
+        <div className="lg:col-span-3">
+          <KassaProfileIsolationChecklist activeProfile={activeProfile} />
+        </div>
         <nav className="flex flex-row gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
           <p className="hidden w-full px-1 text-[10px] font-bold uppercase tracking-wide text-zinc-500 lg:block">
             Desktop
