@@ -18,11 +18,6 @@ export function kassaCompactChromeFromProfileId(profileId: KassaViewportProfileI
   return profileId === 'wide15' || profileId === 'wide1024' || profileId === 'sxga'
 }
 
-/** 15″-layout (1366×768 én 1024×768) — zelfde UI-takken, aparte studio-tokens per profiel-id. */
-export function isKassaWide15LayoutProfile(profileId: KassaViewportProfileId): boolean {
-  return profileId === 'wide15' || profileId === 'wide1024'
-}
-
 export function isKassaTabletViewportProfile(profileId: KassaViewportProfileId): boolean {
   return profileId === 'ipad_10' || profileId === 'ipad_129'
 }
