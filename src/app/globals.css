@@ -589,6 +589,77 @@ html.kassa-speels-layout .kassa-speels-menu-tile::after,
 }
 
 /*
+ * Alleen 15″ XGA (profiel wide1024): categorie- + producttegels — lift, schaduw, tik.
+ * Andere profielen (wide15, sxga, default, iPad) houden bovenstaande speels-defaults.
+ */
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    filter 150ms ease-out !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
+  [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:focus-visible {
+    filter: brightness(1.05);
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 1px #000000,
+      0 8px 18px rgba(0, 0, 0, 0.52),
+      0 14px 26px rgba(0, 0, 0, 0.4),
+      0 0 16px rgba(212, 180, 131, 0.14) !important;
+  }
+}
+
+[data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active {
+  transform: scale(0.96) translateY(2px) !important;
+  filter: brightness(0.86);
+  box-shadow:
+    0 0 0 1px #000000,
+    0 2px 8px rgba(0, 0, 0, 0.48),
+    inset 0 5px 14px rgba(0, 0, 0, 0.38) !important;
+}
+
+[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    filter 150ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:hover,
+  [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:focus-visible {
+    transform: translateY(-3px);
+    filter: brightness(1.03);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.42),
+      0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  }
+}
+
+[data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:active {
+  transform: scale(0.96) translateY(2px);
+  filter: brightness(0.9);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile,
+  [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame {
+    transition: none !important;
+  }
+
+  [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:hover,
+  [data-kassa-profile-id='wide1024'] .kassa-speels-menu-tile:active,
+  [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:hover,
+  [data-kassa-profile-id='wide1024'] button.kassa-light-menu-tile-frame:active {
+    transform: none !important;
+  }
+}
+
+/*
  * Speels header + categoriebalk — donkerder labelgrijs (zijbalk/footer blijft #b0b0b0).
  */
 .kassa-speels-top-chrome-btn.kassa-speels-red-gloss-btn {
