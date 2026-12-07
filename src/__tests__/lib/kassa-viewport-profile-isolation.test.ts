@@ -60,6 +60,6 @@ describe('kassa viewport profile isolation (studio)', () => {
     const w15 = getKassaViewportChromeTokens('wide15')
     const w1024 = getKassaViewportChromeTokens('wide1024')
     expect(w15.sidebarWidthPx).not.toBe(w1024.sidebarWidthPx)
-    expect(w15.menuClassicGridCols).not.toBe(w1024.menuClassicGridCols)
+    expect(w15.menuGridGapPx).not.toBe(w1024.menuGridGapPx)
   })
 })

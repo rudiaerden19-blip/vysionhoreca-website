@@ -62,10 +62,10 @@ describe('kassa-viewport-chrome-tokens', () => {
     expect(w15.menuClassicGridCols).toBe(4)
   })
 
-  it('wide1024 (15″ XGA) eigen mand en 3 kolommen', () => {
+  it('wide1024 (15″ XGA) eigen mand en 4 kolommen', () => {
     const w1024 = getKassaViewportChromeTokens('wide1024')
     expect(w1024.sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE1024_PX)
-    expect(w1024.menuClassicGridCols).toBe(3)
+    expect(w1024.menuClassicGridCols).toBe(4)
     expect(w1024.oskRightInsetPx).toBe(4)
     expect(getKassaViewportChromeTokens('wide15').sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_PX)
   })
