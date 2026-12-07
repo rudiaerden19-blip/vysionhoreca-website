@@ -75,8 +75,8 @@ export const KASSA_SXGA_INLINE_BTN_LABEL =
   'text-xs font-medium leading-tight tracking-[0.01em] sm:text-sm'
 /** 15″ breedbeeld — smallere (smaller) tegels, hogere rij, bredere mand (nov 2026). */
 export const KASSA_SIDEBAR_WIDTH_WIDE15_PX = 400
-/** 15″ 1024×768 XGA — smallere mand, 3 menu-kolommen (apart profiel in studio). */
-export const KASSA_SIDEBAR_WIDTH_WIDE1024_PX = 336
+/** 15″ 1024×768 XGA — smallere mand dan 15″ 1366, ruimte voor 4 menu-kolommen (apart profiel). */
+export const KASSA_SIDEBAR_WIDTH_WIDE1024_PX = 300
 /** iPad 10.2″ landschap — smallere tegels, bredere mand (nov 2026). */
 export const KASSA_SIDEBAR_WIDTH_IPAD_10_PX = 360
 /** 21″ / grote desktop (lg breakpoint in kassa). */
