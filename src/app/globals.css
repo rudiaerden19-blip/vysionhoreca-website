@@ -706,6 +706,11 @@ html.vysion-kassa-root.kassa-dark-appearance.kassa-speels-layout:has(
   }
 }
 
+/* Zijbalk «menu openen»-pijl onder categoriebalk — alle viewport-profielen. */
+[data-testid='kassa-sidebar-tools-toggle'] {
+  top: 3.25rem !important;
+}
+
 /*
  * Speels header + categoriebalk — donkerder labelgrijs (zijbalk/footer blijft #b0b0b0).
  */
