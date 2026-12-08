@@ -14,6 +14,27 @@ export function eurosToCents(amount: unknown): number {
   return Math.round(n * 100)
 }
 
+const CASHBOOK_EURO_INPUT_PARTIAL = /^[\d]*([.,][\d]{0,2})?$/
+
+/** Tijdens typen: cijfers met optioneel komma of punt en max. twee decimalen. */
+export function isCashbookEuroInputPartial(raw: string): boolean {
+  return raw === '' || CASHBOOK_EURO_INPUT_PARTIAL.test(raw.trim())
+}
+
+/** NL/BE bedragveld: "12,50" en "12.50" → euro-getal. */
+export function parseCashbookEuroInput(raw: string): number {
+  const trimmed = raw.trim().replace(/\s/g, '')
+  if (!trimmed) return NaN
+  const normalized = trimmed.replace(',', '.')
+  const n = Number(normalized)
+  return Number.isFinite(n) ? n : NaN
+}
+
+export function eurosFromCashbookInput(raw: string): number {
+  const n = parseCashbookEuroInput(raw)
+  return Number.isNaN(n) ? 0 : n
+}
+
 export function centsToEuros(cents: number): number {
   return (Number.isFinite(cents) ? cents : 0) / 100
 }

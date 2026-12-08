@@ -6,8 +6,11 @@ import {
   cashbookOpeningFieldFromDayView,
   cashbookWriteBlock,
   cashDifferenceCents,
+  eurosFromCashbookInput,
   eurosToCents,
   expectedCashCents,
+  isCashbookEuroInputPartial,
+  parseCashbookEuroInput,
   orderBelongsToCashbookDay,
   paymentReconciliation,
   summarizeCashbookOrders,
@@ -42,6 +45,18 @@ describe('cashbook berekening', () => {
   it('rekent euro naar centen zonder komma-afronding te verliezen', () => {
     expect(eurosToCents(7.5)).toBe(750)
     expect(eurosToCents(0.1 + 0.2)).toBe(30)
+  })
+
+  it('parseert bedragvelden met komma of punt (AZERTY / NL-BE)', () => {
+    expect(parseCashbookEuroInput('12,50')).toBe(12.5)
+    expect(parseCashbookEuroInput('12.50')).toBe(12.5)
+    expect(parseCashbookEuroInput('0,01')).toBe(0.01)
+    expect(eurosFromCashbookInput('3,14')).toBe(3.14)
+    expect(eurosFromCashbookInput('')).toBe(0)
+    expect(isCashbookEuroInputPartial('123,')).toBe(true)
+    expect(isCashbookEuroInputPartial('123,4')).toBe(true)
+    expect(isCashbookEuroInputPartial('abc')).toBe(false)
+    expect(eurosToCents(parseCashbookEuroInput('10,25'))).toBe(1025)
   })
 
   it('zet contant, kaart en een gemengde betaling in de juiste bak', () => {
