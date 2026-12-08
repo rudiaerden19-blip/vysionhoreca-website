@@ -6,7 +6,10 @@ import {
   cashbookBadge,
   cashbookDayNeedsClose,
   cashbookOpeningFieldFromDayView,
+  eurosFromCashbookInput,
   eurosToCents,
+  isCashbookEuroInputPartial,
+  parseCashbookEuroInput,
   paymentReconciliation,
   vatReconciliation,
   type CashbookMovementType,
@@ -134,6 +137,20 @@ function actorMoment(prefix: string, who: string | null | undefined, at: string 
   if (!name && !at) return ''
   const moment = at ? ` op ${new Date(at).toLocaleString('nl-BE')}` : ''
   return `${prefix}${name ? ` door ${name}` : ''}${moment}`
+}
+
+const cashbookEuroInputCommon = {
+  type: 'text' as const,
+  inputMode: 'decimal' as const,
+  autoComplete: 'off' as const,
+}
+
+function onCashbookEuroInput(
+  setValue: (value: string) => void,
+  event: { target: { value: string } },
+) {
+  const next = event.target.value
+  if (isCashbookEuroInputPartial(next)) setValue(next)
 }
 
 const MONTHS_NL = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December']
@@ -681,12 +698,9 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
                   Beginkas
                   <input
                     key={day.date}
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    autoComplete="off"
+                    {...cashbookEuroInputCommon}
                     value={opening}
-                    onChange={(e) => setOpening(e.target.value)}
+                    onChange={(e) => onCashbookEuroInput(setOpening, e)}
                     className="mt-1 block w-36 px-3 py-2 border rounded-xl"
                   />
                 </label>
@@ -699,8 +713,9 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
                       setError('Deze dag is afgesloten. Kies een andere dag.')
                       return
                     }
-                    if (opening.trim() === '' || Number.isNaN(Number(opening))) return
-                    void post({ action: 'opening', openingEuros: Number(opening) })
+                    const openingEuros = parseCashbookEuroInput(opening)
+                    if (opening.trim() === '' || Number.isNaN(openingEuros) || openingEuros < 0) return
+                    void post({ action: 'opening', openingEuros })
                   }}
                 >
                   {openingConfirmed ? 'Bedrag in kas' : 'Beginsaldo bevestigen'}
@@ -717,7 +732,7 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
               </div>
               {day.status === 'open' && (
                 <div className="mt-4 flex flex-wrap gap-2 items-end">
-                  <input key={day.date} type="number" min={0} step="0.01" autoComplete="off" value={counted} onChange={(e) => setCounted(e.target.value)} placeholder="Geteld bedrag" className="px-3 py-2 border rounded-xl w-40" />
+                  <input key={day.date} {...cashbookEuroInputCommon} value={counted} onChange={(e) => onCashbookEuroInput(setCounted, e)} placeholder="Geteld bedrag" className="px-3 py-2 border rounded-xl w-40" />
                   <input value={closeNote} onChange={(e) => setCloseNote(e.target.value)} placeholder="Reden bij verschil" className="px-3 py-2 border rounded-xl flex-1 min-w-[180px]" />
                   <button type="button" disabled={busy} className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm" onClick={() => setShowClose(true)}>Dag afsluiten</button>
                 </div>
@@ -808,9 +823,9 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
                       {day.movements.map((m) => <option key={m.id} value={m.id}>{labelOf(m.movement_type)} {euro(m.amount_cents)}</option>)}
                     </select>
                   )}
-                  <input type="number" min={0} step="0.01" value={fixAmount} onChange={(e) => setFixAmount(e.target.value)} placeholder="Nieuwe waarde" className="px-3 py-2 border rounded-xl" />
+                  <input {...cashbookEuroInputCommon} value={fixAmount} onChange={(e) => onCashbookEuroInput(setFixAmount, e)} placeholder="Nieuwe waarde" className="px-3 py-2 border rounded-xl" />
                   <input value={fixReason} onChange={(e) => setFixReason(e.target.value)} placeholder="Reden" className="px-3 py-2 border rounded-xl flex-1" />
-                  <button type="button" disabled={busy || !fixReason.trim()} className="px-4 py-2 rounded-xl bg-accent text-white text-sm hover:bg-accent/90" onClick={() => void post({ action: 'adjustment', fieldName: fixField, movementId: fixMovement, correctedEuros: Number(fixAmount) || 0, reason: fixReason })}>Correctie opslaan</button>
+                  <button type="button" disabled={busy || !fixReason.trim()} className="px-4 py-2 rounded-xl bg-accent text-white text-sm hover:bg-accent/90" onClick={() => void post({ action: 'adjustment', fieldName: fixField, movementId: fixMovement, correctedEuros: eurosFromCashbookInput(fixAmount), reason: fixReason })}>Correctie opslaan</button>
                 </div>
               )}
             </section>
@@ -835,8 +850,8 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
               <p className="text-sm">Dagontvangsten {euro(day.payments.grossCents)} · excl. {euro(day.exclCents)} · btw {euro(day.taxCents)}</p>
               <p className="text-sm">Cash {euro(day.payments.cashCents)} · Terminal {euro(day.payments.cardCents)} · Online {euro(day.payments.onlineCents)}</p>
               <p className="text-sm">Verwacht in de lade {euro(day.expectedCents)}</p>
-              <p className="text-sm">Geteld {euro(eurosToCents(Number(counted) || 0))} · Verschil {euro(eurosToCents(Number(counted) || 0) - day.expectedCents)}</p>
-              {eurosToCents(Number(counted) || 0) - day.expectedCents !== 0 && !closeNote.trim() && (
+              <p className="text-sm">Geteld {euro(eurosToCents(eurosFromCashbookInput(counted)))} · Verschil {euro(eurosToCents(eurosFromCashbookInput(counted)) - day.expectedCents)}</p>
+              {eurosToCents(eurosFromCashbookInput(counted)) - day.expectedCents !== 0 && !closeNote.trim() && (
                 <p className="text-sm text-amber-800">Bij een kasverschil is een reden verplicht. Vul die in op het kasblok.</p>
               )}
               <div className="flex justify-end gap-2 pt-2">
@@ -846,12 +861,13 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
                   disabled={busy}
                   className="px-4 py-2 rounded-xl bg-red-600 text-white"
                   onClick={() => {
-                    const difference = eurosToCents(Number(counted) || 0) - day.expectedCents
+                    const countedEuros = eurosFromCashbookInput(counted)
+                    const difference = eurosToCents(countedEuros) - day.expectedCents
                     if (difference !== 0 && !closeNote.trim()) {
                       setError('Bij een kasverschil is een reden verplicht.')
                       return
                     }
-                    void post({ action: 'close', countedEuros: Number(counted) || 0, note: closeNote }).then((ok) => {
+                    void post({ action: 'close', countedEuros, note: closeNote }).then((ok) => {
                       if (!ok) return
                       setShowClose(false)
                       setCounted('')
@@ -912,11 +928,16 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
               onClick={(e) => e.stopPropagation()}
               onSubmit={(e) => {
                 e.preventDefault()
+                const amountEuros = parseCashbookEuroInput(moveAmount)
+                if (Number.isNaN(amountEuros) || amountEuros <= 0) {
+                  setError('Vul een geldig bedrag in (bijv. 12,50).')
+                  return
+                }
                 void post({
                   action: editingMove ? 'movement-update' : 'movement',
                   movementId: editingMove || undefined,
                   type: moveType,
-                  amountEuros: Number(moveAmount),
+                  amountEuros,
                   description: moveText,
                   reason: moveReason,
                   staffName: moveStaff,
@@ -928,7 +949,7 @@ export default function KasboekPage({ params }: { params: { tenant: string } }) 
               <select value={moveType} onChange={(e) => setMoveType(e.target.value as CashbookMovementType)} className="w-full border rounded-xl px-3 py-2">
                 {MOVEMENTS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
-              <input required type="number" min="0.01" step="0.01" value={moveAmount} onChange={(e) => setMoveAmount(e.target.value)} placeholder="Bedrag" className="w-full border rounded-xl px-3 py-2" />
+              <input required {...cashbookEuroInputCommon} value={moveAmount} onChange={(e) => onCashbookEuroInput(setMoveAmount, e)} placeholder="Bedrag" className="w-full border rounded-xl px-3 py-2" />
               <input required value={moveText} onChange={(e) => setMoveText(e.target.value)} placeholder="Omschrijving" className="w-full border rounded-xl px-3 py-2" />
               <input value={moveReason} onChange={(e) => setMoveReason(e.target.value)} placeholder="Reden" className="w-full border rounded-xl px-3 py-2" />
               <input value={moveStaff} onChange={(e) => setMoveStaff(e.target.value)} placeholder="Personeelslid" className="w-full border rounded-xl px-3 py-2" />
