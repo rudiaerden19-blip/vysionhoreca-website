@@ -1,14 +1,15 @@
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase-server'
 import { auditAllTenantsZReports } from '@/lib/z-report-audit'
 
-const LIVE = process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL
+/** Alleen met `RUN_LIVE_Z_REPORT_AUDIT=1` + Supabase keys (zie `npm run audit:z-reports`). */
+function canRunLiveZReportAudit(): boolean {
+  if (process.env.RUN_LIVE_Z_REPORT_AUDIT !== '1') return false
+  return isSupabaseConfigured()
+}
 
-describe('z-report-audit live (productie DB)', () => {
-  if (!LIVE) {
-    it.skip('SUPABASE_SERVICE_ROLE_KEY niet gezet — skip live audit', () => {})
-    return
-  }
+const describeLive = canRunLiveZReportAudit() ? describe : describe.skip
 
+describeLive('z-report-audit live (productie DB)', () => {
   it('audit mei/juni 2026 alle tenants — output JSON', async () => {
     const client = createServerSupabaseClient()
     const report = await auditAllTenantsZReports(client, ['2026-05', '2026-06'])
