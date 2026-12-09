@@ -75,7 +75,6 @@ export default function ProfielPage({ params }: { params: { tenant: string } }) 
     cover_image_1: '',
     cover_image_2: '',
     cover_image_3: '',
-    admin_dashboard_background_image: '',
     specialty_1_image: '',
     specialty_1_title: '',
     specialty_2_image: '',
@@ -90,7 +89,10 @@ export default function ProfielPage({ params }: { params: { tenant: string } }) 
       setLoading(true)
       const data = await getTenantSettings(params.tenant)
       if (data) {
-        setFormData(data)
+        const { admin_dashboard_background_image: _legacy, ...rest } = data as TenantSettings & {
+          admin_dashboard_background_image?: string
+        }
+        setFormData(rest)
       }
       setLoading(false)
     }
@@ -133,7 +135,10 @@ export default function ProfielPage({ params }: { params: { tenant: string } }) 
     setSaving(true)
     setError('')
     
-    const success = await saveTenantSettings(formData)
+    const { admin_dashboard_background_image: _legacy, ...settingsPayload } = formData as TenantSettings & {
+      admin_dashboard_background_image?: string
+    }
+    const success = await saveTenantSettings(settingsPayload)
     
     if (success) {
       setSaved(true)
