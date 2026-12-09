@@ -1528,10 +1528,6 @@
       "title": "Letzte Bestellungen",
       "noOrders": "Noch keine Bestellungen"
     },
-    "popularItems": {
-      "title": "Beliebte Artikel",
-      "noSales": "Noch keine Verkäufe"
-    },
     "thisWeek": {
       "title": "Diese Woche",
       "totalOrders": "Gesamtbestellungen",
@@ -1608,7 +1604,6 @@
       "reservations": "Reservierungen",
       "businessAnalysis": "Geschäftsanalyse",
       "sales": "Verkauf",
-      "popularItems": "Beliebte Artikel",
       "zReport": "Z-Rapport",
       "groupsList": "Gruppen verwalten",
       "groupSessions": "Bestellsitzungen",
@@ -3657,32 +3652,6 @@
       "totalHint": "Summe Gewinn pro Stück ({count} Zeilen mit Einkaufspreis): €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Beliebte Artikel",
-    "subtitle": "Entdecken Sie Bestseller",
-    "periods": {
-      "week": "Woche",
-      "month": "Monat",
-      "year": "Jahr"
-    },
-    "noSalesData": "Keine Verkaufsdaten",
-    "noOrdersPeriod": "Keine Bestellungen in der letzten {period}.",
-    "periodLabels": {
-      "week": "Woche",
-      "month": "Monat",
-      "year": "Jahr"
-    },
-    "sold": "verkauft",
-    "revenue": "Umsatz",
-    "table": {
-      "rank": "#",
-      "product": "Produkt",
-      "category": "Kategorie",
-      "sold": "Verkauft",
-      "revenue": "Umsatz",
-      "trend": "Trend"
-    }
-  },
   "reservationsPage": {
     "title": "Reservierungen",
     "pending": "ausstehend",
@@ -4015,7 +3984,6 @@
     "menu": "Menü",
     "account": "Konto",
     "promotions": "Aktionen",
-    "popular": "Beliebt",
     "noProducts": "Noch keine Produkte",
     "noProductsDesc": "Der Inhaber muss zuerst Produkte im Admin hinzufügen.",
     "soldOut": "Ausverkauft",
@@ -6434,7 +6402,6 @@
       "sm_rpt_z": "Z-Berichte (GKS)",
       "sm_rpt_analyse": "Unternehmensanalyse",
       "sm_rpt_verkoop": "Verkauf",
-      "sm_rpt_populair": "Beliebte Artikel",
       "sm_rpt_jetons": "Jetons-Übersicht",
       "sm_rpt_kasboek": "Digitales Kassenbuch",
       "sm_inst_betaling": "Zahlungsarten",

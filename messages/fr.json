@@ -1528,10 +1528,6 @@
       "title": "Commandes récentes",
       "noOrders": "Pas encore de commandes"
     },
-    "popularItems": {
-      "title": "Articles populaires",
-      "noSales": "Pas encore de ventes"
-    },
     "thisWeek": {
       "title": "Cette semaine",
       "totalOrders": "Total commandes",
@@ -1608,7 +1604,6 @@
       "reservations": "Réservations",
       "businessAnalysis": "Analyse commerciale",
       "sales": "Ventes",
-      "popularItems": "Articles populaires",
       "zReport": "Z-Rapport",
       "groupsList": "Gérer les groupes",
       "groupSessions": "Sessions de commande",
@@ -3657,32 +3652,6 @@
       "totalHint": "Somme des marges unitaires ({count} lignes avec prix d'achat) : €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Articles populaires",
-    "subtitle": "Découvrez les best-sellers",
-    "periods": {
-      "week": "Semaine",
-      "month": "Mois",
-      "year": "Année"
-    },
-    "noSalesData": "Aucune donnée",
-    "noOrdersPeriod": "Aucune commande la {period} dernière.",
-    "periodLabels": {
-      "week": "semaine",
-      "month": "mois",
-      "year": "année"
-    },
-    "sold": "vendu",
-    "revenue": "CA",
-    "table": {
-      "rank": "#",
-      "product": "Produit",
-      "category": "Catégorie",
-      "sold": "Vendu",
-      "revenue": "CA",
-      "trend": "Tendance"
-    }
-  },
   "reservationsPage": {
     "title": "Réservations",
     "pending": "en attente",
@@ -4015,7 +3984,6 @@
     "menu": "Menu",
     "account": "Compte",
     "promotions": "Promotions",
-    "popular": "Populaire",
     "noProducts": "Pas encore de produits",
     "noProductsDesc": "Le propriétaire doit d'abord ajouter des produits dans l'admin.",
     "soldOut": "Épuisé",
@@ -6434,7 +6402,6 @@
       "sm_rpt_z": "Rapports Z (GKS)",
       "sm_rpt_analyse": "Analyse d’activité",
       "sm_rpt_verkoop": "Ventes",
-      "sm_rpt_populair": "Articles populaires",
       "sm_rpt_jetons": "Aperçu des jetons",
       "sm_rpt_kasboek": "Livre de caisse numérique",
       "sm_inst_betaling": "Moyens de paiement",

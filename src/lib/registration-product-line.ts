@@ -64,7 +64,6 @@ const RETAIL_ADMIN_SUBMENUS = [
   'sm_rpt_z',
   'sm_rpt_analyse',
   'sm_rpt_verkoop',
-  'sm_rpt_populair',
 ] as const
 
 /**
@@ -153,7 +152,6 @@ export const REGISTRATION_MODULE_PRESETS: Record<RegistrationProductLine, Preset
       'sm_rpt_rapporten',
       'sm_rpt_kasboek',
       'sm_rpt_verkoop',
-      'sm_rpt_populair',
       'sm_inst_betaling',
       'sm_inst_boekhouding',
     ],

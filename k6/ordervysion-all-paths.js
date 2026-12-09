@@ -51,7 +51,6 @@ const SHOP_PATHS = [
   '/admin/whatsapp',
   '/admin/reviews',
   '/admin/promoties',
-  '/admin/populair',
   '/admin/allergenen',
   '/admin/qr-codes',
   '/admin/labels',

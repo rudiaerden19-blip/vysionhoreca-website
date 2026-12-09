@@ -16,11 +16,6 @@ export function tenantShouldLoadWebsiteReviews(access: TenantModuleAccess): bool
   return !!access.website
 }
 
-/** Populaire items op dashboard = rapporten-module. */
-export function tenantShouldLoadPopularItemsStats(access: TenantModuleAccess): boolean {
-  return !!access.rapporten && tenantShouldLoadOrderDashboardData(access)
-}
-
 /** Kassa: 3s-poll voor webshop `new`orders. */
 export function tenantShouldPollWebshopNewOrders(access: TenantModuleAccess): boolean {
   return !!access['online-bestellingen']

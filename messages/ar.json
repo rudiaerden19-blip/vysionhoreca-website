@@ -2028,10 +2028,6 @@
       "title": "الطلبات الأخيرة",
       "noOrders": "لا توجد طلبات بعد"
     },
-    "popularItems": {
-      "title": "العناصر الشائعة",
-      "noSales": "لا توجد مبيعات بعد"
-    },
     "thisWeek": {
       "title": "هذا الأسبوع",
       "totalOrders": "إجمالي الطلبات",
@@ -2108,7 +2104,6 @@
       "reservations": "الحجوزات",
       "businessAnalysis": "تحليل الأعمال",
       "sales": "المبيعات",
-      "popularItems": "العناصر الشائعة",
       "zReport": "Z-Rapport",
       "groupsList": "إدارة المجموعات",
       "groupSessions": "جلسات الطلب",
@@ -4157,32 +4152,6 @@
       "totalHint": "مجموع ربح الوحدة ({count} صفوف بسعر شراء): €{sum}."
     }
   },
-  "popularPage": {
-    "title": "العناصر الشائعة",
-    "subtitle": "اكتشف الأكثر مبيعاً",
-    "periods": {
-      "week": "أسبوع",
-      "month": "شهر",
-      "year": "سنة"
-    },
-    "noSalesData": "لا توجد بيانات",
-    "noOrdersPeriod": "لا توجد طلبات في {period} الماضية.",
-    "periodLabels": {
-      "week": "الأسبوع",
-      "month": "الشهر",
-      "year": "السنة"
-    },
-    "sold": "مباع",
-    "revenue": "إيرادات",
-    "table": {
-      "rank": "#",
-      "product": "منتج",
-      "category": "فئة",
-      "sold": "مباع",
-      "revenue": "إيرادات",
-      "trend": "اتجاه"
-    }
-  },
   "reservationsPage": {
     "title": "الحجوزات",
     "pending": "قيد الانتظار",
@@ -4515,7 +4484,6 @@
     "menu": "القائمة",
     "account": "الحساب",
     "promotions": "العروض",
-    "popular": "شائع",
     "noProducts": "لا توجد منتجات بعد",
     "noProductsDesc": "يجب على المالك إضافة المنتجات أولاً في لوحة الإدارة.",
     "soldOut": "نفذ",
@@ -6411,7 +6379,6 @@
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
       "sm_rpt_verkoop": "Sales",
-      "sm_rpt_populair": "Popular items",
       "sm_rpt_jetons": "نظرة الرموز",
       "sm_rpt_kasboek": "دفتر الصندوق الرقمي",
       "sm_inst_betaling": "Payment methods",

@@ -2028,10 +2028,6 @@
       "title": "最近の注文",
       "noOrders": "注文はまだありません"
     },
-    "popularItems": {
-      "title": "人気商品",
-      "noSales": "売上はまだありません"
-    },
     "thisWeek": {
       "title": "今週",
       "totalOrders": "総注文数",
@@ -2108,7 +2104,6 @@
       "reservations": "予約",
       "businessAnalysis": "ビジネス分析",
       "sales": "売上",
-      "popularItems": "人気商品",
       "zReport": "Z-Rapport",
       "groupsList": "グループ管理",
       "groupSessions": "注文セッション",
@@ -4157,32 +4152,6 @@
       "totalHint": "仕入あり {count} 行の利益合計: €{sum}。"
     }
   },
-  "popularPage": {
-    "title": "人気商品",
-    "subtitle": "ベストセラーを発見",
-    "periods": {
-      "week": "週",
-      "month": "月",
-      "year": "年"
-    },
-    "noSalesData": "データなし",
-    "noOrdersPeriod": "過去{period}に注文がありません。",
-    "periodLabels": {
-      "week": "週",
-      "month": "月",
-      "year": "年"
-    },
-    "sold": "販売",
-    "revenue": "売上",
-    "table": {
-      "rank": "#",
-      "product": "商品",
-      "category": "カテゴリ",
-      "sold": "販売数",
-      "revenue": "売上",
-      "trend": "トレンド"
-    }
-  },
   "reservationsPage": {
     "title": "予約",
     "pending": "保留中",
@@ -4515,7 +4484,6 @@
     "menu": "メニュー",
     "account": "アカウント",
     "promotions": "プロモーション",
-    "popular": "人気",
     "noProducts": "商品がありません",
     "noProductsDesc": "オーナーが管理画面で商品を追加する必要があります。",
     "soldOut": "売り切れ",
@@ -6411,7 +6379,6 @@
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
       "sm_rpt_verkoop": "Sales",
-      "sm_rpt_populair": "Popular items",
       "sm_rpt_jetons": "トークン概要",
       "sm_rpt_kasboek": "デジタル現金出納帳",
       "sm_inst_betaling": "Payment methods",

@@ -2345,10 +2345,6 @@
       "title": "Recent orders",
       "noOrders": "No orders yet"
     },
-    "popularItems": {
-      "title": "Popular items",
-      "noSales": "No sales yet"
-    },
     "thisWeek": {
       "title": "This week",
       "totalOrders": "Total orders",
@@ -2425,7 +2421,6 @@
       "zReport": "Z-Report",
       "businessAnalysis": "Business Analysis",
       "sales": "Sales",
-      "popularItems": "Popular Items",
       "groupsList": "Manage Groups",
       "groupSessions": "Order Sessions",
       "groupOrdersOverview": "Group Orders",
@@ -4758,32 +4753,6 @@
       "totalHint": "Sum of profit per unit ({count} lines with purchase price in list): €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Popular items",
-    "subtitle": "Discover what sells best",
-    "periods": {
-      "week": "Week",
-      "month": "Month",
-      "year": "Year"
-    },
-    "noSalesData": "No sales data",
-    "noOrdersPeriod": "No orders placed in the past {period}.",
-    "periodLabels": {
-      "week": "week",
-      "month": "month",
-      "year": "year"
-    },
-    "sold": "sold",
-    "revenue": "revenue",
-    "table": {
-      "rank": "#",
-      "product": "Product",
-      "category": "Category",
-      "sold": "Sold",
-      "revenue": "Revenue",
-      "trend": "Trend"
-    }
-  },
   "reservationsPage": {
     "title": "Reservations",
     "pending": "pending",
@@ -5079,7 +5048,6 @@
     "menu": "Menu",
     "account": "Account",
     "promotions": "Promotions",
-    "popular": "Popular",
     "noProducts": "No products yet",
     "noProductsDesc": "The owner needs to add products in the admin first.",
     "soldOut": "Sold out",
@@ -6370,7 +6338,6 @@
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
       "sm_rpt_verkoop": "Sales",
-      "sm_rpt_populair": "Popular items",
       "sm_rpt_jetons": "Token overview",
       "sm_rpt_kasboek": "Digital cash book",
       "sm_inst_betaling": "Payment methods",

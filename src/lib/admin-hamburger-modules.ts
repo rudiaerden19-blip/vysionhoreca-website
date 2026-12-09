@@ -661,13 +661,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           labelKey: itemLabelKey('sm_rpt_verkoop'),
           href: `${baseUrl}/verkoop`,
         },
-        {
-          id: 'sm_rpt_populair',
-          icon: '',
-          label: 'Populaire items',
-          labelKey: itemLabelKey('sm_rpt_populair'),
-          href: `${baseUrl}/populair`,
-        },
       ],
     },
     {

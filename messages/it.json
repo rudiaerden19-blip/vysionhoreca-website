@@ -2028,10 +2028,6 @@
       "title": "Ordini recenti",
       "noOrders": "Nessun ordine ancora"
     },
-    "popularItems": {
-      "title": "Articoli popolari",
-      "noSales": "Nessuna vendita ancora"
-    },
     "thisWeek": {
       "title": "Questa settimana",
       "totalOrders": "Ordini totali",
@@ -2108,7 +2104,6 @@
       "reservations": "Prenotazioni",
       "businessAnalysis": "Analisi aziendale",
       "sales": "Vendite",
-      "popularItems": "Articoli popolari",
       "zReport": "Z-Rapport",
       "groupsList": "Gestisci gruppi",
       "groupSessions": "Sessioni ordini",
@@ -4157,32 +4152,6 @@
       "totalHint": "Somma utile per unità ({count} righe con acquisto): €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Articoli popolari",
-    "subtitle": "Scopri i più venduti",
-    "periods": {
-      "week": "Settimana",
-      "month": "Mese",
-      "year": "Anno"
-    },
-    "noSalesData": "Nessun dato",
-    "noOrdersPeriod": "Nessun ordine nell'ultimo/a {period}.",
-    "periodLabels": {
-      "week": "settimana",
-      "month": "mese",
-      "year": "anno"
-    },
-    "sold": "venduto",
-    "revenue": "ricavi",
-    "table": {
-      "rank": "#",
-      "product": "Prodotto",
-      "category": "Categoria",
-      "sold": "Venduto",
-      "revenue": "Ricavi",
-      "trend": "Trend"
-    }
-  },
   "reservationsPage": {
     "title": "Prenotazioni",
     "pending": "in attesa",
@@ -4515,7 +4484,6 @@
     "menu": "Menu",
     "account": "Account",
     "promotions": "Promozioni",
-    "popular": "Popolari",
     "noProducts": "Nessun prodotto ancora",
     "noProductsDesc": "Il proprietario deve prima aggiungere prodotti nell'admin.",
     "soldOut": "Esaurito",
@@ -6411,7 +6379,6 @@
       "sm_rpt_z": "Report Z (GKS)",
       "sm_rpt_analyse": "Analisi aziendale",
       "sm_rpt_verkoop": "Vendite",
-      "sm_rpt_populair": "Articoli popolari",
       "sm_rpt_jetons": "Riepilogo gettoni",
       "sm_rpt_kasboek": "Libro cassa digitale",
       "sm_inst_betaling": "Metodi di pagamento",

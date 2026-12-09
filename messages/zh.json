@@ -2028,10 +2028,6 @@
       "title": "最近订单",
       "noOrders": "暂无订单"
     },
-    "popularItems": {
-      "title": "热门商品",
-      "noSales": "暂无销售"
-    },
     "thisWeek": {
       "title": "本周",
       "totalOrders": "总订单",
@@ -2108,7 +2104,6 @@
       "reservations": "预订",
       "businessAnalysis": "业务分析",
       "sales": "销售",
-      "popularItems": "热门商品",
       "zReport": "Z-Rapport",
       "groupsList": "管理群组",
       "groupSessions": "订单会话",
@@ -4157,32 +4152,6 @@
       "totalHint": "列表中有进货价的 {count} 行利润合计：€{sum}。"
     }
   },
-  "popularPage": {
-    "title": "热门商品",
-    "subtitle": "发现最畅销商品",
-    "periods": {
-      "week": "周",
-      "month": "月",
-      "year": "年"
-    },
-    "noSalesData": "暂无数据",
-    "noOrdersPeriod": "过去{period}没有订单。",
-    "periodLabels": {
-      "week": "一周",
-      "month": "一个月",
-      "year": "一年"
-    },
-    "sold": "已售",
-    "revenue": "收入",
-    "table": {
-      "rank": "#",
-      "product": "产品",
-      "category": "分类",
-      "sold": "销量",
-      "revenue": "收入",
-      "trend": "趋势"
-    }
-  },
   "reservationsPage": {
     "title": "预订",
     "pending": "待处理",
@@ -4515,7 +4484,6 @@
     "menu": "菜单",
     "account": "账户",
     "promotions": "促销",
-    "popular": "热门",
     "noProducts": "暂无产品",
     "noProductsDesc": "店主需要先在管理后台添加产品。",
     "soldOut": "售罄",
@@ -6411,7 +6379,6 @@
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
       "sm_rpt_verkoop": "Sales",
-      "sm_rpt_populair": "Popular items",
       "sm_rpt_jetons": "代币概览",
       "sm_rpt_kasboek": "数字现金账",
       "sm_inst_betaling": "Payment methods",

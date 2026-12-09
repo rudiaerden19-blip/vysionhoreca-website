@@ -667,31 +667,6 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
     monthRev: revenueInPeriod(onlineOrders, monthStart),
   }), [onlineOrders, todayStartMs, weekStartMs, monthStartMs])
 
-  // ── Populaire producten ──
-  const popularDineIn = useMemo(() => {
-    const map: Record<string,{name:string;count:number;revenue:number;image?:string}> = {}
-    ordersInPeriod(kassaOrders, todayStart).filter(o=>o.order_type==='DINE_IN').forEach(o => {
-      ;(o.items||[]).forEach(item => {
-        if (!map[item.name]) map[item.name] = { name:item.name, count:0, revenue:0, image:item.image_url }
-        map[item.name].count += item.quantity
-        map[item.name].revenue += item.price * item.quantity
-      })
-    })
-    return Object.values(map).sort((a,b)=>b.count-a.count).slice(0,5)
-  }, [kassaOrders, todayStartMs])
-
-  const popularOnline = useMemo(() => {
-    const map: Record<string,{name:string;count:number;revenue:number}> = {}
-    ordersInPeriod(onlineOrders, todayStart).forEach(o => {
-      ;(o.items||[]).forEach(item => {
-        if (!map[item.name]) map[item.name] = { name:item.name, count:0, revenue:0 }
-        map[item.name].count += item.quantity
-        map[item.name].revenue += (item.price||0) * item.quantity
-      })
-    })
-    return Object.values(map).sort((a,b)=>b.count-a.count).slice(0,5)
-  }, [onlineOrders, todayStartMs])
-
   // ── Betalingen tabel ──
   const paymentsData = useMemo(() => {
     const byYmd = new Map<string, { receipts: number; cash: number; card: number }>()
@@ -1314,66 +1289,6 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
                     </div>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            {/* Populaire producten */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Ter plaatse */}
-              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-5">
-                  <span></span>
-                  <h2 className="text-base font-semibold text-gray-800">Populair Ter Plaatse (Vandaag)</h2>
-                </div>
-                {popularDineIn.length === 0 ? (
-                  <p className="text-gray-400 text-sm text-center py-8">Geen ter plaatse bestellingen vandaag</p>
-                ) : (
-                  <div className="space-y-3">
-                    {popularDineIn.map((item, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${i===0?'bg-yellow-100 text-yellow-600':i===1?'bg-gray-200 text-gray-500':i===2?'bg-amber-100 text-amber-600':'bg-gray-100 text-gray-400'}`}>
-                          {i + 1}
-                        </div>
-                        {item.image ? (
-                          <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
-                            <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                          </div>
-                        ) : null}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate text-gray-800">{item.name}</p>
-                          <p className="text-xs text-gray-400">{item.count}x verkocht</p>
-                        </div>
-                        <p className="font-bold text-sm text-[#3b82f6]">{fmt(item.revenue)}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Online */}
-              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-5">
-                  <span className="text-blue-400"></span>
-                  <h2 className="text-base font-semibold text-gray-800">Populair Online (Vandaag)</h2>
-                </div>
-                {popularOnline.length === 0 ? (
-                  <p className="text-gray-400 text-sm text-center py-8">Geen online bestellingen vandaag</p>
-                ) : (
-                  <div className="space-y-3">
-                    {popularOnline.map((item, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${i===0?'bg-yellow-100 text-yellow-600':i===1?'bg-gray-200 text-gray-500':i===2?'bg-amber-100 text-amber-600':'bg-gray-100 text-gray-400'}`}>
-                          {i + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate text-gray-800">{item.name}</p>
-                          <p className="text-xs text-gray-400">{item.count}x besteld</p>
-                        </div>
-                        <p className="font-bold text-sm text-[#3b82f6]">{fmt(item.revenue)}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
 

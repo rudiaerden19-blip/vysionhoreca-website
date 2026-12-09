@@ -118,20 +118,6 @@ function ProductIconX({ className = productActionIconClass }: { className?: stri
   )
 }
 
-function ProductIconFlame({ className = productActionIconClass }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"
-      />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
-    </svg>
-  )
-}
-
 function ProductIconPencil({ className = productActionIconClass }: { className?: string }) {
   return (
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -176,14 +162,12 @@ function SortableProductCard({
   product, 
   categories,
   onToggleAvailable,
-  onTogglePopular,
   onEdit,
   onDelete 
 }: {
   product: MenuProduct
   categories: MenuCategory[]
   onToggleAvailable: () => void
-  onTogglePopular: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -244,11 +228,6 @@ function SortableProductCard({
                PROMO
             </span>
           )}
-          {product.is_popular && (
-            <span className="bg-gray-900 text-white text-xs font-bold px-2 py-1 rounded-full">
-               POPULAIR
-            </span>
-          )}
         </div>
         {!product.is_active && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-[5]">
@@ -282,17 +261,6 @@ function SortableProductCard({
               title={product.is_active ? 'Beschikbaar': 'Niet beschikbaar'}
             >
               {product.is_active ? <ProductIconCheck /> : <ProductIconX />}
-            </button>
-            <button
-              onClick={onTogglePopular}
-              className={`p-2 rounded-lg transition-colors ${
-                product.is_popular 
-                  ? 'bg-blue-100 text-blue-600' 
-                  : 'bg-gray-100 text-gray-400'
-              }`}
-              title={product.is_popular ? 'Populair': 'Niet populair'}
-            >
-              <ProductIconFlame />
             </button>
           </div>
           <div className="flex gap-1">
@@ -455,18 +423,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
     const product = products.find(p => p.id === id)
     if (product) {
       const updated = { ...product, is_active: !product.is_active }
-      const { data: result } = await saveMenuProduct(updated)
-      if (result) {
-        const saved = result
-        setProducts(prev => prev.map(p => p.id === id ? saved : p))
-      }
-    }
-  }
-
-  const togglePopular = async (id: string) => {
-    const product = products.find(p => p.id === id)
-    if (product) {
-      const updated = { ...product, is_popular: !product.is_popular }
       const { data: result } = await saveMenuProduct(updated)
       if (result) {
         const saved = result
@@ -760,7 +716,7 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
         price: priceNum,
         image_url: formData.image_url || '',
         is_active: formData.is_active ?? true,
-        is_popular: saveMode === 'retail'? false : (formData.is_popular ?? false),
+        is_popular: false,
         is_promo: saveMode === 'retail'? false : (formData.is_promo ?? false),
         promo_price: saveMode === 'retail'? undefined : promoNum,
         sort_order: editingProduct?.sort_order || products.length,
@@ -995,7 +951,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                 product={product}
                 categories={categories}
                 onToggleAvailable={() => toggleAvailable(product.id!)}
-                onTogglePopular={() => togglePopular(product.id!)}
                 onEdit={() => openEditModal(product)}
                 onDelete={() => handleDelete(product.id!)}
               />
@@ -1285,7 +1240,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
                     ...(isRetailForm
                       ? []
                       : [
-                          { key: 'is_popular', label: 'Populair', sub: 'Wordt gemarkeerd als bestseller', color: 'bg-blue-500'},
                           { key: 'is_promo', label: 'Promotie', sub: 'Toon actieprijs', color: 'bg-accent'},
                           { key: 'print_label', label: 'Print label', sub: 'Druk sticker af bij bestelling', color: 'bg-purple-500'},
                         ]),

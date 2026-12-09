@@ -2028,10 +2028,6 @@
       "title": "Pedidos recientes",
       "noOrders": "Aún no hay pedidos"
     },
-    "popularItems": {
-      "title": "Artículos populares",
-      "noSales": "Aún no hay ventas"
-    },
     "thisWeek": {
       "title": "Esta semana",
       "totalOrders": "Total pedidos",
@@ -2108,7 +2104,6 @@
       "reservations": "Reservas",
       "businessAnalysis": "Análisis del negocio",
       "sales": "Ventas",
-      "popularItems": "Artículos populares",
       "zReport": "Z-Rapport",
       "groupsList": "Gestionar grupos",
       "groupSessions": "Sesiones de pedido",
@@ -4157,32 +4152,6 @@
       "totalHint": "Suma beneficio por unidad ({count} líneas con compra): €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Artículos populares",
-    "subtitle": "Descubre los más vendidos",
-    "periods": {
-      "week": "Semana",
-      "month": "Mes",
-      "year": "Año"
-    },
-    "noSalesData": "Sin datos",
-    "noOrdersPeriod": "Sin pedidos la {period} pasada.",
-    "periodLabels": {
-      "week": "semana",
-      "month": "mes",
-      "year": "año"
-    },
-    "sold": "vendido",
-    "revenue": "ingresos",
-    "table": {
-      "rank": "#",
-      "product": "Producto",
-      "category": "Categoría",
-      "sold": "Vendido",
-      "revenue": "Ingresos",
-      "trend": "Tendencia"
-    }
-  },
   "reservationsPage": {
     "title": "Reservas",
     "pending": "pendiente",
@@ -4515,7 +4484,6 @@
     "menu": "Menú",
     "account": "Cuenta",
     "promotions": "Promociones",
-    "popular": "Popular",
     "noProducts": "Aún no hay productos",
     "noProductsDesc": "El propietario debe añadir productos primero en el admin.",
     "soldOut": "Agotado",
@@ -6411,7 +6379,6 @@
       "sm_rpt_z": "Informes Z (GKS)",
       "sm_rpt_analyse": "Análisis del negocio",
       "sm_rpt_verkoop": "Ventas",
-      "sm_rpt_populair": "Productos populares",
       "sm_rpt_jetons": "Resumen de fichas",
       "sm_rpt_kasboek": "Libro de caja digital",
       "sm_inst_betaling": "Métodos de pago",
