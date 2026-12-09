@@ -102,6 +102,63 @@ async function fetchAllTenantOrdersNewestFirst(
   return all
 }
 
+async function fetchAllOrdersInCreatedAtRangeViaAdminDb(
+  tenantSlug: string,
+  startUTC: string,
+  endUTC: string,
+  selectColumns: string,
+): Promise<Record<string, unknown>[]> {
+  const { adminDb } = await import('./admin-db-client')
+  const all: Record<string, unknown>[] = []
+  let from = 0
+  for (let page = 0; page < ORDERS_ANALYTICS_MAX_PAGES; page++) {
+    const res = await adminDb.select<Record<string, unknown>[]>('orders', {
+      tenantSlug,
+      select: selectColumns,
+      gte: { created_at: startUTC },
+      lte: { created_at: endUTC },
+      not: [['status', 'in', ANALYTICS_ORDER_STATUS_EXCLUDE]],
+      order: { column: 'created_at', ascending: true },
+      range: [from, from + ORDERS_ANALYTICS_PAGE_SIZE - 1],
+    })
+    if (!res.ok) {
+      console.error('fetchAllOrdersInCreatedAtRangeViaAdminDb:', res.error)
+      break
+    }
+    const chunk = Array.isArray(res.data) ? res.data : []
+    all.push(...chunk)
+    if (chunk.length < ORDERS_ANALYTICS_PAGE_SIZE) break
+    from += ORDERS_ANALYTICS_PAGE_SIZE
+  }
+  return all
+}
+
+async function fetchAllTenantOrdersNewestFirstViaAdminDb(
+  tenantSlug: string,
+  selectColumns: string,
+): Promise<Record<string, unknown>[]> {
+  const { adminDb } = await import('./admin-db-client')
+  const all: Record<string, unknown>[] = []
+  let from = 0
+  for (let page = 0; page < ORDERS_ANALYTICS_MAX_PAGES; page++) {
+    const res = await adminDb.select<Record<string, unknown>[]>('orders', {
+      tenantSlug,
+      select: selectColumns,
+      order: { column: 'created_at', ascending: false },
+      range: [from, from + ORDERS_ANALYTICS_PAGE_SIZE - 1],
+    })
+    if (!res.ok) {
+      console.error('fetchAllTenantOrdersNewestFirstViaAdminDb:', res.error)
+      break
+    }
+    const chunk = Array.isArray(res.data) ? res.data : []
+    all.push(...chunk)
+    if (chunk.length < ORDERS_ANALYTICS_PAGE_SIZE) break
+    from += ORDERS_ANALYTICS_PAGE_SIZE
+  }
+  return all
+}
+
 /** Client: Z-rapport / dagvenster — zelfde paginatie als server-side regenerateZReportForDate. */
 export async function fetchAllTenantOrdersInCreatedAtRange(
   tenantSlug: string,
@@ -109,7 +166,36 @@ export async function fetchAllTenantOrdersInCreatedAtRange(
   endUTC: string,
   selectColumns: string
 ): Promise<Record<string, unknown>[]> {
+  if (typeof window !== 'undefined') {
+    return fetchAllOrdersInCreatedAtRangeViaAdminDb(
+      tenantSlug,
+      startUTC,
+      endUTC,
+      selectColumns,
+    )
+  }
   return fetchAllOrdersInCreatedAtRange(supabase, tenantSlug, startUTC, endUTC, selectColumns)
+}
+
+export async function fetchAllTenantOrdersForDashboard(
+  tenantSlug: string,
+): Promise<Record<string, unknown>[]> {
+  if (typeof window !== 'undefined') {
+    return fetchAllTenantOrdersNewestFirstViaAdminDb(tenantSlug, '*')
+  }
+  return fetchAllTenantOrdersNewestFirst(tenantSlug, '*')
+}
+
+/** Rapporten-UI: alle orders (nieuwste eerst), zonder 3000-limiet. */
+export async function fetchAllOrdersForRapporten(
+  tenantSlug: string,
+): Promise<Record<string, unknown>[]> {
+  const cols =
+    'id,order_number,status,payment_status,payment_method,order_type,total,subtotal,tax,discount_amount,created_at,customer_name,customer_email,items'
+  if (typeof window !== 'undefined') {
+    return fetchAllTenantOrdersNewestFirstViaAdminDb(tenantSlug, cols)
+  }
+  return fetchAllTenantOrdersNewestFirst(tenantSlug, cols)
 }
 
 export async function getOrders(tenantSlug: string, status?: string, dateFrom?: string, dateTo?: string): Promise<Order[]> {

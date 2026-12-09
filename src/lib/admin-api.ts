@@ -113,6 +113,8 @@ export {
 export {
   fetchAllOrdersInCreatedAtRange,
   fetchAllTenantOrdersInCreatedAtRange,
+  fetchAllTenantOrdersForDashboard,
+  fetchAllOrdersForRapporten,
   getOrders,
   getOrderWithItems,
   updateOrderStatus,

@@ -14,9 +14,19 @@ import {
   type TenantSettings,
 } from '@/lib/admin-api'
 import {
+  ownerCloseFromSaved,
+  ownerCloseOrderTypeTotals,
+  ownerClosePaymentRow,
+  ownerCloseToAmounts,
+  zReportOwnerEveningCloseEnabled,
+  type ZReportOwnerCloseInput,
+} from '@/lib/z-report-owner-close'
+import { businessDayForOrder, getCurrentBusinessDay, listBusinessDaysEndingAt, orderReportDateForShift } from '@/lib/tenant-business-day'
+import {
   fetchZReportVatContextForTenant,
   type ZReportVatContext,
 } from '@/lib/z-report-vat-context'
+import { escapeHtml } from '@/lib/report-omzet-email-html'
 import {
   aggregateZReportVatForTenant,
   normalizeLagoonStoredZReportVat,
@@ -24,6 +34,7 @@ import {
   sealZReportVatContextForTenant,
 } from '@/lib/lagoon-vat'
 import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
+import { authFetch } from '@/lib/auth-headers'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Order {
@@ -80,15 +91,32 @@ interface TenantInfo {
   z_report_owner_evening_close?: boolean
 }
 
-type Tab = 'xrapport' | 'zrapport' | 'boekhouding' | 'facturen'
+type Tab = 'overzicht' |  'xrapport' |  'zrapport' |  'boekhouding' |  'facturen'
+type PaymentPeriod = 'month' |  'year'
+type ExportPeriod = 'day' |  'week' |  'month' |  'year'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+const KASSA_TYPES = ['DINE_IN', 'TAKEAWAY', 'DELIVERY']
 const NL_MONTHS = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December']
+const NL_DAYS = ['zo','ma','di','wo','do','vr','za']
 
 function startOfDay(d: Date) { const r = new Date(d); r.setHours(0,0,0,0); return r }
+function startOfWeek(d: Date) { const r = new Date(d); const day = r.getDay()||7; r.setDate(r.getDate()-day+1); r.setHours(0,0,0,0); return r }
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1) }
+function startOfYear(d: Date) { return new Date(d.getFullYear(), 0, 1) }
+function subDays(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate()-n); return r }
+function subMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth()-n, 1) }
+function addMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth()+n, 1) }
+function daysInMonth(y: number, m: number) { return new Date(y, m+1, 0).getDate() }
+function localYmd(y: number, m: number, day: number) {
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
 function fmt(n: number) { return `€${n.toFixed(2)}`}
 function fmtDate(s: string) { const d = new Date(s); return `${d.getDate()} ${NL_MONTHS[d.getMonth()]}`}
+/** Korte datum voor periode-onderregels (nl-BE → “2 apr.”) */
+function fmtDayShort(d: Date) {
+  return d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short'}).replace(/\s+$/, '')
+}
 
 /** JSONB kan als object of als string binnenkomen — anders crasht .forEach op productregels. */
 const RAPPORT_ORDER_COLS =
@@ -131,10 +159,65 @@ function parseOrderItems(raw: unknown): Order['items'] {
   return []
 }
 
+function getPeriodStart(period: ExportPeriod): Date {
+  const now = new Date()
+  if (period === 'day') return startOfDay(now)
+  if (period === 'week') return startOfWeek(now)
+  if (period === 'month') return startOfMonth(now)
+  return startOfYear(now)
+}
+
+const EXPORT_PERIOD_LABEL_NL: Record<ExportPeriod, string> = {
+  day: 'Vandaag',
+  week: 'Deze week',
+  month: 'Deze maand',
+  year: 'Dit jaar',
+}
+
+function computeOmzetOverviewSnapshot(
+  tenantSlug: string,
+  exportPeriod: ExportPeriod,
+  validOrders: Order[],
+  tenantInfo: TenantInfo | null,
+  vatContext?: ZReportVatContext | null,
+) {
+  const from = getPeriodStart(exportPeriod)
+  const exp = validOrders.filter((o) => new Date(o.created_at) >= from)
+  const totalRev = exp.reduce((s, o) => s + o.total, 0)
+  let cash = 0
+  let card = 0
+  for (const o of exp) {
+    const d = distributeOrderPaymentForZRaport(o)
+    cash += d.cash
+    card += d.card + d.online
+  }
+  const vatAggPdf = aggregateZReportVatForTenant(
+    tenantSlug,
+    exp.map((o) => ({
+      total: o.total,
+      items: (o as { items?: unknown }).items,
+      order_type: o.order_type,
+    })),
+    tenantInfo?.btw_percentage,
+    vatContext,
+  )
+  return { exp, totalRev, cash, card, vatAggPdf }
+}
+
+function addressLinesForOverviewEmail(info: TenantInfo | null): string[] {
+  if (!info) return []
+  const lines: string[] = []
+  if (info.address?.trim()) lines.push(info.address.trim())
+  const pc = (info.postal_code || '').trim()
+  const city = (info.city || '').trim()
+  if (pc || city) lines.push([pc, city].filter(Boolean).join(' '))
+  return lines
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function RapportenPage({ params }: { params: { tenant: string } }) {
   const tenant = params.tenant
-  const [tab, setTab] = useState<Tab>('xrapport')
+  const [tab, setTab] = useState<Tab>('overzicht')
   const [orders, setOrders] = useState<Order[]>([])
   const [openingHours, setOpeningHours] = useState<Awaited<ReturnType<typeof getOpeningHours>>>([])
   const [zReports, setZReports] = useState<ZReport[]>([])
@@ -149,8 +232,32 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
   const [zGenerating, setZGenerating] = useState(false)
   const openingCashPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // Overzicht state
+  const [exportPeriod, setExportPeriod] = useState<ExportPeriod>('month')
+  const [paymentPeriod, setPaymentPeriod] = useState<PaymentPeriod>('month')
+  const [selectedMonth, setSelectedMonth] = useState(new Date())
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+
   // Boekhouding state
   const [selectedZReports, setSelectedZReports] = useState<string[]>([])
+
+  const [showOverviewEmailModal, setShowOverviewEmailModal] = useState(false)
+  const [overviewEmailTo, setOverviewEmailTo] = useState('')
+  const [overviewEmailSending, setOverviewEmailSending] = useState(false)
+  const [overviewEmailError, setOverviewEmailError] = useState('')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const raw = localStorage.getItem('vysion_tenant')
+      if (!raw) return
+      const parsed = JSON.parse(raw) as { email?: string }
+      if (typeof parsed.email === 'string' && parsed.email.trim())
+        setOverviewEmailTo(parsed.email.trim())
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   const schedulePersistOpeningCash = useCallback(
     (value: number) => {
@@ -297,6 +404,35 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
     void loadData()
   }, [loadData])
 
+  useEffect(() => {
+    if (loading) return
+    const start = startOfMonth(selectedMonth)
+    start.setDate(start.getDate() - 2)
+    let end = addMonths(startOfMonth(selectedMonth), 1)
+    end.setDate(end.getDate() + 1)
+    const cap = new Date()
+    cap.setDate(cap.getDate() + 2)
+    if (end > cap) end = cap
+    void ensureOrders(start, end, false)
+  }, [selectedMonth, loading, ensureOrders])
+
+  useEffect(() => {
+    if (loading || paymentPeriod !== 'year') return
+    const start = new Date(selectedYear, 0, 1)
+    start.setDate(start.getDate() - 2)
+    const end = selectedYear >= new Date().getFullYear() ? new Date() : new Date(selectedYear + 1, 0, 1)
+    end.setDate(end.getDate() + 2)
+    void ensureOrders(start, end, false)
+  }, [paymentPeriod, selectedYear, loading, ensureOrders])
+
+  useEffect(() => {
+    if (loading || exportPeriod !== 'year') return
+    const start = startOfYear(new Date())
+    const end = new Date()
+    end.setDate(end.getDate() + 2)
+    void ensureOrders(start, end, false)
+  }, [exportPeriod, loading, ensureOrders])
+
   /** Laatste Z-afsluiting: bron = z_reports (gedeeld), niet localStorage */
   const lastZGeneratedAt = useMemo(() => {
     if (!zReports.length) return null
@@ -336,8 +472,254 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
 
   // ── Order classification ── (gelijk aan admin-dashboard en Z-rapport)
   const isValidOrder = (o: Order) => orderCountsTowardRevenueAndZReport(o)
+  const isKassaOrder = (o: Order) => KASSA_TYPES.includes(o.order_type)
+  const isOnlineOrder = (o: Order) => !KASSA_TYPES.includes(o.order_type)
 
   const validOrders = useMemo(() => orders.filter(isValidOrder), [orders])
+  const kassaOrders = useMemo(() => validOrders.filter(isKassaOrder), [validOrders])
+  const onlineOrders = useMemo(() => validOrders.filter(isOnlineOrder), [validOrders])
+
+  const shiftCloses = useMemo(
+    () =>
+      zReports.map((r) => ({
+        reportDate: r.report_date,
+        closedAt: r.is_closed ? r.closed_at ?? null : null,
+      })),
+    [zReports],
+  )
+  const orderDay = (o: Order) =>
+    orderReportDateForShift(o.created_at, openingHours, shiftCloses) ??
+    businessDayForOrder(o.created_at, openingHours)
+  const revenueInPeriod = (list: Order[], from: Date) =>
+    list.filter(o => new Date(o.created_at) >= from).reduce((s,o)=>s+o.total,0)
+  const ordersInPeriod = (list: Order[], from: Date) =>
+    list.filter(o => new Date(o.created_at) >= from)
+
+  const now = new Date()
+  const todayYmd = getCurrentBusinessDay(now, openingHours)
+  const todayStart = startOfDay(now)
+  const weekStart = startOfWeek(now)
+  const monthStart = startOfMonth(now)
+  // Zelfde kalenderdag = zelfde getal. Een nieuw Date-object zou elke klik de totalen opnieuw laten rekenen.
+  const todayStartMs = todayStart.getTime()
+  const weekStartMs = weekStart.getTime()
+  const monthStartMs = monthStart.getTime()
+
+  const ownerCloseOn = zReportOwnerEveningCloseEnabled(
+    (tenantInfo as TenantSettings | null)?.z_report_owner_evening_close,
+  )
+  const ownerCloseByDate = useMemo(() => {
+    const map = new Map<string, ZReportOwnerCloseInput>()
+    if (!ownerCloseOn) return map
+    for (const z of zReports) {
+      const input = ownerCloseFromSaved(z)
+      if (!input) continue
+      map.set(z.report_date, input)
+    }
+    return map
+  }, [ownerCloseOn, zReports])
+  const ownerTotalByDate = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const [ymd, input] of ownerCloseByDate) {
+      map.set(ymd, ownerCloseToAmounts(input).totalIncl)
+    }
+    return map
+  }, [ownerCloseByDate])
+
+  const {
+    todayOrders,
+    todayRevenue,
+    weekRevenue,
+    monthRevenue,
+    avgOrder,
+    weekStartsBeforeThisMonth,
+  } = useMemo(() => {
+    const weekDays = new Set(listBusinessDaysEndingAt(todayYmd, 7))
+    const monthPrefix = todayYmd.slice(0, 7)
+    const revenueByDay = new Map<string, number>()
+    const todayOrdersInner: Order[] = []
+    for (const o of validOrders) {
+      const ymd = orderDay(o)
+      if (!ymd) continue
+      revenueByDay.set(ymd, (revenueByDay.get(ymd) || 0) + o.total)
+      if (ymd === todayYmd) todayOrdersInner.push(o)
+    }
+    const revenueForBusinessDay = (ymd: string | null) => {
+      if (!ymd) return 0
+      const owner = ownerTotalByDate.get(ymd)
+      if (owner != null) return owner
+      return revenueByDay.get(ymd) || 0
+    }
+    const todayRevenueInner = revenueForBusinessDay(todayYmd)
+    const weekRevenueInner = [...weekDays].reduce((s, d) => s + revenueForBusinessDay(d), 0)
+    const monthDays = new Set<string>()
+    for (const ymd of revenueByDay.keys()) {
+      if (ymd.startsWith(monthPrefix)) monthDays.add(ymd)
+    }
+    for (const ymd of ownerTotalByDate.keys()) {
+      if (ymd.startsWith(monthPrefix)) monthDays.add(ymd)
+    }
+    let monthRevenueInner = 0
+    for (const d of monthDays) monthRevenueInner += revenueForBusinessDay(d)
+    return {
+      todayOrders: todayOrdersInner,
+      todayRevenue: todayRevenueInner,
+      weekRevenue: weekRevenueInner,
+      monthRevenue: monthRevenueInner,
+      avgOrder: todayOrdersInner.length > 0 ? todayRevenueInner / todayOrdersInner.length : 0,
+      /** Week start (maandag) kan vóór de 1e van deze maand vallen → weekomzet > maandomzet is dan logisch. */
+      weekStartsBeforeThisMonth: weekStartMs < monthStartMs,
+    }
+  }, [validOrders, ownerTotalByDate, todayYmd, openingHours, shiftCloses, weekStartMs, monthStartMs])
+
+  // ── Last 7 days chart ──
+  const last7Days = useMemo(() => {
+    return Array.from({length:7},(_,i) => {
+      const d = subDays(new Date(), 6-i)
+      const dayStart = startOfDay(d)
+      const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate()+1)
+      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const owner = ownerTotalByDate.get(ymd)
+      const rev =
+        owner != null
+          ? owner
+          : validOrders.filter(o => { const t=new Date(o.created_at); return t>=dayStart && t<dayEnd }).reduce((s,o)=>s+o.total,0)
+      const cnt = validOrders.filter(o => { const t=new Date(o.created_at); return t>=dayStart && t<dayEnd }).length
+      return { label: NL_DAYS[d.getDay()], revenue: rev, orders: cnt }
+    })
+  }, [validOrders, ownerTotalByDate])
+  const maxRevenue = Math.max(...last7Days.map(d=>d.revenue), 1)
+
+  // ── Betaalmethodes vandaag (case-insensitief: kassa=uppercase, online=lowercase) ──
+  const paymentToday = useMemo(() => {
+    if (ownerCloseOn) {
+      const z = zReports.find((r) => r.report_date === todayYmd)
+      const input = ownerCloseFromSaved(z)
+      if (input) {
+        return {
+          CASH: input.cash,
+          CARD: input.card,
+          IDEAL: 0,
+          BANCONTACT: 0,
+          ONLINE: 0,
+        }
+      }
+    }
+    const td = ordersInPeriod(validOrders, todayStart)
+    const acc = {
+      CASH: 0,
+      CARD: 0,
+      IDEAL: 0,
+      BANCONTACT: 0,
+      JETON: 0,
+      ONLINE: 0,
+    }
+    for (const o of td) {
+      const pm = (o.payment_method || '').toUpperCase()
+      if (pm === 'SPLIT') {
+        const d = distributeOrderPaymentForZRaport(o)
+        acc.CASH += d.cash
+        acc.CARD += d.card
+        continue
+      }
+      if (pm === 'JETON') {
+        acc.JETON += o.total
+        continue
+      }
+      if (pm === 'CASH' || pm === 'CONTANT') acc.CASH += o.total
+      else if (pm === 'CARD' || pm === 'PIN' || pm === 'KAART') acc.CARD += o.total
+      else if (pm === 'IDEAL') acc.IDEAL += o.total
+      else if (pm === 'BANCONTACT') acc.BANCONTACT += o.total
+      else if (pm === 'ONLINE') acc.ONLINE += o.total
+      else acc.ONLINE += o.total
+    }
+    return acc
+  }, [validOrders, todayStartMs, ownerCloseOn, zReports, todayYmd])
+
+  // ── Besteltypen vandaag ──
+  const orderTypesToday = useMemo(() => {
+    if (ownerCloseOn) {
+      const input = ownerCloseByDate.get(todayYmd)
+      if (input) return ownerCloseOrderTypeTotals(input)
+    }
+    const td = ordersInPeriod(validOrders, todayStart)
+    return {
+      DINE_IN: td.filter(o=>o.order_type==='DINE_IN').reduce((s,o)=>s+o.total,0),
+      TAKEAWAY: td.filter(o=>['TAKEAWAY','pickup'].includes(o.order_type)).reduce((s,o)=>s+o.total,0),
+      DELIVERY: td.filter(o=>['DELIVERY','delivery'].includes(o.order_type)).reduce((s,o)=>s+o.total,0),
+    }
+  }, [validOrders, todayStartMs, ownerCloseOn, ownerCloseByDate, todayYmd])
+
+  // ── Klanten ──
+  const klanten = useMemo(() => ({
+    today: ordersInPeriod(validOrders, todayStart).length,
+    week: ordersInPeriod(validOrders, weekStart).length,
+    month: ordersInPeriod(validOrders, monthStart).length,
+  }), [validOrders, todayStartMs, weekStartMs, monthStartMs])
+
+  // ── Online bestellingen ──
+  const online = useMemo(() => ({
+    todayCount: ordersInPeriod(onlineOrders, todayStart).length,
+    todayRev: revenueInPeriod(onlineOrders, todayStart),
+    weekCount: ordersInPeriod(onlineOrders, weekStart).length,
+    weekRev: revenueInPeriod(onlineOrders, weekStart),
+    monthCount: ordersInPeriod(onlineOrders, monthStart).length,
+    monthRev: revenueInPeriod(onlineOrders, monthStart),
+  }), [onlineOrders, todayStartMs, weekStartMs, monthStartMs])
+
+  // ── Betalingen tabel ──
+  const paymentsData = useMemo(() => {
+    const byYmd = new Map<string, { receipts: number; cash: number; card: number }>()
+    for (const o of validOrders) {
+      const t = new Date(o.created_at)
+      if (Number.isNaN(t.getTime())) continue
+      const ymd = localYmd(t.getFullYear(), t.getMonth(), t.getDate())
+      const split = distributeOrderPaymentForZRaport(o)
+      const cur = byYmd.get(ymd) || { receipts: 0, cash: 0, card: 0 }
+      cur.receipts += 1
+      cur.cash += split.cash
+      cur.card += split.card + split.online
+      byYmd.set(ymd, cur)
+    }
+    const paymentsForCalendarDay = (y: number, m: number, dayNum: number) => {
+      const ymd = localYmd(y, m, dayNum)
+      const owner = ownerCloseByDate.get(ymd)
+      if (owner) return ownerClosePaymentRow(owner)
+      const hit = byYmd.get(ymd)
+      if (!hit) return { receipts: 0, cash: 0, card: 0, total: 0 }
+      return { receipts: hit.receipts, cash: hit.cash, card: hit.card, total: hit.cash + hit.card }
+    }
+    if (paymentPeriod === 'month') {
+      const y = selectedMonth.getFullYear(), m = selectedMonth.getMonth()
+      const days = daysInMonth(y, m)
+      return Array.from({length:days},(_,i)=>{
+        const dayNum = days - i
+        const row = paymentsForCalendarDay(y, m, dayNum)
+        return { label:`${dayNum} ${NL_MONTHS[m]}`, ...row }
+      })
+    } else {
+      return Array.from({length:12},(_,i)=>{
+        const mIdx = 11-i
+        const last = daysInMonth(selectedYear, mIdx)
+        let mcash = 0
+        let mcard = 0
+        let mtotal = 0
+        let mreceipts = 0
+        for (let d = 1; d <= last; d++) {
+          const row = paymentsForCalendarDay(selectedYear, mIdx, d)
+          mcash += row.cash
+          mcard += row.card
+          mtotal += row.total
+          mreceipts += row.receipts
+        }
+        return { label:`${NL_MONTHS[mIdx]} ${selectedYear}`, receipts:mreceipts, cash: mcash, card: mcard, total: mtotal }
+      })
+    }
+  }, [validOrders, paymentPeriod, selectedMonth, selectedYear, ownerCloseByDate])
+
+  const periodTotals = useMemo(() => paymentsData.reduce((a,r)=>({
+    receipts: a.receipts+r.receipts, cash:a.cash+r.cash, card:a.card+r.card, total:a.total+r.total
+  }), {receipts:0,cash:0,card:0,total:0}), [paymentsData])
 
   // ── X-rapport data (sinds laatste Z) ──
   const xOrders = useMemo(() => {
@@ -439,6 +821,172 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
     await loadData()
   }
 
+  const openOverviewEmailModal = () => {
+    try {
+      const raw = typeof window !== 'undefined'? localStorage.getItem('vysion_tenant') : null
+      if (raw) {
+        const parsed = JSON.parse(raw) as { email?: string }
+        if (typeof parsed.email === 'string' && parsed.email.trim())
+          setOverviewEmailTo(parsed.email.trim())
+      }
+    } catch {
+      /* ignore */
+    }
+    setOverviewEmailError('')
+    setShowOverviewEmailModal(true)
+  }
+
+  const sendOverviewEmailReport = async () => {
+    const from = getPeriodStart(exportPeriod)
+    const end = new Date()
+    end.setDate(end.getDate() + 2)
+    const snapshot = computeOmzetOverviewSnapshot(
+      tenant,
+      exportPeriod,
+      (await ensureOrders(from, end, true)).filter(isValidOrder),
+      tenantInfo,
+      vatContext,
+    )
+    const { exp, totalRev, cash, card, vatAggPdf } = snapshot
+    setOverviewEmailSending(true)
+    setOverviewEmailError('')
+    try {
+      const res = await authFetch('/api/send-omzet-report-email', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantSlug: tenant,
+          to: overviewEmailTo.trim(),
+          exportPeriod,
+          periodLabel: EXPORT_PERIOD_LABEL_NL[exportPeriod],
+          businessName: tenantInfo?.business_name || tenant,
+          addressBlockLines: addressLinesForOverviewEmail(tenantInfo),
+          btwNumber: tenantInfo?.btw_number || '',
+          totalRev,
+          orderCount: exp.length,
+          cash,
+          card,
+          subtotalExcl: vatAggPdf.subtotalExcl,
+          taxLow: vatAggPdf.tax_low,
+          taxMid: vatAggPdf.tax_mid,
+          taxHigh: vatAggPdf.tax_high,
+          totalTax: vatAggPdf.totalTax,
+        }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setOverviewEmailError(data.error || 'Versturen mislukt')
+        return
+      }
+      setShowOverviewEmailModal(false)
+      alert('Het omzetrapport is naar je e-mail gestuurd.')
+    } catch {
+      setOverviewEmailError('Netwerk- of serverfout. Probeer opnieuw.')
+    } finally {
+      setOverviewEmailSending(false)
+    }
+  }
+
+  // ── CSV Export ──
+  const exportCSV = async () => {
+    const from = getPeriodStart(exportPeriod)
+    const end = new Date()
+    end.setDate(end.getDate() + 2)
+    const exp = (await ensureOrders(from, end, false)).filter(isValidOrder).filter((o) => new Date(o.created_at) >= from)
+    const headers = ['Datum','Tijd','Bon#','Type','Betaling','Subtotaal','BTW','Totaal']
+    const rows = exp.map(o => [
+      new Date(o.created_at).toLocaleDateString('nl-NL'),
+      new Date(o.created_at).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),
+      String(o.order_number), o.order_type, o.payment_method||'',
+      o.subtotal.toFixed(2).replace('.',','),
+      o.tax.toFixed(2).replace('.',','),
+      o.total.toFixed(2).replace('.',','),
+    ])
+    const totalRow = ['TOTAAL','',`${exp.length} bestellingen`,'','',
+      exp.reduce((s,o)=>s+o.subtotal,0).toFixed(2).replace('.',','),
+      exp.reduce((s,o)=>s+o.tax,0).toFixed(2).replace('.',','),
+      exp.reduce((s,o)=>s+o.total,0).toFixed(2).replace('.',','),
+    ]
+    const csv = [`"${tenantInfo?.business_name||tenant}"`,`"Periode: ${EXPORT_PERIOD_LABEL_NL[exportPeriod]}"`, '',
+      headers.map(h=>`"${h}"`).join(';'),
+      ...rows.map(r=>r.map(c=>`"${c}"`).join(';')),
+      '', totalRow.map(c=>`"${c}"`).join(';'),
+    ].join('\n')
+    const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'})
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob)
+    a.download = `omzet-${exportPeriod}-${tenant}.csv`; a.click()
+  }
+
+  // ── PDF Export ──
+  const exportPDF = async () => {
+    const from = getPeriodStart(exportPeriod)
+    const end = new Date()
+    end.setDate(end.getDate() + 2)
+    const { exp, totalRev, cash, card, vatAggPdf } = computeOmzetOverviewSnapshot(
+      tenant,
+      exportPeriod,
+      (await ensureOrders(from, end, true)).filter(isValidOrder),
+      tenantInfo,
+      vatContext,
+    )
+    const vatDetailRows: string[] = []
+    if (vatAggPdf.tax_low > 0) {
+      vatDetailRows.push(`<tr><td>BTW 6%</td><td class="amt">€${vatAggPdf.tax_low.toFixed(2)}</td></tr>`)
+    }
+    if (vatAggPdf.tax_mid > 0) {
+      vatDetailRows.push(`<tr><td>BTW 9% / 12%</td><td class="amt">€${vatAggPdf.tax_mid.toFixed(2)}</td></tr>`)
+    }
+    if (vatAggPdf.tax_high > 0) {
+      vatDetailRows.push(`<tr><td>BTW 21%</td><td class="amt">€${vatAggPdf.tax_high.toFixed(2)}</td></tr>`)
+    }
+    if (vatDetailRows.length === 0 && vatAggPdf.totalTax > 0) {
+      vatDetailRows.push(`<tr><td>BTW</td><td class="amt">€${vatAggPdf.totalTax.toFixed(2)}</td></tr>`)
+    }
+    const postalCity = [tenantInfo?.postal_code, tenantInfo?.city].filter(Boolean).join(' ').trim()
+    const genNl = new Date().toLocaleString('nl-NL')
+    const bizName = escapeHtml(String(tenantInfo?.business_name || tenant))
+    const html = `<!DOCTYPE html><html><head><title>Rapport</title>
+    <style>body{font-family:Arial,sans-serif;padding:40px;max-width:800px;margin:0 auto}
+    .report-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;padding-bottom:12px;margin-bottom:8px;border-bottom:2px solid #1e293b}
+    .report-head h1{margin:0;font-size:26px;color:#1e293b;line-height:1.2;border:none;padding:0}
+    .report-head-meta{text-align:right;font-size:14px;color:#374151;line-height:1.45;max-width:min(100%,360px)}
+    .report-head-meta .biz{font-weight:700;color:#111827;font-size:15px;display:block;margin-bottom:4px}
+    h2{color:#374151;margin-top:30px}.info{color:#6b7280;margin-bottom:20px}
+    table{width:100%;border-collapse:collapse;margin:20px 0}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid #e5e7eb}
+    th{background:#f9fafb;font-weight:bold}.amt{text-align:right;font-family:monospace}
+    .summary{background:#1e293b;color:white;padding:20px;border-radius:12px;margin:20px 0;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .sitem{background:rgba(255,255,255,0.1);padding:12px;border-radius:8px}
+    .slabel{font-size:11px;opacity:0.7}.sval{font-size:22px;font-weight:bold}
+    .footer{color:#9ca3af;font-size:11px;margin-top:40px}
+    @media print{.noprint{display:none}}</style></head><body>
+    <div class="report-head">
+      <h1> Omzet Rapport</h1>
+      <div class="report-head-meta">
+        <span class="biz">${bizName}</span>
+        Gegenereerd op <strong>${escapeHtml(genNl)}</strong>
+      </div>
+    </div>
+    <div class="info">
+    ${tenantInfo?.address ? `${escapeHtml(tenantInfo.address)}<br>`: ''}${postalCity ? `${escapeHtml(postalCity)}<br>`: ''}
+    ${tenantInfo?.btw_number ? `BTW: ${escapeHtml(tenantInfo.btw_number)}<br>`: ''}Periode: <strong>${escapeHtml(EXPORT_PERIOD_LABEL_NL[exportPeriod])}</strong></div>
+    <div class="summary">
+    <div class="sitem"><div class="slabel">Totale Omzet</div><div class="sval">€${totalRev.toFixed(2)}</div></div>
+    <div class="sitem"><div class="slabel">Bestellingen</div><div class="sval">${exp.length}</div></div>
+    <div class="sitem"><div class="slabel"> Contant</div><div class="sval">€${cash.toFixed(2)}</div></div>
+    <div class="sitem"><div class="slabel"> PIN/Kaart</div><div class="sval">€${card.toFixed(2)}</div></div></div>
+    <h2>BTW Overzicht</h2><table>
+    <tr><th>Omschrijving</th><th class="amt">Bedrag</th></tr>
+    <tr><td>Omzet excl. BTW</td><td class="amt">€${vatAggPdf.subtotalExcl.toFixed(2)}</td></tr>
+    ${vatDetailRows.join('\n')}
+    <tr><td><strong>Totaal BTW</strong></td><td class="amt"><strong>€${vatAggPdf.totalTax.toFixed(2)}</strong></td></tr>
+    <tr><td><strong>Totaal incl. BTW</strong></td><td class="amt"><strong>€${totalRev.toFixed(2)}</strong></td></tr></table>
+    <div class="footer">Gegenereerd op ${new Date().toLocaleString('nl-NL')} — Vysion kassa's POS</div>
+    <button class="noprint" onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#1e293b;color:white;border:none;border-radius:8px;cursor:pointer"> Afdrukken / PDF opslaan</button>
+    </body></html>`
+    const w = window.open('','_blank','width=900,height=700')
+    if (w) { w.document.write(html); w.document.close() }
+  }
+
   // ── Boekhouding export ──
   const exportBoekhoudCSV = () => {
     const selected = zReports.filter(r => selectedZReports.includes(r.id))
@@ -531,6 +1079,7 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────────
   const tabs: { id: Tab; label: string; icon: string; activeColor: string }[] = [
+    { id:'overzicht',   label:'Overzicht',   icon: '', activeColor:'bg-[#1e293b] text-white'},
     { id:'xrapport',    label:'X-Rapport',   icon: '', activeColor:'bg-gray-900 text-white'},
     { id:'zrapport',    label:'Z-Rapport',   icon: '', activeColor:'bg-red-500 text-white'},
     { id:'boekhouding', label:'Boekhouding', icon: '', activeColor:'bg-emerald-500 text-white'},
@@ -566,6 +1115,256 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
         </div>
       ) : (
         <>
+        {/* ══════════════════════════════════════════════════════════════════════
+            TAB: OVERZICHT
+        ══════════════════════════════════════════════════════════════════════ */}
+        {tab === 'overzicht' && (
+          <div className="space-y-6">
+            {/* Export row */}
+            <div className="flex items-center gap-2">
+              <select value={exportPeriod} onChange={e=>setExportPeriod(e.target.value as ExportPeriod)}
+                className="px-3 py-2 rounded-xl bg-white border border-gray-200 text-sm focus:outline-none">
+                <option value="day">Vandaag</option>
+                <option value="week">Deze Week</option>
+                <option value="month">Deze Maand</option>
+                <option value="year">Dit Jaar</option>
+              </select>
+              <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-sm font-medium transition-colors">
+                 CSV
+              </button>
+              <button onClick={exportPDF} className="flex items-center gap-2 px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-xl text-sm font-medium transition-colors">
+                 PDF
+              </button>
+              <button
+                type="button"
+                onClick={openOverviewEmailModal}
+                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-medium transition-colors"
+              >
+                 E-mail
+              </button>
+            </div>
+
+            {/* 4 Stat cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { title:'Omzet Vandaag', value:fmt(todayRevenue), sub:`${todayOrders.length} bestellingen`},
+                {
+                  title:'Omzet Week',
+                  value:fmt(weekRevenue),
+                  sub:`Kalenderweek ma–zo · van ${fmtDayShort(weekStart)}`,
+                },
+                {
+                  title:'Omzet Maand',
+                  value:fmt(monthRevenue),
+                  sub:`Vanaf ${fmtDayShort(monthStart)}`,
+                },
+                { title:'Gem. Bestelling', value:fmt(avgOrder)},
+              ].map(c => (
+                <div key={c.title} className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+                  <p className="text-3xl font-bold text-gray-900 mb-1">{c.value}</p>
+                  <p className="text-gray-500 text-sm">{c.title}</p>
+                  {c.sub && <p className="text-gray-400 text-xs mt-1 leading-snug">{c.sub}</p>}
+                </div>
+              ))}
+            </div>
+
+            {weekStartsBeforeThisMonth && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 leading-relaxed">
+                <span className="font-medium">Waarom kan weekomzet hoger zijn dan maandomzet?</span>{' '}
+                De week tellen we vanaf maandag ({fmtDayShort(weekStart)}), de maand pas vanaf de 1e ({fmtDayShort(monthStart)}).
+                Dagen in de vorige maand zitten dus wel in de week, niet in deze maand. De totalen kloppen; de periodes zijn verschillend.
+              </p>
+            )}
+
+            {/* Charts row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* 7-dagen bar chart */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <span className="text-gray-500"></span>
+                  <h2 className="text-base font-semibold text-gray-800">Omzet afgelopen 7 dagen</h2>
+                </div>
+                <div className="flex items-end gap-3 h-48">
+                  {last7Days.map((day, i) => (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                      <span className="text-xs font-medium text-[#3b82f6] mb-1">{day.revenue>0?fmt(day.revenue):''}</span>
+                      <div className="w-full flex flex-col justify-end" style={{height:'140px'}}>
+                        <div className="w-full rounded-t-lg bg-[#3C4D6B]" style={{height:`${(day.revenue/maxRevenue)*140}px`,minHeight:day.revenue>0?'8px':'2px',opacity:day.revenue>0?1:0.2}}/>
+                      </div>
+                      <span className="text-xs text-gray-400 mt-1">{day.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Betaalmethodes */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <span className="text-gray-500"></span>
+                  <h2 className="text-base font-semibold text-gray-800">Betaalmethodes Vandaag</h2>
+                </div>
+                <div className="space-y-4">
+                  {[
+                    { key:'CASH',       label:'Contant',    color:'#10b981', icon: ''},
+                    { key:'CARD',       label:'PIN/Kaart',  color:'#3b82f6', icon: ''},
+                    { key:'IDEAL',      label:'iDEAL',      color:'#ec4899', icon: ''},
+                    { key:'BANCONTACT', label:'Bancontact', color:'#f59e0b', icon: ''},
+                    { key:'ONLINE',     label:'Online bet.', color:'#8b5cf6', icon: ''},
+                  ].map(m => {
+                    const amount = paymentToday[m.key as keyof typeof paymentToday]||0
+                    const pct = todayRevenue > 0 ? (amount/todayRevenue)*100 : 0
+                    return (
+                      <div key={m.key}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2 text-sm text-gray-700"><span>{m.icon}</span><span>{m.label}</span></div>
+                          <span className="text-sm font-bold text-gray-900">{fmt(amount)}</span>
+                        </div>
+                        <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className="h-full rounded-full transition-all" style={{width:`${pct}%`,backgroundColor:m.color}}/>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Besteltypen */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+              <h2 className="text-base font-semibold text-gray-800 mb-5">Besteltypen Vandaag</h2>
+              <div className="grid grid-cols-3 gap-4">
+                {[
+                  { key:'DINE_IN',  label:'Ter plaatse', color:'#6366f1'},
+                  { key:'TAKEAWAY', label:'Afhalen',      color:'#10b981'},
+                  { key:'DELIVERY', label:'Bezorgen',     color:'#f59e0b'},
+                ].map(t => (
+                  <div key={t.key} className="p-5 rounded-2xl text-center" style={{backgroundColor:t.color+'18'}}>
+                    <p className="text-3xl font-bold mb-1" style={{color:t.color}}>{fmt(orderTypesToday[t.key as keyof typeof orderTypesToday]||0)}</p>
+                    <p className="text-sm text-gray-500">{t.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Klanten + Online */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Aantal klanten */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-2 mb-5">
+                  <span className="text-gray-400"></span>
+                  <h2 className="text-base font-semibold text-gray-800">Aantal Klanten</h2>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { val:klanten.today,  label:'Vandaag',      color:'text-[#6366f1]'},
+                    { val:klanten.week,   label:'Deze Week',    color:'text-[#3b82f6]'},
+                    { val:klanten.month,  label:'Deze Maand',   color:'text-purple-500'},
+                  ].map(k => (
+                    <div key={k.label} className="text-center p-4 rounded-xl bg-gray-50">
+                      <p className={`text-3xl font-bold ${k.color}`}>{k.val}</p>
+                      <p className="text-xs text-gray-400 mt-1">{k.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Online bestellingen */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-2 mb-5">
+                  <span className="text-blue-400"></span>
+                  <h2 className="text-base font-semibold text-gray-800">Online Bestellingen</h2>
+                </div>
+                <div className="space-y-3">
+                  {[
+                    { label:'Vandaag',    count:online.todayCount,  rev:online.todayRev,  color:'text-blue-400'},
+                    { label:'Deze Week',  count:online.weekCount,   rev:online.weekRev,   color:'text-[#3b82f6]'},
+                    { label:'Deze Maand', count:online.monthCount,  rev:online.monthRev,  color:'text-purple-500'},
+                  ].map(o => (
+                    <div key={o.label} className="flex items-center justify-between p-4 rounded-xl bg-gray-50">
+                      <div>
+                        <p className="text-xs text-gray-400">{o.label}</p>
+                        <p className={`text-xl font-bold ${o.color}`}>{o.count} klanten</p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-700">{fmt(o.rev)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Betalingen tabel */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              {/* Tabel header */}
+              <div className="p-5 border-b border-gray-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400"></span>
+                    <h2 className="text-base font-semibold text-gray-800">Betalingen</h2>
+                    <span className="text-sm text-gray-400">{periodTotals.receipts} bonnen</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {/* Maand / Jaar toggle */}
+                    <div className="flex bg-gray-100 rounded-xl p-1">
+                      {(['month','year'] as PaymentPeriod[]).map(p => (
+                        <button key={p} onClick={()=>setPaymentPeriod(p)}
+                          className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${paymentPeriod===p?'bg-[#1e293b] text-white':'text-gray-500 hover:text-gray-700'}`}>
+                          {p==='month'?'Maand':'Jaar'}
+                        </button>
+                      ))}
+                    </div>
+                    {/* Navigatie */}
+                    <div className="flex items-center gap-1">
+                      <button onClick={()=>paymentPeriod==='month'?setSelectedMonth(subMonths(selectedMonth,1)):setSelectedYear(y=>y-1)}
+                        className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors text-gray-600">‹</button>
+                      <span className="min-w-[130px] text-center text-sm font-medium text-gray-700">
+                        {paymentPeriod==='month'?`${NL_MONTHS[selectedMonth.getMonth()]} ${selectedMonth.getFullYear()}`:selectedYear}
+                      </span>
+                      <button onClick={()=>paymentPeriod==='month'?setSelectedMonth(addMonths(selectedMonth,1)):setSelectedYear(y=>y+1)}
+                        className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors text-gray-600">›</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {/* Tabel */}
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 text-left">
+                      <th className="px-6 py-3 text-xs font-medium text-gray-400 uppercase">Datum</th>
+                      <th className="px-6 py-3 text-xs font-medium text-gray-400 uppercase text-center">bonnen</th>
+                      <th className="px-6 py-3 text-xs font-medium text-gray-400 uppercase text-right">Contant</th>
+                      <th className="px-6 py-3 text-xs font-medium text-gray-400 uppercase text-right">PIN/Kaart</th>
+                      <th className="px-6 py-3 text-xs font-medium text-gray-400 uppercase text-right">Totaal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paymentsData.map((row, i) => (
+                      <tr key={i} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4 text-sm font-medium text-gray-700 capitalize">{row.label}</td>
+                        <td className="px-6 py-4 text-sm text-gray-600 text-center">{row.receipts}</td>
+                        <td className="px-6 py-4 text-sm text-right">{row.cash>0?<span className="text-gray-800">{fmt(row.cash)}</span>:<span className="text-gray-300">{fmt(0)}</span>}</td>
+                        <td className="px-6 py-4 text-sm text-right">{row.card>0?<span className="text-gray-800">{fmt(row.card)}</span>:<span className="text-gray-300">{fmt(0)}</span>}</td>
+                        <td className="px-6 py-4 text-sm text-right font-bold text-gray-900">{fmt(row.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-gray-50 font-bold border-t border-gray-200">
+                      <td className="px-6 py-4 text-sm text-gray-700">Totaal</td>
+                      <td className="px-6 py-4 text-sm text-center text-gray-700">{periodTotals.receipts}</td>
+                      <td className="px-6 py-4 text-sm text-right text-emerald-600">{fmt(periodTotals.cash)}</td>
+                      <td className="px-6 py-4 text-sm text-right text-blue-600">{fmt(periodTotals.card)}</td>
+                      <td className="px-6 py-4 text-sm text-right text-[#1e293b]">{fmt(periodTotals.total)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+                {paymentsData.every(r=>r.receipts===0) && (
+                  <div className="p-8 text-center text-gray-400 text-sm">Geen betalingen in deze periode</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ══════════════════════════════════════════════════════════════════════
             TAB: X-RAPPORT
@@ -868,6 +1667,68 @@ export default function RapportenPage({ params }: { params: { tenant: string } }
         </>
       )}
 
+      {showOverviewEmailModal && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4"
+          role="presentation"
+          onClick={() => {
+            if (!overviewEmailSending) setShowOverviewEmailModal(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100"
+            role="dialog"
+            aria-labelledby="overview-email-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="overview-email-dialog-title" className="text-lg font-bold text-gray-900 mb-1">
+              Omzetrapport mailen
+            </h3>
+            <p className="text-sm text-gray-500 mb-1">
+              Zelfde overzicht als bij PDF voor <strong>{EXPORT_PERIOD_LABEL_NL[exportPeriod]}</strong>.
+            </p>
+            <p className="text-xs text-gray-400 mb-4">
+              Alleen naar het e-mailadres van je zaak-login (prefilled hieronder).
+            </p>
+            <label htmlFor="overview-email-input" className="block text-sm font-medium text-gray-700 mb-1">
+              E-mail
+            </label>
+            <input
+              id="overview-email-input"
+              type="email"
+              autoComplete="email"
+              value={overviewEmailTo}
+              onChange={(e) => setOverviewEmailTo(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-slate-500 text-gray-900"
+            />
+            {overviewEmailError && (
+              <p className="text-sm text-red-600 mt-2">{overviewEmailError}</p>
+            )}
+            <div className="flex gap-3 justify-end mt-5 flex-wrap">
+              <button
+                type="button"
+                disabled={overviewEmailSending}
+                onClick={() => setShowOverviewEmailModal(false)}
+                className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-sm disabled:opacity-50"
+              >
+                Annuleer
+              </button>
+              <button
+                type="button"
+                disabled={
+                  overviewEmailSending ||
+                  !overviewEmailTo.trim() ||
+                  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(overviewEmailTo.trim())
+                }
+                onClick={() => void sendOverviewEmailReport()}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium text-sm disabled:opacity-50"
+              >
+                {overviewEmailSending ? 'Versturen…': 'Versturen'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-12 pb-8 text-center">
         <p className="text-xs text-gray-300">Vysion kassa's @ 2026</p>
