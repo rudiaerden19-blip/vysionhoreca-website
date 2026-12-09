@@ -112,19 +112,6 @@ export async function fetchAllTenantOrdersInCreatedAtRange(
   return fetchAllOrdersInCreatedAtRange(supabase, tenantSlug, startUTC, endUTC, selectColumns)
 }
 
-/** Admin startdashboard: alle orders voor tenant (volledige rijen). */
-export async function fetchAllTenantOrdersForDashboard(tenantSlug: string): Promise<Record<string, unknown>[]> {
-  return fetchAllTenantOrdersNewestFirst(tenantSlug, '*')
-}
-
-/** Rapporten-UI: alle orders (nieuwste eerst), zonder 3000-limiet. */
-export async function fetchAllOrdersForRapporten(tenantSlug: string): Promise<Record<string, unknown>[]> {
-  return fetchAllTenantOrdersNewestFirst(
-    tenantSlug,
-    'id,order_number,status,payment_status,payment_method,order_type,total,subtotal,tax,discount_amount,created_at,customer_name,customer_email,items'
-  )
-}
-
 export async function getOrders(tenantSlug: string, status?: string, dateFrom?: string, dateTo?: string): Promise<Order[]> {
   let query = supabase
     .from('orders')

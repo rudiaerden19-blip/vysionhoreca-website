@@ -2202,56 +2202,6 @@
     },
     "copyright": "Alle rechten voorbehouden."
   },
-  "adminDashboard": {
-    "welcome": "Welkom",
-    "welcomeBack": "Welkom terug!",
-    "subtitle": "Hier is een overzicht van je zaak vandaag.",
-    "viewAll": "Bekijk alles",
-    "stats": {
-      "ordersToday": "Bestellingen vandaag",
-      "revenueToday": "Omzet vandaag",
-      "pendingOrders": "Wachtende bestellingen",
-      "rating": "Beoordeling",
-      "reviews": "reviews",
-      "vsYesterday": "vs gisteren",
-      "actionRequired": "Actie vereist",
-      "allProcessed": "Alles verwerkt"
-    },
-    "quickActions": {
-      "title": "Snelle acties",
-      "addProduct": "Product toevoegen",
-      "openingHours": "Openingstijden",
-      "whatsapp": "WhatsApp Bestellen",
-      "createQr": "QR-code maken",
-      "startPromotion": "Promotie starten"
-    },
-    "recentOrders": {
-      "title": "Recente bestellingen",
-      "noOrders": "Nog geen bestellingen"
-    },
-    "thisWeek": {
-      "title": "Deze week",
-      "totalOrders": "Totaal bestellingen",
-      "totalRevenue": "Totaal omzet",
-      "avgOrder": "Gemiddelde bestelling"
-    },
-    "status": {
-      "pending": "Nieuw",
-      "confirmed": "Bevestigd",
-      "preparing": "In bereiding",
-      "ready": "Klaar",
-      "delivered": "Bezorgd",
-      "completed": "Afgerond",
-      "cancelled": "Geannuleerd"
-    },
-    "time": {
-      "justNow": "Zojuist",
-      "minAgo": "min geleden",
-      "hoursAgo": "uur geleden",
-      "dayAgo": "dag geleden",
-      "daysAgo": "dagen geleden"
-    }
-  },
   "admin": {
     "categories": {
       "overview": "OVERZICHT",
@@ -2486,9 +2436,6 @@
       "heroSliderZoomHint": "Gebruik de zoom slider om in/uit te zoomen en sleep om te positioneren.",
       "aboutPhotoTitle": "Over Ons Foto",
       "aboutPhotoDesc": "Deze foto wordt getoond naast de \"Over Ons\" sectie",
-      "dashboardBackgroundTitle": "Achtergrond admin-overzicht",
-      "dashboardBackgroundDesc": "Foto van je zaak op het Welkom-scherm (Overzicht). Sleep en zoom hieronder om het midden van de foto goed te zetten — die positie wordt op elk scherm gebruikt.",
-      "dashboardBackgroundLabel": "Zaakfoto achtergrond",
       "specialtiesTitle": "Onze Specialiteiten",
       "specialtiesDesc": "Kies zelf de titel op de website en highlight 3 specialiteiten met foto en titel",
       "specialtiesHeadingLabel": "Titel op de website",
@@ -5883,7 +5830,6 @@
       "sm_orders_display": "Online Scherm",
       "sm_orders_keuken": "Keuken Scherm",
       "sm_online_shop_preview": "Bekijk je Shop",
-      "sm_rpt_overzicht": "Overzicht zaak (omzet)",
       "sm_rpt_rapporten": "Rapportages",
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_analyse": "Bedrijfsanalyse",
