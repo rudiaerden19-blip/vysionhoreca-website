@@ -12,7 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useLanguage, type Locale } from '@/i18n'
+import { useLanguage } from '@/i18n'
 import { getTenantSettings } from '@/lib/admin-api'
 import {
   adminPathToModule,
@@ -39,7 +39,6 @@ import {
   TenantModuleFlagsProvider,
   useTenantModuleFlagsContext,
 } from '@/lib/tenant-module-flags-context'
-import { LocaleFlagEmoji } from '@/components/LocaleFlagEmoji'
 import { AdminHamburgerMenu } from '@/components/AdminHamburgerMenu'
 import {
   KassaHelpVideoProvider,
@@ -665,7 +664,6 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
           {azertyOskHeaderToggle && (
             <KassaAzertyOskHeaderToggle />
           )}
-          <LanguageSelector />
         </div>
       </div>
 
@@ -805,120 +803,3 @@ function LockButton({ tenant, afterLockHref }: { tenant: string; afterLockHref: 
   )
 }
 
-function LanguageSelector() {
-  const [isOpen, setIsOpen] = useState(false)
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const { locale, setLocale, locales, localeNames } = useLanguage()
-
-  const updateMenuPos = useCallback(() => {
-    const el = triggerRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const rowPx = 40
-    const menuHeight = locales.length * rowPx + 12
-    const gap = 8
-    const margin = 8
-    let top = r.bottom + gap
-    if (top + menuHeight > window.innerHeight - margin) {
-      top = Math.max(margin, r.top - menuHeight - gap)
-    }
-    setMenuPos({ top, right: Math.max(margin, window.innerWidth - r.right) })
-  }, [locales.length])
-
-  useLayoutEffect(() => {
-    if (!isOpen) return
-    updateMenuPos()
-    window.addEventListener('resize', updateMenuPos)
-    window.addEventListener('scroll', updateMenuPos, true)
-    return () => {
-      window.removeEventListener('resize', updateMenuPos)
-      window.removeEventListener('scroll', updateMenuPos, true)
-    }
-  }, [isOpen, updateMenuPos])
-
-  useEffect(() => {
-    if (!isOpen) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [isOpen])
-
-  const pickLocale = (langCode: Locale) => {
-    setLocale(langCode)
-    setIsOpen(false)
-  }
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={isOpen}
-        aria-haspopup="listbox"
-        onClick={() => {
-          setIsOpen((open) => {
-            const next = !open
-            if (next) updateMenuPos()
-            return next
-          })
-        }}
-        className="flex touch-manipulation items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-white text-sm font-bold transition-colors"
-      >
-        <LocaleFlagEmoji locale={locale} className="text-base text-white" />
-        <svg className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180': ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {isOpen &&
-        menuPos &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <>
-            <div
-              className="fixed inset-0 z-[249] touch-none bg-black/20"
-              aria-hidden
-              onPointerDown={(e) => {
-                e.preventDefault()
-                setIsOpen(false)
-              }}
-            />
-            <div
-              ref={menuRef}
-              role="listbox"
-              aria-label="Taal"
-              className="fixed z-[250] min-w-[180px] overflow-hidden rounded-xl border bg-white shadow-xl py-1"
-              style={{ top: menuPos.top, right: menuPos.right }}
-            >
-              {locales.map((langCode) => (
-                <button
-                  key={langCode}
-                  type="button"
-                  role="option"
-                  aria-selected={locale === langCode}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    pickLocale(langCode)
-                  }}
-                  className={`flex w-full touch-manipulation items-center gap-3 px-4 py-2 transition-colors hover:bg-gray-50 ${locale === langCode ? 'bg-blue-50 text-blue-600': 'text-gray-700'}`}
-                >
-                  <LocaleFlagEmoji locale={langCode} className="text-lg" />
-                  <span className="text-sm">{localeNames[langCode]}</span>
-                  {locale === langCode && (
-                    <svg className="ml-auto h-4 w-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </button>
-              ))}
-            </div>
-          </>,
-          document.body,
-        )}
-    </>
-  )
-}

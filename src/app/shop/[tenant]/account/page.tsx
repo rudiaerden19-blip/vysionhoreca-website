@@ -13,7 +13,7 @@ import { usePublicOnlineOrderingEnabled } from '@/hooks/usePublicOnlineOrderingE
 import { LogoutSoftwareConfirmModal } from '@/components/LogoutSoftwareConfirmModal'
 
 export default function AccountPage({ params }: { params: { tenant: string } }) {
-  const { t, locale, localeNames } = useLanguage()
+  const { t } = useLanguage()
   const onlineOrderingEnabled = usePublicOnlineOrderingEnabled(params.tenant)
   const { ask, ConfirmModal } = useAdminConfirm(t)
   const [loading, setLoading] = useState(true)
@@ -287,10 +287,6 @@ export default function AccountPage({ params }: { params: { tenant: string } }) 
               <div className="col-span-2">
                 <span className="text-gray-500">{t('accountPage.address')}</span>
                 <p className="font-medium text-gray-900">{customer?.address || '-'}</p>
-              </div>
-              <div className="col-span-2">
-                <span className="text-gray-500">{t('nav.language')}</span>
-                <p className="font-medium text-gray-900">{localeNames[locale]}</p>
               </div>
             </div>
           )}

@@ -14,7 +14,7 @@ import {
 import { useKassaAzertyOskChrome } from '@/lib/kassa-azerty-osk-context'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { useLanguage, Locale } from '@/i18n'
+import { useLanguage } from '@/i18n'
 import {
   persistTenantSessionWithToday,
   normalizeLoginNextPath,
@@ -34,7 +34,6 @@ import {
   normalizeTenantSlugKey,
 } from '@/lib/demo-links'
 import { mirrorSuperadminSessionFromCookieToLocalStorage } from '@/lib/superadmin-cookies'
-import { LocaleFlagEmoji, LocaleFlagWithCode } from '@/components/LocaleFlagEmoji'
 import { LoginKassaCloseHintModal } from '@/components/LoginKassaCloseHintModal'
 import { LOGIN_QUERY_KASSA_CLOSE_TIP } from '@/lib/shop-login-kassa-tip'
 import { isVysionMainPortalHost } from '@/lib/vysion-site'
@@ -69,13 +68,11 @@ function LoginPageContent() {
     retailKassaLoginOsk && azertyOsk?.visible && azertyOsk.heightPx > 0
       ? azertyOsk.heightPx + 24
       : 0
-  const { t, locale, setLocale, locales, localeNames } = useLanguage()
+  const { t } = useLanguage()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
-  const [isLangOpen, setIsLangOpen] = useState(false)
-  const langRef = useRef<HTMLDivElement>(null)
   const passwordInputRef = useRef<HTMLInputElement>(null)
   const [showKassaCloseHint, setShowKassaCloseHint] = useState(false)
   const [showPasswordVisible, setShowPasswordVisible] = useState(false)
@@ -188,15 +185,6 @@ function LoginPageContent() {
     router.replace(`/login${q ? `?${q}`: ''}`)
   }
 
-  // Read language from URL parameter on mount
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const langParam = params.get('lang') as Locale | null
-    if (langParam && locales.includes(langParam)) {
-      setLocale(langParam)
-    }
-  }, [setLocale, locales])
-
   // E-mail + wachtwoord van vorige login op dit apparaat (blijft na uitloggen).
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -207,22 +195,6 @@ function LoginPageContent() {
   }, [])
 
   // Geen programmatische e-mail/wachtwoord: alle tenants gebruiken /login; autofill alleen via browser
-
-  // Sluit taalmenu (pointerdown = betrouwbaar op Windows-touch)
-  useEffect(() => {
-    function handlePointerOutside(event: PointerEvent) {
-      if (langRef.current && !langRef.current.contains(event.target as Node)) {
-        setIsLangOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', handlePointerOutside, true)
-    return () => document.removeEventListener('pointerdown', handlePointerOutside, true)
-  }, [])
-
-  const handleLanguageSelect = (langCode: Locale) => {
-    setLocale(langCode)
-    setIsLangOpen(false)
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -315,47 +287,6 @@ function LoginPageContent() {
     setIsLoading(false)
   }
 
-  const langMenu = (
-    <div className="relative" ref={langRef}>
-      <button
-        type="button"
-        onClick={() => setIsLangOpen(!isLangOpen)}
-        className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-white/90 transition-colors hover:bg-white/10"
-        aria-expanded={isLangOpen}
-        aria-haspopup="listbox"
-      >
-        <LocaleFlagWithCode locale={locale} />
-        <span className="hidden text-sm sm:inline">{localeNames[locale]}</span>
-        <svg
-          className={`h-4 w-4 opacity-70 transition-transform ${isLangOpen ? 'rotate-180' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      {isLangOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#252528] py-1 shadow-xl ring-1 ring-black/40">
-          {locales.map((langCode) => (
-            <button
-              key={langCode}
-              type="button"
-              onClick={() => handleLanguageSelect(langCode)}
-              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 ${
-                locale === langCode ? 'font-medium text-accent' : 'text-white/90'
-              }`}
-            >
-              <LocaleFlagEmoji locale={langCode} className="text-xl" />
-              <span>{localeNames[langCode]}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-
   return (
     <main className="flex min-h-screen flex-col lg:flex-row">
       <LoginKassaCloseHintModal open={showKassaCloseHint} onDismiss={dismissKassaCloseHint} />
@@ -396,13 +327,9 @@ function LoginPageContent() {
       </aside>
 
       <div className="flex min-h-screen flex-1 flex-col bg-[#1a1a1c] text-white">
-        <header className="flex items-center justify-end px-5 py-5 sm:px-8 lg:hidden">{langMenu}</header>
-
         <div className="flex flex-1 flex-col items-center justify-center px-5 pb-10 pt-4 sm:px-10 lg:px-16 xl:px-24">
-          <div className="hidden w-full max-w-md justify-end lg:flex">{langMenu}</div>
-
           <div
-            className="mt-4 w-full max-w-md lg:mt-16"
+            className="mt-4 w-full max-w-md lg:mt-8"
             data-osk-scroll={retailKassaLoginOsk ? true : undefined}
             style={oskPadBottom > 0 ? { paddingBottom: `${oskPadBottom}px` } : undefined}
           >

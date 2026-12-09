@@ -1,13 +1,5 @@
 import type { RetailReceiptI18n } from '@/lib/retail-kassa-receipt'
-import ar from '../../../messages/ar.json'
-import de from '../../../messages/de.json'
-import en from '../../../messages/en.json'
-import es from '../../../messages/es.json'
-import fr from '../../../messages/fr.json'
-import it from '../../../messages/it.json'
-import ja from '../../../messages/ja.json'
 import nl from '../../../messages/nl.json'
-import zh from '../../../messages/zh.json'
 
 type MsgPack = {
   kassaApp: Record<string, string>
@@ -15,22 +7,11 @@ type MsgPack = {
   retailKassaPage: Record<string, string>
 }
 
-const PACKS: Record<string, MsgPack> = {
-  nl: nl as MsgPack,
-  en: en as MsgPack,
-  de: de as MsgPack,
-  fr: fr as MsgPack,
-  es: es as MsgPack,
-  it: it as MsgPack,
-  ja: ja as MsgPack,
-  zh: zh as MsgPack,
-  ar: ar as MsgPack,
-}
+const m = nl as MsgPack
 
-export function retailReceiptEmailCopyForLocale(locale: string): {
+export function retailReceiptEmailCopyForLocale(_locale: string): {
   pdfAttachedIntro: string
 } {
-  const m = PACKS[locale] ?? PACKS.nl
   const retail = m.retailKassaPage
   return {
     pdfAttachedIntro:
@@ -39,8 +20,7 @@ export function retailReceiptEmailCopyForLocale(locale: string): {
   }
 }
 
-export function retailReceiptI18nForLocale(locale: string): RetailReceiptI18n {
-  const m = PACKS[locale] ?? PACKS.nl
+export function retailReceiptI18nForLocale(_locale: string): RetailReceiptI18n {
   const k = m.kassaApp
   const r = m.kassaReceipt
   const retail = m.retailKassaPage
