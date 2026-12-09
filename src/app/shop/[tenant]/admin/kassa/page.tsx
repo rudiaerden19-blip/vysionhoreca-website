@@ -168,6 +168,20 @@ import {
   kassaTicketDiscountFromGross,
 } from '@/lib/kassa-oh-green-discount'
 import {
+  dispatchOhGreenMirrorPull,
+  kassaOhGreenMirrorSyncEnabled,
+} from '@/lib/kassa-oh-green-multi-sync'
+import {
+  fetchOhGreenMirrorOpenTableOrders,
+  postOhGreenMirrorOpenTableDraft,
+} from '@/lib/kassa-oh-green-mirror-client'
+import { buildKassaOpenTableOrdersMapFromRows } from '@/lib/kassa-open-table-draft-shared'
+import {
+  ohGreenMirrorActiveTableSlotKey,
+  ohGreenMirrorShouldResetCartForActiveSlot,
+} from '@/lib/kassa-oh-green-mirror-apply'
+import { useOhGreenKassaMirror } from '@/hooks/useOhGreenKassaMirror'
+import {
   KASSA_POS_BTN_SHAPE,
   kassaPosCheckoutButtonClass,
   KASSA_SPEELS_MENU_RECESS_TRAY_CLASS,
@@ -2171,6 +2185,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       tenantDefaultHost: tenantInfo?.kassa_lan_print_host ?? null,
     }
   }, [kassaLanPrintEnabled, kassaCloudPrintEnabled, tenant, tenantInfo?.kassa_lan_print_host])
+  const ohGreenMirrorSync = useMemo(
+    () => kassaOhGreenMirrorSyncEnabled(tenant, tenantInfo?.business_name),
+    [tenant, tenantInfo?.business_name],
+  )
   const [lanPrintHostDraft, setLanPrintHostDraft] = useState('')
   const [lanPrintHostSavedFlash, setLanPrintHostSavedFlash] = useState(false)
   const [lanPrintSetupPanelOpen, setLanPrintSetupPanelOpen] = useState(false)
@@ -2314,6 +2332,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const openOrderPersistChainRef = useRef<Record<string, Promise<void>>>({})
   /** Slots met lopende Supabase-persist — merge mag die kort lokaal houden. */
   const openOrderPersistInflightRef = useRef<Set<string>>(new Set())
+  const ohGreenMirrorPersistInflightRef = useRef<Set<string>>(new Set())
 
   const syncFloorPlanStatusesFromOpenOrders = useCallback(
     (ordersMap: Record<string, CartItem[]>) => {
@@ -2348,21 +2367,27 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (rows === null) {
       return
     }
+    const builtMap = ohGreenMirrorSync
+      ? buildKassaOpenTableOrdersMapFromRows(tenant, rows, { ohGreenMirror: true })
+      : buildOpenTableOrdersMapFromRows(rows)
     const fromServer = filterServerOpenTableSlotsAwaitingDbClear(
-      buildOpenTableOrdersMapFromRows(rows),
+      builtMap as Record<string, CartItem[]>,
       tableClearSuppressGenRef.current,
       tableClearAckGenRef.current,
     )
     const hydratedFromServer: Record<string, CartItem[]> = {}
     for (const [slot, lines] of Object.entries(fromServer)) {
-      hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines, products)
+      hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines as CartItem[], products)
     }
     const pendingCommitted = pendingTableOrderLinesRef.current
     const pendingLocal = new Set<string>([
       ...Object.keys(persistTimersRef.current),
       ...openOrderPersistInflightRef.current,
+      ...ohGreenMirrorPersistInflightRef.current,
       ...Object.keys(pendingCommitted),
     ])
+    const activeSlot = ohGreenMirrorActiveTableSlotKey(orderType, tableNumber, dineInFloorZone)
+    let mergedSnapshot: Record<string, CartItem[]> | null = null
     setTableOrders((prev) => {
       const merged = mergeOpenTableOrdersServerWithPendingLocal(
         prev,
@@ -2370,6 +2395,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         pendingLocal,
         pendingCommitted,
       )
+      mergedSnapshot = merged
+      tableOrdersRef.current = merged
       queueMicrotask(() => {
         syncFloorPlanStatusesFromOpenOrders(merged)
         for (const [slotKey, lines] of Object.entries(merged)) {
@@ -2380,7 +2407,51 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       })
       return merged
     })
-  }, [tenant, syncFloorPlanStatusesFromOpenOrders, products])
+    if (
+      ohGreenMirrorSync &&
+      activeSlot &&
+      mergedSnapshot &&
+      ohGreenMirrorShouldResetCartForActiveSlot(activeSlot, pendingLocal, activeSlot)
+    ) {
+      const lines: CartItem[] = mergedSnapshot[activeSlot] ?? []
+      flushSync(() => {
+        setCart([])
+        if (lines.length > 0) setTableOrderLinesInSidebar(true)
+      })
+    }
+  }, [
+    tenant,
+    syncFloorPlanStatusesFromOpenOrders,
+    products,
+    ohGreenMirrorSync,
+    orderType,
+    tableNumber,
+    dineInFloorZone,
+  ])
+
+  const pullOpenTableOrdersFromServer = useCallback(() => {
+    void (async () => {
+      const rows = ohGreenMirrorSync
+        ? await fetchOhGreenMirrorOpenTableOrders(tenant)
+        : await fetchOpenTableOrdersForTenant(tenant)
+      applyOpenOrdersFromServerRows(rows)
+    })()
+  }, [tenant, ohGreenMirrorSync, applyOpenOrdersFromServerRows])
+
+  useOhGreenKassaMirror({
+    enabled: ohGreenMirrorSync,
+    tenant,
+    orderType,
+    tableNumber,
+    dineInFloorZone,
+    cart,
+    tableOrders,
+    tableOrdersRef,
+    persistTimersRef,
+    mirrorPersistInflightRef: ohGreenMirrorPersistInflightRef,
+    pendingTableOrderLinesRef,
+    pullFromServer: pullOpenTableOrdersFromServer,
+  })
 
   useEffect(() => {
     return () => {
@@ -2529,14 +2600,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       })()
     }
 
-    void fetchOpenTableOrdersForTenant(tenant).then(applyOpenOrdersFromServerRows)
+    pullOpenTableOrdersFromServer()
     // Geen localStorage vóór server: voorkomt spook-tafels die niet in Supabase staan.
     // Geen showTablePicker hier: die toggle triggert bij openen plattegrond en overschreef
     // tableOrders met een lege DB-snapshot vóór persist klaar was.
   }, [
     tenant,
     kassaFloorPlanEnabled,
-    applyOpenOrdersFromServerRows,
+    pullOpenTableOrdersFromServer,
     applyKassaFloorPlanTablesPayload,
   ])
 
@@ -2686,20 +2757,20 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           const change = payload as unknown as { new?: OpenTableOrderRow; old?: OpenTableOrderRow }
           const row = change.new?.status || change.new?.order_type ? change.new : change.old
           if (row && (row.status || row.order_type) && !isDineInOpenTableDraftRow(row)) return
-          void fetchOpenTableOrdersForTenant(tenant).then(applyOpenOrdersFromServerRows)
+          pullOpenTableOrdersFromServer()
         }
       )
       .subscribe()
     return () => {
       void supabase.removeChannel(ordersChannel).catch(() => {})
     }
-  }, [tenant, applyOpenOrdersFromServerRows])
+  }, [tenant, pullOpenTableOrdersFromServer])
 
   /** Als WebSockets/realtime op een werkstation vastzitten (firewall, slaapstand, print-kiosk),
    *  halen we tafels opnieuw binnen als het venster weer actief wordt. Geen vaste klok. */
   useEffect(() => {
     const pullOpenOrders = () => {
-      void fetchOpenTableOrdersForTenant(tenant).then(applyOpenOrdersFromServerRows)
+      pullOpenTableOrdersFromServer()
     }
 
     const pullFloorAndDecor = () => {
@@ -2769,7 +2840,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       document.removeEventListener('visibilitychange', onActive)
       window.removeEventListener('focus', onActive)
     }
-  }, [tenant, kassaFloorPlanEnabled, applyOpenOrdersFromServerRows, applyKassaFloorPlanTablesPayload])
+  }, [tenant, kassaFloorPlanEnabled, pullOpenTableOrdersFromServer, applyKassaFloorPlanTablesPayload])
 
   const cancelPersistTimer = (slotKey: string) => {
     const timers = persistTimersRef.current
@@ -2794,6 +2865,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         tableClearAckGenRef.current,
       )
     ) {
+      return
+    }
+
+    if (kassaOhGreenMirrorSyncEnabled(tenant)) {
+      await postOhGreenMirrorOpenTableDraft(tenant, zone, tblNr, items)
       return
     }
 
@@ -3891,7 +3967,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         }
       }
       cancelPersistTimer(activeTableSlotKey)
-      void persistOpenOrderRowToSupabase(zone, tbl, updated)
+      const toPersist = ohGreenMirrorSync
+        ? mergeCartLinesForTable(updated, cartRef.current)
+        : updated
+      void persistOpenOrderRowToSupabase(zone, tbl, toPersist)
       return next
     })
   }
@@ -4515,6 +4594,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     try {
       await persistOpenOrderRowToSupabase(zone, tblNr, [])
       ackTableSlotClearSuppress(slotKey, suppressGen)
+      if (ohGreenMirrorSync) dispatchOhGreenMirrorPull(tenant)
       return true
     } catch (err) {
       console.error('[kassa] clearTableAfterPayment persist failed', err)
