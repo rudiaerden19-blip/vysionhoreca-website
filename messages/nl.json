@@ -1,8 +1,4 @@
 {
-  "metadata": {
-    "title": "Vysion kassa | Alles-in-één Kassa & Betaalplatform",
-    "description": "Het complete kassasysteem voor zaken. Kassa, online bestellingen, facturatie, personeelsbeheer en meer - allemaal in één platform. Probeer 14 dagen gratis."
-  },
   "nav": {
     "home": "Home",
     "kassa": "Kassa",
@@ -241,11 +237,6 @@
     "premiumIncludedTafelBestelKiosk": "tafel bestel kiosk",
     "premiumIncludedBarcodeScanners": "barcode scanners"
   },
-  "newAtVysion": {
-    "title": "Stel zelf je pakket samen",
-    "body": "Je stelt je pakket zelf samen: één module of meerdere; jij kiest wat je nodig hebt. Elke module kun je apart aanzetten; je prijs past zich aan je selectie aan. Zo betaal je alleen voor wat je echt gebruikt en bouw je Vysion zoals het voor jouw zaak klopt.",
-    "cta": "Neem contact op"
-  },
   "tableKiosk": {
     "imageAlt": "Vysion tafelkiosk: compacte displays met opladen op tafel",
     "carouselAria": "Foto’s van de tafelkiosk en app: blader met de pijlen of pijltoetsen",
@@ -259,39 +250,6 @@
       "3": "Laad tot 2 smartphones tegelijk voor je gasten",
       "4": "Jouw menu en huisstijl: hetzelfde bestelplatform als online",
       "5": "Bestellen én afrekenen aan tafel, rechtstreeks naar je kassa"
-    }
-  },
-  "oneDayOnline": {
-    "title": "Ga op",
-    "titleAccent": "1 dag",
-    "titleEnd": "online met je bestelplatform",
-    "subtitle": "Waarom wachten als het vandaag kan?",
-    "cta": "Start vandaag nog →",
-    "benefits": {
-      "oneDay": {
-        "title": "Op 1 dag online",
-        "description": "Wacht niet weken op je bestelplatform. Wij helpen je en op 1 dag ben je online."
-      },
-      "noDeposit": {
-        "title": "Geen voorschotten",
-        "description": "Betaal geen voorschotten of installatiekosten zoals de meeste vragen. Bij ons is dit gratis."
-      },
-      "liveSupport": {
-        "title": "Live support",
-        "description": "Wacht niet dagen op support. Bij ons staan echte medewerkers je live te woord en herbouwen je software terwijl jij meekijkt."
-      },
-      "cancelAnytime": {
-        "title": "Maandelijks opzegbaar",
-        "description": "Geen lange contracten. Maandelijks opzegbaar zonder enige kost."
-      },
-      "growth": {
-        "title": "11u minder werk, 30% meer omzet",
-        "description": "Het bestelplatform dat je 11 uur minder werk bezorgt en je omzet met 30% laat stijgen."
-      },
-      "voiceOrder": {
-        "title": "Bestellen via WhatsApp",
-        "description": "Laat de klant bestellen en afrekenen via zijn vertrouwde WhatsApp: geen app meer nodig. Alles 10× sneller."
-      }
     }
   },
   "features": {
@@ -639,57 +597,6 @@
         "credibility": "na één opleidingsmoment"
       }
     }
-  },
-  "butWait": {
-    "label": "Wacht even...",
-    "title": "Maar... Vysion gaat",
-    "titleAccent": "nog verder",
-    "subtitle": "Waar anderen gestopt zijn, gaan wij door...",
-    "boxTitle": "Totale controle",
-    "features": {
-      "1": "Volg je bedrijf in realtime",
-      "2": "Open je rapporten waar je ook zit",
-      "3": "Pas de tijdsregistratie van het personeel aan",
-      "4": "Stuur je boekhouding door waar je ook bent",
-      "5": "Bekijk je bedrijfsanalyse in realtime",
-      "6": "Log in op je eigen webpagina",
-      "7": "Log in je bedrijf vanaf ieder toestel",
-      "8": "Bekijk in realtime je dagelijkse verkopen",
-      "9": "Beheer je kassa op afstand",
-      "10": "Pas je bestelapp aan naar jouw voorkeuren",
-      "11": "De klant kan zijn bestelling inspreken",
-      "12": "Bestellen via WhatsApp met menu en afrekenen",
-      "13": "Nederlandstalige kassa en backoffice"
-    }
-  },
-  "comparison": {
-    "title": "Vergelijk met andere platformen",
-    "subtitle": "Meer functies, lagere prijs. Ontdek waarom Vysion kassa's de beste keuze is.",
-    "feature": "Functie",
-    "cta": "Start vandaag met Vysion kassa's",
-    "features": {
-      "kassaLicensePro": "Kassa licentie Pro",
-      "online": "Online bestelplatform",
-      "website": "Eigen website (volledig aanpasbaar)",
-      "terminal": "Betaalterminal integratie",
-      "kitchen": "Keukenbeeldscherm",
-      "allergies": "Allergenen beheer",
-      "qr": "QR codes",
-      "promotions": "Promoties",
-      "reservation": "Tafelreservatie",
-      "inventory": "Voorraad beheer",
-      "seo": "SEO vindbaarheid",
-      "loyalty": "Klantenkaart & loyaliteit",
-      "staff": "Personeel & loonadministratie",
-      "analytics": "Volledige bedrijfsanalyse",
-      "reviews": "Reviews systeem",
-      "labels": "Label/sticker printer",
-      "groupOrders": "Groepsbestellingen",
-      "languages": "Nederlandstalige interface",
-      "whatsapp": "WhatsApp bestellen",
-      "commission": "0% commissie"
-    },
-    "limited": "Beperkt"
   },
   "pricing": {
     "title": "Simpele, transparante prijzen",
@@ -2170,26 +2077,6 @@
       "cost": "Kost"
     }
   },
-  "reportsPage": {
-    "title": "Rapporten",
-    "subtitle": "Dagelijkse omzet en bestellingsrapporten",
-    "stats": {
-      "totalRevenue": "Totale omzet",
-      "totalOrders": "Totale bestellingen",
-      "avgPerDay": "Gem. per dag",
-      "daysWithData": "Dagen met data"
-    },
-    "table": {
-      "title": "Dagelijkse rapporten (Z-Rapport)",
-      "date": "Datum",
-      "orders": "Bestellingen",
-      "pos": "Kassa",
-      "online": "Online",
-      "revenue": "Omzet",
-      "avgPerOrder": "Gem. per bestelling"
-    },
-    "noReports": "Geen rapporten beschikbaar"
-  },
   "settingsPage": {
     "title": "Instellingen",
     "subtitle": "Beheer je accountinstellingen",
@@ -2512,44 +2399,6 @@
       "tip2": "Plaats op elke tafel een unieke QR voor tafelbestellingen",
       "tip3": "Gebruik op flyers voor promoties en speciale acties",
       "tip4": "Vraag klanten om een review na hun bestelling"
-    }
-  },
-  "marketingPromo": {
-    "title": "Promoties",
-    "subtitle": "Beheer kortingscodes en acties",
-    "newPromotion": "Nieuwe promotie",
-    "editPromotion": "Promotie bewerken",
-    "activePromotions": "Actieve promoties",
-    "totalUsed": "Totaal gebruikt",
-    "totalPromotions": "Totaal promoties",
-    "noPromotions": "Nog geen promoties",
-    "noPromotionsDesc": "Maak je eerste kortingscode aan",
-    "createFirst": "Eerste promotie maken",
-    "create": "Aanmaken",
-    "type": "Type",
-    "name": "Naam",
-    "namePlaceholder": "Bijv. Welkomstkorting",
-    "code": "Code",
-    "codePlaceholder": "WELKOM10",
-    "generate": "Genereer",
-    "percentageLabel": "Percentage (%)",
-    "amountLabel": "Bedrag (€)",
-    "percentagePlaceholder": "bijv. 10",
-    "amountPlaceholder": "bijv. 5.00",
-    "minOrderAmount": "Minimale bestelwaarde (€)",
-    "minOrderPlaceholder": "Leeg = geen minimum",
-    "maxUsage": "Maximum gebruik",
-    "maxUsagePlaceholder": "Leeg = onbeperkt",
-    "expiryDate": "Vervaldatum",
-    "expiryPlaceholder": "Leeg = geen vervaldatum",
-    "confirmDelete": "Weet je zeker dat je deze promotie wilt verwijderen?",
-    "types": {
-      "percentage": "Percentage",
-      "percentageDesc": "Bijv. 10% korting",
-      "fixed": "Vast bedrag",
-      "fixedDesc": "Bijv. €5 korting",
-      "freeItem": "Gratis item",
-      "freeItemDesc": "Bijv. Gratis friet"
     }
   },
   "marketingReviews": {
@@ -3582,70 +3431,6 @@
     "sendFailed": "Versturen mislukt",
     "selectCustomersFirst": "Selecteer eerst klanten",
     "fillAllFields": "Vul alle verplichte velden in"
-  },
-  "leave": {
-    "title": "Verlofbeheer",
-    "subtitle": "Beheer vakantie, ziekte en ander verlof van je personeel",
-    "pendingRequests": "openstaande aanvragen",
-    "yearOverview": "Jaaroverzicht",
-    "newRequest": "Nieuw verlof",
-    "registerLeave": "Registreer verlof of afwezigheid voor een medewerker",
-    "year": "Jaar",
-    "employee": "Medewerker",
-    "allEmployees": "Alle medewerkers",
-    "status": {
-      "pending": "Openstaand",
-      "approved": "Goedgekeurd",
-      "rejected": "Afgewezen"
-    },
-    "filter": {
-      "all": "Alles",
-      "pending": "Openstaand",
-      "approved": "Goedgekeurd",
-      "rejected": "Afgewezen"
-    },
-    "types": {
-      "vacation": "Vakantie",
-      "sick": "Ziekte",
-      "maternity": "Zwangerschapsverlof",
-      "paternity": "Vaderschapsverlof",
-      "unpaid": "Onbetaald verlof",
-      "bereavement": "Rouwverlof",
-      "other": "Overig"
-    },
-    "statusMessage": {
-      "pending": "Wacht op goedkeuring",
-      "approved": "Dit verlof is goedgekeurd",
-      "rejected": "Dit verlof is afgewezen"
-    },
-    "days": "dagen",
-    "statsFor": "Statistieken voor",
-    "noLeaveYet": "Nog geen verlof geregistreerd dit jaar",
-    "requests": "Verlofaanvragen",
-    "noRequests": "Geen aanvragen",
-    "noRequestsDesc": "Er zijn nog geen verlofaanvragen voor dit jaar",
-    "requestDetails": "Verlofaanvraag details",
-    "type": "Type",
-    "startDate": "Startdatum",
-    "endDate": "Einddatum",
-    "totalDays": "Totaal dagen",
-    "requestedAt": "Aangevraagd op",
-    "reason": "Reden",
-    "notes": "Notities",
-    "approve": "Goedkeuren",
-    "reject": "Afwijzen",
-    "selectEmployee": "Selecteer een medewerker",
-    "reasonPlaceholder": "Optioneel: reden voor verlof",
-    "initialStatus": "Status",
-    "statusHint": "Kies 'Goedgekeurd'voor directe registratie (bijv. ziekmelding)",
-    "add": "Toevoegen",
-    "fillAllFields": "Vul alle verplichte velden in",
-    "delete": "Verwijderen",
-    "revoke": "Intrekken",
-    "confirmRevoke": "Weet je zeker dat je dit verlof wilt intrekken? De kalender entries worden ook verwijderd.",
-    "confirmDelete": "Weet je zeker dat je dit verlof wilt verwijderen?",
-    "revokedNote": "Verlof ingetrokken",
-    "confirmReject": "Weet je zeker dat je dit verlof wilt weigeren? De kalenderentries worden ook verwijderd."
   },
   "websiteTexts": {
     "title": "Teksten",
@@ -4691,60 +4476,6 @@
       "breakEvenNeeded": "Nog €{amount} nodig om break-even te bereiken"
     }
   },
-  "reservationsPage": {
-    "title": "Reserveringen",
-    "pending": "wachtend",
-    "today": "vandaag",
-    "manageReservations": "Beheer je reserveringen",
-    "websiteReservations": "Reserveringen op website",
-    "customersCanReserve": "Klanten kunnen online reserveren",
-    "reservationFormDisabled": "Reserveringsformulier is uitgeschakeld",
-    "refresh": "Vernieuwen",
-    "filter": {
-      "upcoming": "Komend",
-      "today": "Vandaag",
-      "all": "Alles"
-    },
-    "status": {
-      "pending": "In afwachting",
-      "confirmed": "Bevestigd",
-      "cancelled": "Geannuleerd",
-      "completed": "Afgerond"
-    },
-    "newReservations": "nieuwe reservering",
-    "newReservationsPlural": "nieuwe reserveringen",
-    "confirmOrReject": "Bevestig of weiger om de klant op de hoogte te stellen",
-    "persons": "personen",
-    "actions": {
-      "confirm": "Bevestigen",
-      "reject": "Weigeren",
-      "complete": "Afgerond",
-      "delete": "Verwijderen",
-      "details": "Details"
-    },
-    "noReservations": "Geen reserveringen",
-    "noUpcoming": "Er zijn geen komende reserveringen.",
-    "noToday": "Er zijn vandaag geen reserveringen.",
-    "noAny": "Er zijn nog geen reserveringen gemaakt.",
-    "detailsTitle": "Reservering details",
-    "at": "om",
-    "customer": "Klant",
-    "notes": "Opmerkingen",
-    "createdAt": "Aangemaakt",
-    "close": "Sluiten",
-    "rejection": {
-      "title": "Reservering Weigeren",
-      "reasonLabel": "Reden van afwijzing",
-      "reasonPlaceholder": "Bijv. Helaas zijn we volgeboekt op deze datum...",
-      "reasonSentToCustomer": "Deze reden wordt naar de klant gestuurd per e-mail.",
-      "cancel": "Annuleren",
-      "processing": "Bezig...",
-      "confirmReject": "Weigeren"
-    },
-    "confirmDelete": "Weet je zeker dat je deze reservering wilt verwijderen?",
-    "todayLabel": "Vandaag",
-    "tomorrowLabel": "Morgen"
-  },
   "websiteGiftCards": {
     "title": "Cadeaubonnen",
     "subtitle": "Verkoop cadeaubonnen via je website",
@@ -5204,9 +4935,6 @@
     "promo": "PROMO",
     "ourMenu": "Ons Menu"
   },
-  "languageSwitcher": {
-    "selectLanguage": "Selecteer taal"
-  },
   "timeAgo": {
     "today": "Vandaag",
     "yesterday": "Gisteren",
@@ -5320,22 +5048,6 @@
       "colTotal": "Totaal",
       "kitchenOverview": "Keuken overzicht"
     }
-  },
-  "kassaPage": {
-    "title": "Kassa Display",
-    "subtitle": "Open het fullscreen order scherm voor op de iPad of tablet aan de balie.",
-    "fullscreenTitle": "Fullscreen Order Display",
-    "fullscreenDesc": "Ideaal voor aan de balie - geen menu, geen afleiding. Alleen orders.",
-    "feature1": "Real-time nieuwe bestellingen",
-    "feature2": "Geluid alerts (blijft herhalen tot actie)",
-    "feature3": "Grote knoppen voor touch",
-    "feature4": "Goedkeuren / Afwijzen / Klaar",
-    "feature5": "Geen navigatie - puur orders",
-    "openButton": "Open Kassa Display",
-    "newTab": "nieuw tabblad",
-    "tip": "Tip: Zet de iPad in landscape mode en activeer fullscreen",
-    "kioskTitle": "iPad Kiosk Mode",
-    "kioskDesc": "Ga naar iPad Instellingen → Toegankelijkheid → Begeleide toegang om de iPad te vergrendelen op dit scherm. Zo kan personeel niet per ongeluk andere apps openen."
   },
   "labelsPage": {
     "subtitle": "Print stickers voor producten",
@@ -6087,80 +5799,6 @@
     "occasionRequired": "Gelegenheid is verplicht",
     "labelOccasion": "Gelegenheid"
   },
-  "kasboekPage": {
-    "title": "Digitaal kasboek",
-    "subtitleManual": "Vul per dag je inkomsten en uitgaven in (bank, groothandel, huur, …). Per zaak apart; geschikt om maand- en weektotalen te volgen. Gegevens blijven bewaard voor minstens zeven jaar — maak zelf periodieke export/backup.",
-    "retentionNote": "Bewaarplicht: houd gegevens minstens 7 jaar (België/Nederland gangbaar). Wij verwijderen niets automatisch; vraag je accountant welke export zij verwachten.",
-    "loading": "Laden…",
-    "tabManual": "Handmatig invullen",
-    "tabReference": "Referentie (orders & aankopen)",
-    "referenceIntro": "Alleen ter referentie: samenvoeging van tellende bestellingen en variabele kosten uit de app. Vervangt geen je handmatige kasboek-regels.",
-    "emptyReference": "Geen referentiedata in deze periode.",
-    "openingSection": "Beginsaldo",
-    "openingHint": "Optioneel: saldo vóór je eerste regel (bv. startkas of banksaldo op een peildatum). Daarna telt elke regel mee in chronologische volgorde binnen het jaar.",
-    "openingBalanceLabel": "Beginsaldo (€)",
-    "openingDateLabel": "Peildatum (optioneel)",
-    "saveOpening": "Beginsaldo opslaan",
-    "saving": "Bezig…",
-    "addLine": "Nieuwe regel",
-    "editLine": "Regel bewerken",
-    "formDate": "Datum",
-    "formDescription": "Omschrijving",
-    "formDescriptionPh": "bv. Bank ontvangen, groente groothandel, huur…",
-    "formIncome": "Inkomsten (€)",
-    "formExpense": "Uitgaven (€)",
-    "saveLine": "Regel toevoegen",
-    "updateLine": "Wijzigingen opslaan",
-    "cancelLine": "Annuleren",
-    "saveFailed": "Opslaan mislukt.",
-    "errorNeedAmount": "Vul minstens inkomsten of uitgaven in (groter dan 0).",
-    "errorNeedDescription": "Vul een omschrijving in.",
-    "colDate": "Datum",
-    "colDescription": "Omschrijving",
-    "colIncome": "Inkomsten",
-    "colExpense": "Uitgaven",
-    "colBalance": "Saldo",
-    "emptyMonth": "Geen regels in deze maand. Voeg hierboven een regel toe.",
-    "edit": "Bewerk",
-    "delete": "Verwijder",
-    "confirmDelete": "Deze kasboekregel verwijderen?",
-    "weekSummary": "Per week (deze maand)",
-    "weekCol": "Weekdeel",
-    "weekPart": "Weekdeel {n}",
-    "monthTotals": "Totaal deze maand",
-    "totalIncome": "Totaal inkomsten",
-    "totalExpense": "Totaal uitgaven",
-    "net": "Netto",
-    "colSource": "Bron",
-    "rowBadgeOrder": "Automatisch",
-    "rowBadgeManual": "Handmatig",
-    "autoSyncNote": "Omzet uit de kassa en online bestellingen (afhalen, leveren, zaal, …) komt automatisch in dit kasboek zodra de bestelling meetelt — dezelfde database-transactie als de order, dus geen aparte sync die kan haperen. Automatische regels kun je hier niet bewerken of verwijderen.",
-    "colWhen": "Datum en tijd",
-    "colReceipt": "Bon / ref.",
-    "colChannel": "Kanaal",
-    "colPayment": "Betaling",
-    "colAmount": "Bedrag",
-    "channelPos": "Kassa (zaal)",
-    "channelOnline": "Online bestelling",
-    "channelPurchase": "Aankoop (kosten)",
-    "payCash": "Contant",
-    "payCard": "Kaart / PIN",
-    "payOnline": "Online",
-    "paySplit": "Gesplitst (contant / kaart)",
-    "period30": "30 dagen",
-    "period60": "60 dagen",
-    "period90": "90 dagen",
-    "paymentsIntro": "Elke betaling die meetelt: contant, kaart en online.",
-    "readOnlyNote": "Dit scherm schrijft niets weg en verandert het Z-rapport niet.",
-    "prevMonth": "Vorige maand",
-    "nextMonth": "Volgende maand",
-    "totalCash": "Contant",
-    "totalCard": "Kaart",
-    "totalOnline": "Online",
-    "dayTotal": "Dagtotaal",
-    "emptyPayments": "Geen betalingen in deze maand.",
-    "loadFailed": "Kasboek laden mislukt."
-  },
   "adminLayout": {
     "loading": "Laden...",
     "redirectLogin": "Doorverwijzen naar inloggen...",
@@ -6190,29 +5828,6 @@
       "yes": "Ja",
       "no": "Nee"
     }
-  },
-  "voiceOrder": {
-    "title": "Spraakbestelling",
-    "tapAgainWhenDone": "Druk nogmaals op de knop als u klaar bent",
-    "exampleLabel": "Voorbeeld:",
-    "examplePhrase": "\"Een grote friet met mayonaise, een frikandel en een cola\"",
-    "pleaseWait": "Even geduld...",
-    "youSaid": "Je zei:",
-    "notFoundPrefix": "Niet gevonden:",
-    "totalLinePrefix": "Totaal:",
-    "errNoAudio": "Geen audio opgenomen. Probeer opnieuw.",
-    "errRecording": "Opname mislukt. Probeer opnieuw.",
-    "errMicSafari": "Geen toegang tot microfoon. Tik op \"Sta toe\" wanneer Safari vraagt.",
-    "errMicNotFound": "Geen microfoon gevonden op dit apparaat.",
-    "errMicStartPrefix": "Kon microfoon niet starten: ",
-    "errProcessing": "Verwerking mislukt",
-    "errGeneric": "Er ging iets mis. Probeer opnieuw.",
-    "errNoSpeech": "Geen spraak gedetecteerd. Druk op de knop en spreek duidelijk.",
-    "errMicBrowser": "Geen toegang tot microfoon. Klik op het slot-icoontje in je browser en sta microfoon toe.",
-    "errNetwork": "Netwerkfout. Controleer je internetverbinding.",
-    "errRecognitionDevice": "Spraakherkenning niet beschikbaar op dit apparaat. Probeer opnieuw.",
-    "errRecognition": "Spraakherkenning niet beschikbaar. Probeer opnieuw.",
-    "errProductMatch": "Product matching mislukt"
   },
   "adminHamburger": {
     "rows": {
@@ -6291,28 +5906,6 @@
       "sm_inst_modules": "Modules",
       "sm_inst_bonprinter_windows": "Bonprinter Windows",
       "sm_abonnement": "Licentie"
-    }
-  },
-  "tenantModulesPage": {
-    "title": "Modules",
-    "subtitle": "Alle schuifjes in een blok werken hetzelfde: zet er eentje aan en de rest uit, of omgekeerd. Geen automatische koppeling. Na opslaan geldt exact jouw keuze. Alleen account blijft altijd aan.",
-    "save": "Opslaan",
-    "saving": "Opslaan…",
-    "saved": "Opgeslagen",
-    "saveError": "Opslaan mislukt: {detail}",
-    "alwaysOn": "Altijd aan",
-    "modules": {
-      "kassa": "Kassa",
-      "retail-kassa": "Winkelkassa",
-      "voorraad": "Voorraad",
-      "online-bestellingen": "Online bestellingen",
-      "instellingen": "Instellingen",
-      "online": "Online platform",
-      "reservaties": "Reservaties",
-      "personeel": "Personeel",
-      "rapporten": "Rapporten",
-      "website": "Website",
-      "account": "Account"
     }
   },
   "stockPage": {
