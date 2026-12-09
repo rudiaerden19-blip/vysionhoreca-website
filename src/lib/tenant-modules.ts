@@ -97,7 +97,7 @@ export function hasExplicitEnabledModules(json: Record<string, boolean> | null):
 
 /**
  * TableVysion / reserverings-registratie: geen kassa-POS, geen online-bestellingen.
- * Gebruikt voor menu (geen dashboard-overzicht) en route-guards.
+ * Gebruikt voor menu en route-guards (bijv. TableVysion zonder kassa-POS).
  */
 export function isReservationsSoftwareTenant(
   moduleAccess: Record<TenantModuleId, boolean>,

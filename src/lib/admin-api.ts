@@ -116,7 +116,6 @@ import {
   fetchRangeUtcForFiscalDays,
   filterOrdersInFiscalMonth,
   getCurrentFiscalReportDate,
-  getDashboardFiscalPeriodStats,
   listFiscalDaysEndingAt,
   monthBoundsUtcForYearMonth,
 } from './revenue-fiscal-stats'
@@ -129,8 +128,6 @@ import {
 export {
   fetchAllOrdersInCreatedAtRange,
   fetchAllTenantOrdersInCreatedAtRange,
-  fetchAllTenantOrdersForDashboard,
-  fetchAllOrdersForRapporten,
   getOrders,
   getOrderWithItems,
   updateOrderStatus,
