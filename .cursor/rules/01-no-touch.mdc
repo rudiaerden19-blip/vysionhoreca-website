@@ -7,6 +7,16 @@ alwaysApply: true
 
 Wijzig een rij **alleen** als de gebruiker de **ontgrendelzin** in **dezelfde** opdracht zet. Vóór commit: genoemde tests + `npx tsc --noEmit`. Detail: `docs/cursor-rules-archive/`.
 
+## The Lagoon — 0 wijzigingen (productie-tenant)
+
+**Geen enkele wijziging** voor The Lagoon — geen refactor, geen “meelift”, geen gedeelde kassa-cleanup die Lagoon raakt.
+
+- **Code:** alles met `isTheLagoonTenant`, tenant slug `the-lagoon` / Lagoon-productie-slug, `lagoon-*`, `kassa-jeton-*`, `kassa-lagoon-*`, `rapporten/jetons/**`, Lagoon-takken in `admin/kassa/page.tsx`, keukenscherm-`lagoon-*`, `lagoon-vat.ts`, `lagoon-reports-pin-gate*`, Lagoon SQL onder `supabase/*lagoon*` / `thelagoon*`.
+- **Gedrag:** geen wijziging aan checkout, jetons, BTW 21%, PIN/rapporten-gates, staff-sales/clock voor Lagoon.
+- **Oude ontgrendel “jetons”** geldt **niet** meer als standaard — alleen bij expliciete opdracht met: **THE LAGOON MAG WIJZIGEN** (wat + waarom + tests: jetons, lagoon-vat, lagoon-kitchen-screen, kassa-table-park-flow indien kassa).
+
+Agents: geen commit op `main` die Lagoon-paden of Lagoon-branches in gedeelde bestanden wijzigt zonder die zin.
+
 | Domein | Pad (kort) | Ontgrendelzin |
 |--------|------------|----------------|
 | Horeca-kassa | `admin/kassa/**`; gedeelde chrome `kassa-pos-surface`, `kassa-ui-layout`, `kassa-pos-register-ui-theme`, `KassaModePicker`, `kassa-register-ui-dark-preference` | **horeca-kassa mag wijzigen** (concreet bestand mag) |
@@ -17,8 +27,9 @@ Wijzig een rij **alleen** als de gebruiker de **ontgrendelzin** in **dezelfde** 
 | OSK / snelteksten | `KassaAzertyOskProvider`, `kassa-osk-*`, numpad-opmerking libs; kassa page alleen OSK/numpad-blokken | **JE MAG HET TOETSENBORD / OSK / SNELTEKSTEN WIJZIGEN** |
 | Op rekening v2 | `KassaNameAccountModal`, `kassa-name-account*`, `OpRekeningV2*`, kassa `onAccount` | Horeca vrijgeven + tests hieronder |
 | Tafel parkeren | `kassa-table-park-flow*`, tafel/sidebar in kassa page | Horeca vrijgeven + tests hieronder |
-| Lagoon jetons | `kassa-jeton-*`, `rapporten/jetons/**` | **JE MAG THE LAGOON JETONS WIJZIGEN** (+ wat/waarom) |
-| Lagoon BTW | `lagoon-vat.ts` | Geen globale BTW-hacks; gebruik `resolveTenantBtwPercentage` |
+| Lagoon (alles) | Zie sectie **The Lagoon** boven | Alleen **THE LAGOON MAG WIJZIGEN** |
+| Lagoon jetons | `kassa-jeton-*`, `rapporten/jetons/**` | (onder The Lagoon-beleid) |
+| Lagoon BTW | `lagoon-vat.ts` | (onder The Lagoon-beleid) |
 | Kassa viewport/Light/Dark/17″ | `kassa-viewport-chrome-tokens`, layout-lab profielen | Alleen bij horeca/UI-opdracht; Light ≠ Dark; SXGA sidebar 332px |
 
 ## Tests (na ontgrendeling)
