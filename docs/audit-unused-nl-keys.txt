@@ -1,6 +1,6 @@
-# Generated 2026-12-09T22:10:26.585Z
+# Generated 2026-12-09T22:25:22.361Z
 # Review before delete — dynamic t() can miss keys.
-# Total unused leaves: 1856
+# Total unused leaves: 1842
 
 ## adminPages (203)
 ## platform (88)
@@ -48,7 +48,6 @@
 ## liveDemo (15)
 ## stop (14)
 ## legalMain (14)
-## adminDashboard (14)
 ## staffClock (14)
 ## websiteSeo (14)
 ## whyVysion (13)
@@ -1823,22 +1822,6 @@ legalMain.links.trademark
 legalMain.policies
 legalMain.privacy
 legalMain.title
-
-## adminDashboard
-adminDashboard.quickActions.addProduct
-adminDashboard.quickActions.createQr
-adminDashboard.quickActions.openingHours
-adminDashboard.quickActions.startPromotion
-adminDashboard.quickActions.title
-adminDashboard.quickActions.whatsapp
-adminDashboard.status.cancelled
-adminDashboard.status.completed
-adminDashboard.status.confirmed
-adminDashboard.status.delivered
-adminDashboard.status.pending
-adminDashboard.status.preparing
-adminDashboard.status.ready
-adminDashboard.welcomeBack
 
 ## staffClock
 staffClock.errors.already_in
