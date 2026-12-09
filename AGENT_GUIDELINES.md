@@ -385,7 +385,7 @@ vysionhoreca-website/
 │   ├── components/        # Herbruikbare componenten
 │   ├── lib/               # Utilities en helpers
 │   └── i18n/              # Vertalingen setup
-├── messages/              # Vertaling bestanden (9 talen)
+├── messages/              # nl.json (Nederlandse UI-teksten)
 ├── public/                # Statische bestanden
 └── supabase/              # Database migrations
 ```
