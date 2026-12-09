@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { VysionMusicClient } from '@/components/vysion-music/VysionMusicClient'
-import { getTenantSettings } from '@/lib/admin-api'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 
-export default function VysionMusicPage({ params }: { params: { tenant: string } }) {
-  const tenant = params.tenant
-  const kassaHref = `/shop/${tenant}/admin/kassa`
-  const [businessName, setBusinessName] = useState(tenant)
+/** Vysion Music verwijderd — oude links naar kassa of admin. */
+export default function VysionMusicRemovedRedirect({ params }: { params: { tenant: string } }) {
+  const router = useRouter()
 
   useEffect(() => {
-    void getTenantSettings(tenant).then((s) => {
-      const bn = s?.business_name?.trim()
-      if (bn) setBusinessName(bn)
-    })
-  }, [tenant])
+    router.replace(`/shop/${params.tenant}/admin/kassa`)
+  }, [params.tenant, router])
 
-  return <VysionMusicClient tenant={tenant} businessName={businessName} kassaHref={kassaHref} />
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#3C4D6B] border-t-transparent" />
+    </div>
+  )
 }
