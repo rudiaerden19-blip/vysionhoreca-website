@@ -264,13 +264,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           href: `${baseUrl}/op-rekening`,
         },
         {
-          id: 'sm_kassa_muziek',
-          icon: '',
-          label: 'Muziek',
-          labelKey: itemLabelKey('sm_kassa_muziek'),
-          href: `${baseUrl}/music`,
-        },
-        {
           id: 'sm_inst_klantscherm',
           icon: '',
           label: 'Klantscherm',
@@ -875,10 +868,6 @@ export function isAdminSubmenuEnabled(
     if (subId === 'sm_kassa_op_rekening') {
       return enabledJson.sm_kassa_op_rekening === true
     }
-    if (subId === 'sm_kassa_muziek') {
-      if (enabledJson.sm_kassa_muziek === false) return false
-      return isHorecaKassaPosScreenEnabled(moduleAccess) || enabledJson.sm_kassa_muziek === true
-    }
     if (subId === 'sm_rpt_jetons' && jetonOverviewSubmenuVisible(tenantSlug, enabledJson)) return true
     if (subId === 'sm_rpt_kasboek' && kasboekSubmenuVisible(enabledJson)) return true
     if (subId === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledJson)) return true
@@ -961,10 +950,6 @@ export function hasShopAdminPathAccess(
     if (subId === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledModulesJson)) return true
     if (subId === 'sm_inst_klantscherm' && klantschermInstellingenSubmenuVisible(enabledModulesJson)) {
       return true
-    }
-    if (subId === 'sm_kassa_muziek') {
-      if (enabledModulesJson.sm_kassa_muziek === false) return false
-      return isHorecaKassaPosScreenEnabled(moduleAccess)
     }
     if (
       (subId === 'sm_retail_aankoop' ||
@@ -1060,10 +1045,6 @@ export function filterHamburgerModulesForAccess(
           }
           if (item.id === 'sm_kassa_op_rekening') {
             return enabledModulesJson.sm_kassa_op_rekening === true
-          }
-          if (item.id === 'sm_kassa_muziek') {
-            if (enabledModulesJson.sm_kassa_muziek === false) return false
-            return isHorecaKassaPosScreenEnabled(effectiveAccess)
           }
           if (
             item.id === 'sm_rpt_jetons' &&

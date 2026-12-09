@@ -19,8 +19,6 @@ Wijzig een rij **alleen** als de gebruiker de **ontgrendelzin** in **dezelfde** 
 | Tafel parkeren | `kassa-table-park-flow*`, tafel/sidebar in kassa page | Horeca vrijgeven + tests hieronder |
 | Lagoon jetons | `kassa-jeton-*`, `rapporten/jetons/**` | **JE MAG THE LAGOON JETONS WIJZIGEN** (+ wat/waarom) |
 | Lagoon BTW | `lagoon-vat.ts` | Geen globale BTW-hacks; gebruik `resolveTenantBtwPercentage` |
-| Music playback | `VysionMusicClient` transport, `soundtrack-public-mutations`, playback API/tests | **JE MAG DE BESTAANDE SOUNDTRACK FLOW WIJZIGEN.** |
-| Music cover | cover CSS/markup/URL/proxy in music + `soundtrack-album-art` | Expliciet: albumcover **mag** worden aangepast |
 | Kassa viewport/Light/Dark/17″ | `kassa-viewport-chrome-tokens`, layout-lab profielen | Alleen bij horeca/UI-opdracht; Light ≠ Dark; SXGA sidebar 332px |
 
 ## Tests (na ontgrendeling)
@@ -36,8 +34,6 @@ Wijzig een rij **alleen** als de gebruiker de **ontgrendelzin** in **dezelfde** 
 | Retail print (website) | `retail-kassa-receipt-print`, `print-agent-horeca-retail-isolation`, `retail-print-agent-sacred-contract` |
 | Jetons | `kassa-jeton-math`, `kassa-jeton-overview`, `kassa-jeton-quick-success-flow` |
 | Lagoon BTW | `lagoon-vat` |
-| Music playback | `vysion-music-playback-contract` |
-| Music cover | `soundtrack-album-art` |
 | Kassa layout chrome | `kassa-layout-chrome`, `kassa-viewport-chrome-tokens` |
 
 **Staging:** retail/horeca-taken — `git diff` op verboden paden moet leeg zijn tenzij ontgrendeld.
