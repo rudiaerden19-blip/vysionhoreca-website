@@ -209,13 +209,6 @@ const RETAIL_GRAY_TRAY_TILES: RetailGrayTrayTile[] = [
     submenuIds: ['sm_kassa_producten', 'sm_retail_kassa_producten'],
   },
   {
-    key: 'phoneIntake',
-    kind: 'link',
-    hrefSuffix: '/producten/intake',
-    labelKey: 'retailKassaPage.trayTilePhoneIntake',
-    submenuIds: ['sm_retail_product_intake', 'sm_retail_kassa_producten'],
-  },
-  {
     key: 'clock',
     kind: 'link',
     hrefSuffix: '/inklokken',

@@ -1,8 +1,8 @@
-# Generated 2026-12-09T22:25:22.361Z
+# Generated 2026-12-09T22:28:54.547Z
 # Review before delete — dynamic t() can miss keys.
-# Total unused leaves: 1842
+# Total unused leaves: 1841
 
-## adminPages (203)
+## adminPages (202)
 ## platform (88)
 ## winkelSite (67)
 ## pricing (65)
@@ -186,7 +186,6 @@ adminPages.openingstijden.openTime
 adminPages.openingstijden.shift1
 adminPages.opties.free
 adminPages.opties.multiSelect
-adminPages.productIntake.cameraScanHint
 adminPages.producten.addProduct
 adminPages.producten.allergens
 adminPages.producten.allergensDesc
