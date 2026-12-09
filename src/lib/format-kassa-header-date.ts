@@ -1,21 +1,10 @@
 import type { Locale } from '@/i18n/config'
 
-/** Intl-regio’s: weekdag + datum komen uit dezelfde bron — altijd consistent. */
-const localeTag: Record<Locale, string> = {
-  nl: 'nl-BE',
-  en: 'en-GB',
-  fr: 'fr-BE',
-  de: 'de-BE',
-  es: 'es-ES',
-  it: 'it-IT',
-  ja: 'ja-JP',
-  zh: 'zh-CN',
-  ar: 'ar-u-ca-gregory-nu-latn',
-}
+const NL_BE = 'nl-BE'
 
-/** BCP-47-tag voor `Intl.DateTimeFormat`conform app-taal. */
-export function appIntlLocaleTag(locale: Locale): string {
-  return localeTag[locale] ?? 'en-GB'
+/** BCP-47-tag voor `Intl.DateTimeFormat` (app is NL). */
+export function appIntlLocaleTag(_locale: Locale): string {
+  return NL_BE
 }
 
 /**
@@ -24,7 +13,7 @@ export function appIntlLocaleTag(locale: Locale): string {
  * Geen vaste string — `date`bepaalt weekdag en dag tegelijk.
  */
 export function formatKassaNumpadHeaderDate(date: Date, locale: Locale): string {
-  const tag = localeTag[locale] ?? 'en-GB'
+  const tag = NL_BE
   const fmt = new Intl.DateTimeFormat(tag, {
     weekday: 'short',
     day: '2-digit',
@@ -58,7 +47,7 @@ export function formatKlantschermWaitingDateLine(
   locale: Locale,
   opts?: { timeZone?: string },
 ): string {
-  const tag = localeTag[locale] ?? 'en-GB'
+  const tag = NL_BE
   const tz = opts?.timeZone ? { timeZone: opts.timeZone } : {}
   const weekday = new Intl.DateTimeFormat(tag, { weekday: 'long', ...tz }).format(date)
   const rest = new Intl.DateTimeFormat(tag, {

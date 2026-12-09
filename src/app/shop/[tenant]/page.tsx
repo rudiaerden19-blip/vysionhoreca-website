@@ -16,7 +16,6 @@ import {
 } from '@/lib/reservation-datetime'
 import { useLanguage } from '@/i18n'
 import { patchWebshopBrowserSession, migrateLegacyWebshopLocalStorage } from '@/lib/webshop-browser-session'
-import { LocaleFlagEmoji, LocaleFlagWithCode } from '@/components/LocaleFlagEmoji'
 import {
   resolvePublicOnlineOrderingEnabled,
   resolvePublicReservationsEnabled,
@@ -128,9 +127,7 @@ const dayKeyMap: Record<string, string> = {
 }
 
 export default function TenantLandingPage({ params }: { params: { tenant: string } }) {
-  const { t, locale, setLocale, locales, localeNames } = useLanguage()
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false)
-  const shopLangRef = useRef<HTMLDivElement>(null)
+  const { t } = useLanguage()
   const [business, setBusiness] = useState<Business | null>(null)
   const [shopStatus, setShopStatus] = useState<ShopStatus | null>(null)
   const [manualOffline, setManualOffline] = useState<{ is_offline: boolean; offline_reason: string | null; offline_message?: string | null } | null>(null)
@@ -153,12 +150,7 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
       if (days < 30) return t('timeAgo.weeksAgo').replace('{weeks}', String(Math.floor(days / 7)))
       if (days < 365) return t('timeAgo.monthsAgo').replace('{months}', String(Math.floor(days / 30)))
       
-      // Voor oudere reviews, toon de datum in de juiste taal
-      const localeMap: Record<string, string> = {
-        nl: 'nl-BE', en: 'en-GB', fr: 'fr-FR', de: 'de-DE', 
-        es: 'es-ES', it: 'it-IT', ja: 'ja-JP', zh: 'zh-CN', ar: 'ar-SA'
-      }
-      return date.toLocaleDateString(localeMap[locale] || 'nl-BE', { day: 'numeric', month: 'short', year: 'numeric'})
+      return date.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric'})
     } catch {
       return ''
     }
@@ -186,17 +178,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
   const [isBlocked, setIsBlocked] = useState(false)
   const [isOwner, setIsOwner] = useState(false)
 
-  // Sluit taalmenu bij tik buiten (Windows-touch)
-  useEffect(() => {
-    function handlePointerOutside(e: PointerEvent) {
-      if (shopLangRef.current && !shopLangRef.current.contains(e.target as Node)) {
-        setShowLanguageMenu(false)
-      }
-    }
-    document.addEventListener('pointerdown', handlePointerOutside, true)
-    return () => document.removeEventListener('pointerdown', handlePointerOutside, true)
-  }, [])
-  
   // Check if owner is logged in for this tenant
   useEffect(() => {
     try {
@@ -218,8 +199,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
       void migrateLegacyWebshopLocalStorage(params.tenant)
       const urlParams = new URLSearchParams(window.location.search)
       const waPhone = urlParams.get('wa')
-      const lang = urlParams.get('lang')
-      
       if (waPhone) {
         void patchWebshopBrowserSession(params.tenant, { whatsapp_phone: waPhone })
         
@@ -230,14 +209,8 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
         const cleanUrl = window.location.pathname
         window.history.replaceState({}, '', cleanUrl)
       }
-      
-      // Set language from URL parameter (from WhatsApp)
-      const validLocales = ['nl', 'en', 'fr', 'de', 'es', 'it', 'ja', 'zh', 'ar']
-      if (lang && validLocales.includes(lang)) {
-        setLocale(lang as 'nl' |  'en' |  'fr' |  'de' |  'es' |  'it' |  'ja' |  'zh' |  'ar')
-      }
     }
-  }, [params.tenant, setLocale])
+  }, [params.tenant])
   
   // Reservation form state
   const [reservationForm, setReservationForm] = useState({
@@ -860,43 +833,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
               <span className="hidden sm:inline">{t('shopPage.account')}</span>
             </Link>
 
-            {/* Language Switcher */}
-            <div className="relative" ref={shopLangRef}>
-              <button
-                onClick={() => setShowLanguageMenu(!showLanguageMenu)}
-                className="bg-white/20 backdrop-blur-md text-white font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-full text-sm sm:text-base hover:bg-white/30 transition-colors flex items-center gap-1.5"
-                title={t('languageSwitcher.selectLanguage')}
-              >
-                <LocaleFlagWithCode locale={locale} codeClassName="text-white" />
-                <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              
-              {/* Language Dropdown - fixed rechts */}
-                {showLanguageMenu && (
-                  <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-xl overflow-hidden z-50 min-w-[160px]">
-                    {locales.map((loc) => (
-                      <button
-                        key={loc}
-                        onClick={() => {
-                          setLocale(loc)
-                          setShowLanguageMenu(false)
-                        }}
-                        className={`w-full px-4 py-2.5 text-left hover:bg-gray-100 transition-colors flex items-center gap-3 ${
-                          locale === loc ? 'bg-gray-50 font-medium': ''
-                        }`}
-                      >
-                        <LocaleFlagEmoji locale={loc} className="text-lg" />
-                        <span className="text-gray-700">{localeNames[loc]}</span>
-                        {locale === loc && (
-                          <span className="ml-auto text-green-500"></span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-            </div>
           </div>
         </div>
       </header>

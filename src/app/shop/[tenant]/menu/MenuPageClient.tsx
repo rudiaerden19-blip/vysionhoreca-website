@@ -217,8 +217,7 @@ export default function MenuPageClient({
   const lite = isKiosk
   const shop = (key: Parameters<typeof kioskShopHref>[1]) =>
     kioskShopHref(params.tenant, key, { kiosk: isKiosk, shortUrls: shortKioskUrls })
-  const { t, locale, setLocale, locales, localeNames, localeFlags } = useLanguage()
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false)
+  const { t } = useLanguage()
   const [categories, setCategories] = useState<MenuCategory[]>([])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -301,8 +300,6 @@ export default function MenuPageClient({
       void migrateLegacyWebshopLocalStorage(params.tenant)
       const urlParams = new URLSearchParams(window.location.search)
       const waPhone = urlParams.get('wa')
-      const lang = urlParams.get('lang')
-      
       if (waPhone) {
         void patchWebshopBrowserSession(params.tenant, { whatsapp_phone: waPhone })
         
@@ -316,14 +313,8 @@ export default function MenuPageClient({
         const cleanUrl = window.location.pathname
         window.history.replaceState({}, '', cleanUrl)
       }
-      
-      // Set language from URL parameter (from WhatsApp)
-      const validLocales = ['nl', 'en', 'fr', 'de', 'es', 'it', 'ja', 'zh', 'ar']
-      if (lang && validLocales.includes(lang)) {
-        setLocale(lang as 'nl' |  'en' |  'fr' |  'de' |  'es' |  'it' |  'ja' |  'zh' |  'ar')
-      }
     }
-  }, [params.tenant, setLocale])
+  }, [params.tenant])
 
   // Scroll spy - update active category (lage prioriteit zodat tikken voorrang hebben)
   useEffect(() => {

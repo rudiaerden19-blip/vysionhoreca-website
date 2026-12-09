@@ -1,12 +1,11 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { useLanguage, Locale } from '@/i18n'
+import { useLanguage } from '@/i18n'
 import { persistTenantSessionWithToday, internalShopPathToTenantHostPath } from '@/lib/auth-headers'
-import { LocaleFlagEmoji, LocaleFlagWithCode } from '@/components/LocaleFlagEmoji'
 import { RegistrationProductLinePicker } from '@/components/register/RegistrationProductLinePicker'
 import {
   marketingHomeHrefForProductLineParam,
@@ -19,7 +18,7 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter()
-  const { t, locale, setLocale, locales, localeNames } = useLanguage()
+  const { t } = useLanguage()
   const [formData, setFormData] = useState({
     businessName: '',
     email: '',
@@ -30,30 +29,23 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
-  const [isLangOpen, setIsLangOpen] = useState(false)
   const [showInstallPopup, setShowInstallPopup] = useState(false)
   const [tenantSlug, setTenantSlug] = useState('')
   const [productLine, setProductLine] = useState<RegistrationProductLine | null>(null)
   /** Vast uit URL (TableVysion / ?productLine=restaurant_reservaties) — geen pakket-popup. */
   const [productLineLockedFromUrl, setProductLineLockedFromUrl] = useState(false)
   const [step, setStep] = useState<'line' |  'form'>('line')
-  const langRef = useRef<HTMLDivElement>(null)
   const [marketingHomeHref, setMarketingHomeHref] = useState('/')
 
   const brandTitle = registrationProductLineBrandName(productLine)
   const registerLoginHref =
     productLine && productLineLockedFromUrl
-      ? `/login?lang=${locale}&line=${productLine}&productLine=${productLine}`
-      : `/login?lang=${locale}`
+      ? `/login?line=${productLine}&productLine=${productLine}`
+      : '/login'
 
-  // Read language from URL parameter on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
-      const langParam = params.get('lang') as Locale | null
-      if (langParam && locales.includes(langParam)) {
-        setLocale(langParam)
-      }
       const lineFromUrl = registrationProductLineFromUrlSearchParams(params)
       setMarketingHomeHref(marketingHomeHrefFromSearchParams(params))
       if (lineFromUrl) {
@@ -62,31 +54,7 @@ export default function RegisterPage() {
         setStep('form')
       }
     }
-  }, [setLocale, locales])
-
-  // Sluit taalmenu (pointerdown: Windows-touch)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    function handlePointerOutside(event: PointerEvent) {
-      if (langRef.current && !langRef.current.contains(event.target as Node)) {
-        setIsLangOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', handlePointerOutside, true)
-    return () => document.removeEventListener('pointerdown', handlePointerOutside, true)
   }, [])
-
-  const handleLanguageSelect = (langCode: Locale) => {
-    setLocale(langCode)
-    setIsLangOpen(false)
-    // Update URL with new language parameter
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href)
-      url.searchParams.set('lang', langCode)
-      window.history.replaceState({}, '', url.toString())
-    }
-  }
 
   const handleProductLineSelect = (line: RegistrationProductLine) => {
     setProductLine(line)
@@ -375,48 +343,6 @@ export default function RegisterPage() {
           </svg>
           {t('login.backToHome')}
         </Link>
-
-        {/* Language Selector */}
-        <div className="relative" ref={langRef}>
-          <button
-            onClick={() => setIsLangOpen(!isLangOpen)}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 transition-colors hover:border-gray-400 hover:bg-gray-50"
-          >
-            <LocaleFlagWithCode locale={locale} />
-            <span className="hidden sm:inline text-sm text-gray-600">{localeNames[locale]}</span>
-            <svg 
-              className={`w-4 h-4 transition-transform ${isLangOpen ? 'rotate-180': ''}`} 
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-
-          {/* Dropdown */}
-          {isLangOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-gray-200 bg-white py-2 shadow-xl">
-              {locales.map((langCode) => (
-                <button
-                  key={langCode}
-                  onClick={() => handleLanguageSelect(langCode)}
-                  className={`flex w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-100 ${
-                    locale === langCode ? 'text-accent': 'text-gray-800'
-                  }`}
-                >
-                  <LocaleFlagEmoji locale={langCode} className="text-xl" />
-                  <span>{localeNames[langCode]}</span>
-                  {locale === langCode && (
-                    <svg className="w-5 h-5 ml-auto text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       </header>
 
       {/* Registration */}

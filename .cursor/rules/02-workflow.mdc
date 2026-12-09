@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## i18n
 
-Zichtbare tekst in `messages/nl.json` → **dezelfde key** in `en`, `de`, `fr`, `es`, `it`, `ja`, `zh`, `ar`. Geen `/en` routes — taal via cookie/`LanguageContext`.
+Zichtbare tekst alleen in `messages/nl.json` — keys via `useLanguage()` / `t('…')`. Geen meertalige vertaalbestanden of taalkiezers.
 
 ## Supabase
 

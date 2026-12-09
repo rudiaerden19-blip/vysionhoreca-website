@@ -22,10 +22,8 @@ const FLAGS: Record<string, string> = {
   PT: '',
 }
 
-function regionDisplayLocale(locale: Locale): string {
-  if (locale === 'zh') return 'zh-CN'
-  if (locale === 'ja') return 'ja-JP'
-  return locale
+function regionDisplayLocale(_locale: Locale): string {
+  return 'nl'
 }
 
 const sectionLight = 'bg-white text-gray-900'
