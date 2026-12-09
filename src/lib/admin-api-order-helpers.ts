@@ -117,7 +117,7 @@ export function isWebshopChannelNewOrder(order: {
 }
 
 /**
- * Dashboard, Z-rapport, rapporten, bedrijfsanalyse: zelfde bron van waarheid.
+ * Z-rapport, kasboek en rapporten: zelfde bron van waarheid (orders + fiscale werkdag).
  *
  * - Webshop/online: telt zodra de zaak bevestigt (confirmed+) OF zodra online betaald (paid) — niet pas bij "afronden".
  * - Fysieke kassa (POS): telt zodra op "Betalen" (payment_status paid).

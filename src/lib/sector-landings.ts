@@ -131,7 +131,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'Medewerkers klokken in en uit. Rapportages tonen verkoop en bedrijfsanalyse — handig na een drukke zondag.',
+          'Medewerkers klokken in en uit. Rapportages tonen verkoop en marges — handig na een drukke zondag.',
         ],
       },
     ],
@@ -229,7 +229,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapportages en bedrijfsanalyse. Zo zie je wat eruit gaat na een druk weekend.',
+          'In- en uitklokken en rapportages. Zo zie je wat eruit gaat na een druk weekend.',
         ],
       },
     ],
@@ -321,7 +321,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Team en rapportage',
         body: [
-          'Medewerkers klokken in en uit. Rapportages en bedrijfsanalyse tonen wat de salon echt verkoopt.',
+          'Medewerkers klokken in en uit. Rapportages tonen wat de salon echt verkoopt.',
         ],
       },
     ],
@@ -463,7 +463,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         title: 'Waarom Vysion voor een café',
         body: [
           'Een café is geen kledingrek en geen frituurrij. Je wilt dranken snel raken, een tafel openen als iemand blijft zitten, en geen vijf losse apps voor reservatie, bestellen en kassa.',
-          'Vysion koppelt kassa, online bestelsysteem, reservaties, keukenschermen, personeel, website, rapporten en bedrijfsanalyse. 14 dagen gratis proberen.',
+          'Vysion koppelt kassa, online bestelsysteem, reservaties, keukenschermen, personeel, website en rapporten. 14 dagen gratis proberen.',
         ],
       },
       {
@@ -477,7 +477,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'keuken',
         title: 'Eten, keuken en bestellingen',
         body: [
-          'Serveer je toast of een dagschotel, dan gaat de bestelling naar het keukenscherm. Online bestellen en je eigen website horen bij de licentie. WhatsApp-bestellingen zijn beschikbaar als je die module gebruikt.',
+          'Serveer je toast of een dagschotel, dan gaat de bestelling naar het keukenscherm. Online bestellen en je eigen website horen bij de licentie. Alles via je eigen bestelwebsite in de licentie.',
         ],
       },
       {
@@ -491,7 +491,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten en bedrijfsanalyse. Zo zie je baromzet versus keuken, zonder een extra tool.',
+          'In- en uitklokken en rapporten. Zo zie je baromzet versus keuken, zonder een extra tool.',
         ],
       },
     ],
@@ -577,14 +577,14 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'online',
         title: 'Online bestellen',
         body: [
-          'Klanten bestellen via je eigen site: openingstijden, wachttijd en “bestel nu”. WhatsApp-bestellingen als je die module gebruikt. Geen aparte commissie-app verplicht.',
+          'Klanten bestellen via je eigen site: openingstijden, wachttijd en “bestel nu”. Alles via je eigen bestelwebsite in de licentie. Geen aparte commissie-app verplicht.',
         ],
       },
       {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten en bedrijfsanalyse. Zo zie je welke snacks de avond dragen.',
+          'In- en uitklokken en rapporten. Zo zie je welke snacks de avond dragen.',
         ],
       },
     ],
@@ -659,7 +659,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'keuken',
         title: 'Keuken en online',
         body: [
-          'Keukenschermen tonen wat erop moet. Online bestellen en je eigen website horen bij de licentie. WhatsApp-bestellingen als je die module gebruikt.',
+          'Keukenschermen tonen wat erop moet. Online bestellen en je eigen website horen bij de licentie. Alles via je eigen bestelwebsite in de licentie.',
         ],
       },
       {
@@ -686,7 +686,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
       },
       {
         question: 'Kan ik online laten bestellen?',
-        answer: 'Ja. Eigen bestelwebsite in de licentie, plus optioneel WhatsApp.',
+        answer: 'Ja. Eigen bestelwebsite in de licentie, via je eigen website.',
       },
       {
         question: 'Is dit hetzelfde als de frituurpagina?',
@@ -751,7 +751,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten en bedrijfsanalyse. Geen extra tool voor de avondrapporten.',
+          'In- en uitklokken en rapporten. Geen extra tool voor de avondrapporten.',
         ],
       },
     ],

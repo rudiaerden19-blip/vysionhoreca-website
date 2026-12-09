@@ -21,57 +21,6 @@
     "subscriptions": "Licenties",
     "winkelRetail": "Kassa voor winkels & retail"
   },
-  "subscriptionsPage": {
-    "title": "Licenties",
-    "subtitle": "Eén platform voor je zaak — transparant en maandelijks opzegbaar.",
-    "lead": "Je kiest Pro of Premium en betaalt per maand of jaar. Updates en ondersteuning horen bij je licentie.",
-    "bullet1": "Geen langlopende contracten; op elk moment maandelijks opzegbaar.",
-    "bullet2": "14 dagen gratis uitproberen, zonder creditcard.",
-    "bullet3": "Kassa, reserveringen, online bestellen en meer in dezelfde omgeving.",
-    "bullet4": "Jij kiest welke module je nodig hebt en welke niet.",
-    "ctaPricing": "Bekijk prijzen",
-    "ctaTrial": "Gratis starten",
-    "contactLine": "Vragen? Ga naar het contactblok op de homepage.",
-    "vysionProHeading": "Online bestelplatform",
-    "vysionProLargeTitle": "Online bestelplatform",
-    "vysionPremiumLargeTitle": "Vysion Premium",
-    "vysionProImageAlt": "Overzicht van het Online bestelplatform-pakket",
-    "vysionProRightP1": "Online bestellen, je eigen website, voorraad, keukenscherm, tafelreservatie en nog veel meer zit in deze licentie.",
-    "vysionProRightP2": "Kies maandelijks of jaarlijks betalen; met jaarbetaling profiteer je van 10% korting. Alle vermelde voordelen zitten inbegrepen, inclusief gratis opleiding en support.",
-    "vysionProModulesP1": "Jij kiest welke modules je in je hardware wilt; wat je niet wilt, betaal je ook niet voor.",
-    "vysionProModulesP2": "Wil je je eigen module, zoals je die met een andere kassa gebruikte? Geen probleem: onze programmeurs bouwen dat voor jou in eigen huis.",
-    "ctaToHardware": "Naar hardware",
-    "premiumStampTop": "software",
-    "premiumStampBottom": "hardware",
-    "premiumStampCenter": "inbegrepen",
-    "vysionProLifestyleAlt": "Restaurant: gedeelde schotel met Aziatische gerechten, geglazuurd vlees en gamba’s op een gedekte tafel in een restaurant.",
-    "premiumShowcaseTitle": "Vysion premium onze software & hardware in jouw zaak",
-    "premiumCardShowcaseAlt": "Overzicht van de Vysion Premium-licentie met functies en prijs",
-    "galleryHardwareAlt1": "Zwarte touchscreen-kassa met bonprinter op de toonbank",
-    "galleryHardwareAlt2": "Witte touchscreen-kassa in een zaak-interieur",
-    "galleryHardwareAlt3": "Digitaal menu-scherm op marmeren toonbank",
-    "enlargeImageHint": "Vergroot foto",
-    "premiumPitchLead": "Volledig kassasysteem met hardware, software & onbeperkte support voor maar €99/maand",
-    "premiumPitchP1": "Je krijgt een zeer robuust en professioneel systeem dat razendsnel is met de nieuwste updates — geen iPad-kassa die na een jaar kapot is.",
-    "premiumPitchP2": "Wij maken alles in orde voor jou: we leveren je kassa of bestelplatform en geven je gratis opleiding, zonder installatiegedoe. Als je daarna vragen hebt, krijg je de rechtstreekse nummers van onze programmeurs — geen robots aan de telefoon.",
-    "onboardingTitle": "Overschakelen naar Vysion is verrassend simpel",
-    "onboardingP1": "Veel zaken zien op tegen de overstap naar een nieuw kassasysteem, maar dat hoeft helemaal geen gedoe te zijn. Bij Vysion doen wij gewoon alles voor jou. Jij levert je menukaart aan, wij bouwen het volledig in zoals jij werkt.",
-    "onboardingP2": "Je hoeft niets te installeren, niets zelf uit te zoeken en je zit niet vast aan vage stappenplannen of callcenters.",
-    "onboardingP3Bold": "Binnen de week staat een volledig werkend systeem klaar",
-    "onboardingP3After": ", plug & play, op maat van jouw zaak. En bij de oplevering krijg je rustig uitleg zodat je exact weet hoe alles werkt. Zo simpel kan het zijn.",
-    "onboardingImageAlt": "Vysion touchscreen-kassa met bonprinter in een stijlvol restaurantinterieur",
-    "onboardingStep1Title": "1: Neem contact op",
-    "onboardingStep1Desc": "Via het formulier of telefonisch. We luisteren naar jouw zaak en wat je nodig hebt.",
-    "onboardingStep2Title": "2: Stuur ons je menukaart",
-    "onboardingStep2Desc": "Je bezorgt ons je menu of prijslijst, wij zetten alles correct in het systeem.",
-    "onboardingStep3Title": "3: Wij bouwen je kassa op maat",
-    "onboardingStep3Desc": "We richten de software volledig in zoals jouw zaak werkt, klaar voor direct gebruik.",
-    "onboardingStep4Title": "4: Klaar binnen 7 dagen",
-    "onboardingStep4Desc": "Je kassasysteem staat plug en play klaar, inclusief alle hardware.",
-    "onboardingStep5Title": "5: Levering en persoonlijke uitleg",
-    "onboardingStep5Desc": "We komen je hardware leveren en je krijgt van ons een gratis opleiding.",
-    "readGeneralTermsCta": "Lees algemene voorwaarden"
-  },
   "ui": {
     "ariaPrevImage": "Vorige afbeelding",
     "ariaNextImage": "Volgende afbeelding",
@@ -152,7 +101,9 @@
     "imageZoomPickerHorizontal": "↔ Horizontale positie",
     "imageZoomPickerHorizontalLeft": "Links",
     "imageZoomPickerHorizontalRight": "Rechts",
-    "imageZoomPickerReset": "↺ Reset naar midden"
+    "imageZoomPickerReset": "↺ Reset naar midden",
+    "enlargeImageHint": "Vergroot foto",
+    "readGeneralTermsCta": "Lees algemene voorwaarden"
   },
   "heroLanding": {
     "logoTitle": "Vysion kassa",
@@ -294,10 +245,6 @@
     "gks": {
       "title": "Je Eigen Website",
       "description": "Geheel aanpasbaar naar jouw eigen smaak. Logo, kleuren, foto's, teksten - alles in jouw stijl."
-    },
-    "whatsapp": {
-      "title": "Bestel via WhatsApp",
-      "description": "Laat je klanten rechtstreeks via WhatsApp bestellen. Menu bekijken, afrekenen en bestelling volgen - alles in WhatsApp. Geen app in de App Store nodig."
     }
   },
   "whyVysion": {
@@ -349,7 +296,7 @@
     "subtitleClosing": "Alles wat je zaak nodig heeft, verbonden in één compleet platform.",
     "subtitleModulesToggle": "Jij zet de modules aan en uit die je wil, zonder 1 euro meer te betalen.",
     "centerLabel": "Vysion",
-    "diagramAria": "Diagram: één centraal systeem verbonden met kassa, bestellen, reservaties, website, personeel, voorraad, keukenschermen, rapporten en bedrijfsanalyse",
+    "diagramAria": "Diagram: één centraal systeem verbonden met kassa, bestellen, reservaties, website, personeel, voorraad, keukenschermen, rapporten en rapporten",
     "modules": {
       "kassa": "Kassa",
       "onlineBestelsysteem": "Online\nbestelsysteem",
@@ -691,7 +638,7 @@
         "13": "Personeel & loonadministratie",
         "14": "Eigen website volledig aanpasbaar",
         "15": "Betaalterminal integratie",
-        "16": "Volledige bedrijfsanalyse",
+        "16": "Volledige rapporten",
         "17": "QR codes",
         "18": "Barcodes",
         "19": "Label/sticker printer per product",
@@ -728,19 +675,14 @@
       "description": "Verkoop met categorieën, productopties en extras, tafel/afhaal, meerdere betaalwijzen (contant, kaart, iDEAL, Bancontact, gesplitst betalen) en duidelijke bonnen. Na betaling stroomt de bestelling meteen door naar keuken en scherm: één doorlopende flow."
     },
     "analytics": {
-      "tab": "Bedrijfsanalyse",
-      "title": "Realtime bedrijfsanalyse.",
-      "description": "Weet precies hoe gezond jouw zaak is. Vul je vaste kosten in, aankopen van leveranciers, leasingen, huur en meer. Krijg direct een analyse in realtime over je bedrijf."
+      "tab": "Rapporten",
+      "title": "Omzet en rapporten in één overzicht.",
+      "description": "Z-rapport, kasboek en rapportages op basis van je echte bestellingen en kassadag — geen aparte P&L-module meer nodig."
     },
     "payroll": {
       "tab": "Loonadministratie",
       "title": "Loonadministratie.",
       "description": "Houd je loonadministratie in orde voor iedere werknemer direct gekoppeld naar je gekozen loonkantoor"
-    },
-    "whatsapp": {
-      "tab": "WhatsApp bestellen",
-      "title": "Bestellen via WhatsApp.",
-      "description": "Laat je klanten via WhatsApp bestellen, producten kiezen en afrekenen - alles in WhatsApp. Geen App Store nodig. Bewezen resultaat: 20% meer omzet en snellere bestellingen."
     },
     "tryFree": "Gratis testen",
     "clickToEnlarge": "Klik om te vergroten",
@@ -1129,7 +1071,7 @@
       "settings": "Instellingen",
       "accounting": "Boekhouding",
       "invoices": "Facturen",
-      "businessAnalysis": "Bedrijfsanalyse",
+      "businessAnalysis": "rapporten",
       "account": "Account"
     },
     "orders": {
@@ -2214,7 +2156,7 @@
       "orderList": "Bestellingen",
       "reservations": "Reserveringen",
       "zReport": "Z-Rapport",
-      "businessAnalysis": "Bedrijfsanalyse",
+      "businessAnalysis": "rapporten",
       "sales": "Verkoop",
       "groupsList": "Groepen beheren",
       "groupSessions": "Bestelsessies",
@@ -2799,14 +2741,6 @@
       "orders": "Bestellingen",
       "totalSpent": "Totaal besteed",
       "noCustomers": "Nog geen klanten"
-    },
-    "analyse": {
-      "title": "Bedrijfsanalyse",
-      "subtitle": "Inzichten in je bedrijfsprestaties",
-      "revenue": "Omzet",
-      "orders": "Bestellingen",
-      "avgOrder": "Gemiddelde bestelling",
-      "topProducts": "Top producten"
     },
     "qrCodes": {
       "title": "QR-codes",
@@ -4889,8 +4823,8 @@
     "benefit1Desc": "Ontvang maandelijks commissie op elke actieve klant. Passief inkomen dat groeit.",
     "benefit2Title": "Nederlandstalige software",
     "benefit2Desc": "Kassa en backoffice in het Nederlands — direct bruikbaar voor jouw markt in België en Nederland.",
-    "benefit3Title": "WhatsApp Bestellen",
-    "benefit3Desc": "Unieke feature die geen concurrent heeft. Makkelijk te verkopen aan zaken.",
+    "benefit3Title": "Online bestellen",
+    "benefit3Desc": "Eigen bestelwebsite en webshop in de licentie. Makkelijk te verkopen aan zaken.",
     "benefit4Title": "Eigen Partner Dashboard",
     "benefit4Desc": "Bekijk je klanten, commissies en statistieken in real-time.",
     "benefit5Title": "Wij doen de techniek",
@@ -5972,7 +5906,7 @@
     "hubBarcodeScan": "Barcode\nscannen",
     "hubWebshop": "Webshop",
     "hubLoyalty": "Klantenkaart",
-    "hubDiagramAria": "Diagram: één centraal systeem verbonden met kassa, webshop, klantenkaart, website, personeel, voorraad, barcode scannen, rapporten en bedrijfsanalyse",
+    "hubDiagramAria": "Diagram: één centraal systeem verbonden met kassa, webshop, klantenkaart, website, personeel, voorraad, barcode scannen, rapporten en rapporten",
     "platformBarcode": {
       "title": "Barcode scanner",
       "teaser": "Werk met slimme scanners in jouw kassa en scan alle soorten codes.",
@@ -6070,7 +6004,7 @@
       },
       "team": {
         "title": "Team, rapporten & webshop",
-        "body": "Personeel in- en uitklokken, rapportages en bedrijfsanalyse. Toon prijzen op het klantenscherm. Stuur de digitale kassabon of factuur per e-mail. Je webshop en hardware horen bij dezelfde licentie."
+        "body": "Personeel in- en uitklokken, rapportages en rapporten. Toon prijzen op het klantenscherm. Stuur de digitale kassabon of factuur per e-mail. Je webshop en hardware horen bij dezelfde licentie."
       }
     },
     "gratisWebsite": {
@@ -6112,7 +6046,7 @@
       "13": "Barcodes",
       "14": "Gratis website",
       "15": "Z-rapporten",
-      "16": "Bedrijfsanalyse",
+      "16": "rapporten",
       "18": "Alle betaalmethodes",
       "19": "Installatie gratis",
       "20": "Hardware inbegrepen",

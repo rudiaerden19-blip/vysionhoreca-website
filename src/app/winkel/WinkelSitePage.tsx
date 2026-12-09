@@ -1009,14 +1009,6 @@ function IndustrySection() {
         '/images/loonadministratie-3.png',
       ],
     },
-    whatsapp: { images: [
-      '/images/whatsapp-1.png',
-      '/images/whatsapp-2.png',
-      '/images/whatsapp-3.png',
-      '/images/whatsapp-4.png',
-      '/images/whatsapp-5.png',
-      '/images/whatsapp-6.png',
-    ] },
   }
 
   const current = industries[activeTab]

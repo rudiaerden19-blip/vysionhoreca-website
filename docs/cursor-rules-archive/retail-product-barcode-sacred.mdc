@@ -3,9 +3,9 @@ description: HEILIG — retail Nieuw product, scan moet in het barcodevak
 alwaysApply: true
 ---
 
-# Retail — barcode bij Nieuw product / intake (HEILIG)
+# Retail — barcode bij Nieuw product (HEILIG)
 
-**Status (eigenaar, dec 2026):** bij retail **Nieuw product** en **Scan met telefoon** (intake) moet een handscanner de code **in het zichtbare barcodevak** zetten. De scan mocht niet in een onzichtbaar veld blijven. **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
+**Status (eigenaar, dec 2026):** bij retail **Nieuw product** (admin producten-modal) moet een handscanner de code **in het zichtbare barcodevak** zetten. De scan mocht niet in een onzichtbaar veld blijven. **NOOIT MEER AANRAKEN** zonder expliciete ontgrendeling.
 
 Kapot was: scan ging naar `productBarcodeScanRef` / `wedgeRef` zonder `formData.barcode` / `setBarcode` te vullen — veld leeg terwijl je scant.
 
@@ -20,7 +20,7 @@ Zonder die zin: geen writes, geen refactor, geen “kleine scannerfix” in dit 
 ## Vast gedrag
 
 1. **Zichtbaar vak:** `data-testid="retail-product-barcode"` — controlled `value` + `onChange`. `inputMode="none"` (schermtoetsenbord niet automatisch).
-2. **Scanner:** `window.addEventListener('keydown', …, true)` alleen in retail-product-modal (`isRetailForm`) of intake-pagina. Toetsen via `retailBarcodeKeyFromEvent` (AZERTY `event.code`). Na elke teken: `appendRetailBarcodeScan` → **zichtbaar** barcode-state (`setFormData` / `setBarcode`).
+2. **Scanner:** `window.addEventListener('keydown', …, true)` alleen in retail-product-modal (`isRetailForm`). Toetsen via `retailBarcodeKeyFromEvent` (AZERTY `event.code`). Na elke teken: `appendRetailBarcodeScan` → **zichtbaar** barcode-state (`setFormData.barcode`).
 3. **Voorraad, verpakking, naam, prijs:** `retailBarcodeCaptureAllowed` + `document.activeElement` → **geen** `preventDefault` als focus in een ander veld (ook als `e.target` body is).
 4. Verborgen wedge (`data-osk-ignore`, aria-hidden) mag **fallback** blijven bij Enter; mag **niet** de enige plek zijn waar de scan landt.
 5. **Alleen retail producten.** Horeca-kassa (`admin/kassa`) **niet** wijzigen. Zelfde code **alle tenants**.

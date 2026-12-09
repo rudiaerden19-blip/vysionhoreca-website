@@ -12,7 +12,7 @@ type SubscriptionsTermsPopupProps = {
   className?: string
   /** Optionele knop-styling; default = witte pill met zwarte rand */
   buttonClassName?: string
-  /** Optionele t()-key voor knoptekst (default: subscriptionsPage.readGeneralTermsCta) */
+  /** Optionele t()-key voor knoptekst (default: ui.readGeneralTermsCta) */
   labelKey?: string
 }
 
@@ -22,7 +22,7 @@ export default function SubscriptionsTermsPopup({
   labelKey,
 }: SubscriptionsTermsPopupProps) {
   const { t } = useLanguage()
-  const label = labelKey ? t(labelKey) : t('subscriptionsPage.readGeneralTermsCta')
+  const label = labelKey ? t(labelKey) : t('ui.readGeneralTermsCta')
   const [open, setOpen] = useState(false)
   const closeModal = useCallback(() => setOpen(false), [])
   const [portalReady, setPortalReady] = useState(false)

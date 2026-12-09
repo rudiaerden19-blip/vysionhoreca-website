@@ -391,13 +391,7 @@ Verplichte body velden:
 }
 ```
 
-### 11.2 WhatsApp API
-
-**Route:** `POST /api/whatsapp/send-confirmation`
-
-Haalt WhatsApp instellingen op per tenant uit `whatsapp_settings` tabel.
-
-### 11.3 Cron jobs (Vercel)
+### 11.2 Cron jobs (Vercel)
 
 | Route | Frequentie | Doel |
 |---|---|---|
@@ -514,9 +508,6 @@ SUPABASE_SERVICE_ROLE_KEY=
 # Sentry (error monitoring)
 NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_AUTH_TOKEN=
-
-# WhatsApp
-WHATSAPP_VERIFY_TOKEN=
 
 # Legacy auth
 PASSWORD_LEGACY_SALT=

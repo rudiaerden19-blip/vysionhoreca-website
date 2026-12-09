@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     'touchscreen kassa',
     'POS software',
     'kassa software gratis proberen',
-    'WhatsApp bestellen restaurant',
+    'Z-rapport kasboek',
     'keukenscherm',
     'kassa software België',
     'kassa gratis proberen',

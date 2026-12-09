@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Gratis account aanmaken',
   description:
-    'Gratis kassa en software 14 dagen uitproberen: touchscreen POS, online bestelplatform, kassahardware-opties, reserveringen, keukenscherm en analyse. Registreer in enkele minuten.',
+    'Gratis kassa en software 14 dagen uitproberen: touchscreen POS, online bestelplatform, kassahardware-opties, reserveringen, keukenscherm en rapporten. Registreer in enkele minuten.',
   keywords: [
     'vysion kassa registratie',
     'gratis kassa',

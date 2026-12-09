@@ -974,7 +974,7 @@ function TableKioskSection() {
                 type="button"
                 onClick={() => setKioskLightboxOpen(true)}
                 className="relative mx-auto h-[min(78vw,440px)] w-full cursor-zoom-in sm:h-[min(72vw,480px)] lg:h-[520px]"
-                aria-label={`${t('subscriptionsPage.enlargeImageHint')}: ${t('tableKiosk.imageAlt')} (${kioskSlide + 1} / ${kioskCount})`}
+                aria-label={`${t('ui.enlargeImageHint')}: ${t('tableKiosk.imageAlt')} (${kioskSlide + 1} / ${kioskCount})`}
               >
                 <Image
                   src={TABLE_KIOSK_SLIDES[kioskSlide]}
@@ -1059,7 +1059,7 @@ function TableKioskSection() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black p-0 sm:bg-black/90 sm:p-6"
             role="dialog"
             aria-modal="true"
-            aria-label={t('subscriptionsPage.enlargeImageHint')}
+            aria-label={t('ui.enlargeImageHint')}
             onClick={() => setKioskLightboxOpen(false)}
           >
             <div
@@ -1172,14 +1172,6 @@ function IndustrySection() {
         '/images/loonadministratie-3.png',
       ],
     },
-    whatsapp: { images: [
-      '/images/whatsapp-1.png',
-      '/images/whatsapp-2.png',
-      '/images/whatsapp-3.png',
-      '/images/whatsapp-4.png',
-      '/images/whatsapp-5.png',
-      '/images/whatsapp-6.png',
-    ] },
   }
 
   const current = industries[activeTab]

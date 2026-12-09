@@ -56,7 +56,7 @@ const SECTIONS = [
     title: 'Personeel en rapportage',
     body: [
       'Medewerkers klokken in en uit. Zo zie je wie wanneer in de winkel stond, naast de kassa zelf.',
-      'Rapportages tonen verkoop en bedrijfsanalyse. Handig na een weekend solden: wat ging eruit, welke maten blijven liggen, wat moet je nabestellen.',
+      'Rapportages tonen verkoop en trends. Handig na een weekend solden: wat ging eruit, welke maten blijven liggen, wat moet je nabestellen.',
     ],
   },
   {

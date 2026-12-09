@@ -1,8 +1,8 @@
-# Generated 2026-12-09T22:53:09.825Z
+# Generated 2026-12-09T23:00:52.844Z
 # Review before delete — dynamic t() can miss keys.
-# Total unused leaves: 1779
+# Total unused leaves: 1722
 
-## adminPages (202)
+## adminPages (196)
 ## platform (82)
 ## winkelSite (70)
 ## pricing (65)
@@ -10,7 +10,6 @@
 ## websiteDesign (52)
 ## shopDisplay (50)
 ## kassaApp (49)
-## subscriptionsPage (46)
 ## settingsPage (44)
 ## privacyPage (43)
 ## ui (41)
@@ -22,21 +21,21 @@
 ## sectorModal (33)
 ## ordersPage (30)
 ## trademarkPage (29)
-## dashboardPage (28)
+## dashboardPage (27)
+## dashboard (25)
 ## websiteTexts (25)
 ## websiteGiftCards (25)
 ## retailSite (25)
-## features (24)
 ## testimonials (24)
-## dashboard (24)
 ## websiteMedia (24)
 ## zReport (24)
 ## serviceAgreementPage (23)
-## industry (22)
+## features (22)
 ## legal (22)
 ## aupPage (22)
 ## paymentPage (22)
 ## kitchenDisplay (21)
+## industry (19)
 ## ipPage (18)
 ## shopPage (18)
 ## checkoutPage (18)
@@ -100,12 +99,6 @@ adminPages.allergenen.allergenNames.vis
 adminPages.allergenen.allergenNames.weekdieren
 adminPages.allergenen.icon
 adminPages.allergenen.name
-adminPages.analyse.avgOrder
-adminPages.analyse.orders
-adminPages.analyse.revenue
-adminPages.analyse.subtitle
-adminPages.analyse.title
-adminPages.analyse.topProducts
 adminPages.bestellingen.customer
 adminPages.bestellingen.date
 adminPages.bestellingen.items
@@ -723,54 +716,6 @@ kassaApp.thermalPrinterOfflineHint
 kassaApp.thermalPrinterOnlineHint
 kassaApp.thermalPrinterUnsetHint
 
-## subscriptionsPage
-subscriptionsPage.bullet1
-subscriptionsPage.bullet2
-subscriptionsPage.bullet3
-subscriptionsPage.bullet4
-subscriptionsPage.contactLine
-subscriptionsPage.ctaPricing
-subscriptionsPage.ctaToHardware
-subscriptionsPage.ctaTrial
-subscriptionsPage.galleryHardwareAlt1
-subscriptionsPage.galleryHardwareAlt2
-subscriptionsPage.galleryHardwareAlt3
-subscriptionsPage.lead
-subscriptionsPage.onboardingImageAlt
-subscriptionsPage.onboardingP1
-subscriptionsPage.onboardingP2
-subscriptionsPage.onboardingP3After
-subscriptionsPage.onboardingP3Bold
-subscriptionsPage.onboardingStep1Desc
-subscriptionsPage.onboardingStep1Title
-subscriptionsPage.onboardingStep2Desc
-subscriptionsPage.onboardingStep2Title
-subscriptionsPage.onboardingStep3Desc
-subscriptionsPage.onboardingStep3Title
-subscriptionsPage.onboardingStep4Desc
-subscriptionsPage.onboardingStep4Title
-subscriptionsPage.onboardingStep5Desc
-subscriptionsPage.onboardingStep5Title
-subscriptionsPage.onboardingTitle
-subscriptionsPage.premiumCardShowcaseAlt
-subscriptionsPage.premiumPitchLead
-subscriptionsPage.premiumPitchP1
-subscriptionsPage.premiumPitchP2
-subscriptionsPage.premiumShowcaseTitle
-subscriptionsPage.premiumStampBottom
-subscriptionsPage.premiumStampCenter
-subscriptionsPage.subtitle
-subscriptionsPage.title
-subscriptionsPage.vysionPremiumLargeTitle
-subscriptionsPage.vysionProHeading
-subscriptionsPage.vysionProImageAlt
-subscriptionsPage.vysionProLargeTitle
-subscriptionsPage.vysionProLifestyleAlt
-subscriptionsPage.vysionProModulesP1
-subscriptionsPage.vysionProModulesP2
-subscriptionsPage.vysionProRightP1
-subscriptionsPage.vysionProRightP2
-
 ## settingsPage
 settingsPage.saveChanges
 settingsPage.saved
@@ -1230,8 +1175,34 @@ dashboardPage.status.delivered
 dashboardPage.status.pending
 dashboardPage.status.preparing
 dashboardPage.status.ready
-dashboardPage.title
 dashboardPage.welcome
+
+## dashboard
+dashboard.analytics.title
+dashboard.customers.noCustomers
+dashboard.customers.title
+dashboard.menu.account
+dashboard.menu.accounting
+dashboard.menu.analytics
+dashboard.menu.businessAnalysis
+dashboard.menu.customers
+dashboard.menu.invoices
+dashboard.menu.orders
+dashboard.menu.overview
+dashboard.menu.products
+dashboard.menu.reports
+dashboard.menu.settings
+dashboard.orders.noOrders
+dashboard.orders.status.cancelled
+dashboard.orders.status.completed
+dashboard.orders.status.pending
+dashboard.orders.title
+dashboard.products.noProducts
+dashboard.products.title
+dashboard.reports.title
+dashboard.settings.title
+dashboard.title
+dashboard.welcome
 
 ## websiteTexts
 websiteTexts.aboutSection
@@ -1314,32 +1285,6 @@ retailSite.point3
 retailSite.pricingTitle
 retailSite.usecasesTitle
 
-## features
-features.analytics.description
-features.analytics.title
-features.gks.description
-features.gks.title
-features.invoicing.description
-features.invoicing.title
-features.kitchen.description
-features.kitchen.title
-features.loyalty.description
-features.loyalty.title
-features.online.description
-features.online.title
-features.payments.description
-features.payments.title
-features.pos.description
-features.pos.title
-features.reports.description
-features.reports.title
-features.staff.description
-features.staff.title
-features.subtitle
-features.title
-features.whatsapp.description
-features.whatsapp.title
-
 ## testimonials
 testimonials.quotes.1.author
 testimonials.quotes.1.quote
@@ -1365,32 +1310,6 @@ testimonials.quotes.7.role
 testimonials.quotes.8.author
 testimonials.quotes.8.quote
 testimonials.quotes.8.role
-
-## dashboard
-dashboard.analytics.title
-dashboard.customers.noCustomers
-dashboard.customers.title
-dashboard.menu.account
-dashboard.menu.accounting
-dashboard.menu.analytics
-dashboard.menu.businessAnalysis
-dashboard.menu.customers
-dashboard.menu.invoices
-dashboard.menu.orders
-dashboard.menu.overview
-dashboard.menu.products
-dashboard.menu.reports
-dashboard.menu.settings
-dashboard.orders.noOrders
-dashboard.orders.status.cancelled
-dashboard.orders.status.completed
-dashboard.orders.status.pending
-dashboard.orders.title
-dashboard.products.noProducts
-dashboard.products.title
-dashboard.reports.title
-dashboard.settings.title
-dashboard.welcome
 
 ## websiteMedia
 websiteMedia.addFirstPhoto
@@ -1469,29 +1388,29 @@ serviceAgreementPage.sections.usage.content
 serviceAgreementPage.sections.usage.title
 serviceAgreementPage.title
 
-## industry
-industry.analytics.description
-industry.analytics.tab
-industry.analytics.title
-industry.invoicing.description
-industry.invoicing.tab
-industry.invoicing.title
-industry.kassa.description
-industry.kassa.tab
-industry.kassa.title
-industry.ordering.description
-industry.ordering.tab
-industry.ordering.title
-industry.payroll.description
-industry.payroll.tab
-industry.payroll.title
-industry.reservations.description
-industry.reservations.tab
-industry.reservations.title
-industry.tryFree
-industry.whatsapp.description
-industry.whatsapp.tab
-industry.whatsapp.title
+## features
+features.analytics.description
+features.analytics.title
+features.gks.description
+features.gks.title
+features.invoicing.description
+features.invoicing.title
+features.kitchen.description
+features.kitchen.title
+features.loyalty.description
+features.loyalty.title
+features.online.description
+features.online.title
+features.payments.description
+features.payments.title
+features.pos.description
+features.pos.title
+features.reports.description
+features.reports.title
+features.staff.description
+features.staff.title
+features.subtitle
+features.title
 
 ## legal
 legal.pages.aup.description
@@ -1587,6 +1506,27 @@ kitchenDisplay.statusOpenCart
 kitchenDisplay.title
 kitchenDisplay.toMake
 kitchenDisplay.toPrepare
+
+## industry
+industry.analytics.description
+industry.analytics.tab
+industry.analytics.title
+industry.invoicing.description
+industry.invoicing.tab
+industry.invoicing.title
+industry.kassa.description
+industry.kassa.tab
+industry.kassa.title
+industry.ordering.description
+industry.ordering.tab
+industry.ordering.title
+industry.payroll.description
+industry.payroll.tab
+industry.payroll.title
+industry.reservations.description
+industry.reservations.tab
+industry.reservations.title
+industry.tryFree
 
 ## ipPage
 ipPage.lastUpdated

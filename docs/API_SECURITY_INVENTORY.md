@@ -21,7 +21,7 @@ Legenda **auth-type:**
 
 ## Routes met `verifyTenantOrSuperAdmin` (kern)
 
-Gebruikt in o.a.: `import-ingredients`, `marketing/send`, `tenant/smtp`, `whatsapp/settings` (POST + beperkte GET), `send-order-status`, `orders/reject`, `shop-offline` (POST), `groups/*` (tenant-gedeelte), `auth/verify-tenant-session`.
+Gebruikt in o.a.: `import-ingredients`, `marketing/send`, `tenant/smtp`, `send-order-status`, `orders/reject`, `shop-offline` (POST), `groups/*` (tenant-gedeelte), `auth/verify-tenant-session`.
 
 ## Inventaris (alfabetisch op pad)
 
@@ -79,19 +79,11 @@ Gebruikt in o.a.: `import-ingredients`, `marketing/send`, `tenant/smtp`, `whatsa
 | voice-order/process-audio | POST | — | — | idem |
 | voice-order/speak | GET,POST | — | — | idem |
 | vysion-build | GET | — | — | internals |
-| whatsapp/debug | GET,POST | ja | — | **`superadmin`/`maint`** |
-| whatsapp/send-confirmation | POST | ja | ja | varies — code review |
-| whatsapp/send-status | POST | ja | ja | service role + actieve tenant-config; **geen sessie-check** — backlog hardening |
-| whatsapp/settings | GET,POST | ja | ja | GET: publiek minimale velden / vol voor owner; POST: **`verify_tenant_or_super`** |
-| whatsapp/webhook | GET,POST | ja | — | Verify token env; POST: optioneel `WHATSAPP_APP_SECRET` (HMAC) |
-
 ## Omgevingsvariabelen (aanvulling hardening)
 
 - `INTERNAL_MAINTENANCE_SECRET` — optioneel; gecombineerd met header `x-internal-maintenance-secret` voor onderhoud.
 - `CRON_SECRET` — cron-routes.
-- `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` — webhook.
-
 ## Backlog (periodiek)
 
-- `whatsapp/send-status`, `send-reservation-email`: overweeg `verify_tenant_or_super` of signed internal secret als abuse blijkt.
+- `send-reservation-email`: overweeg `verify_tenant_or_super` of signed internal secret als abuse blijkt.
 - Na elke nieuwe API-route: deze tabel uitbreiden.
