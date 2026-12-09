@@ -251,29 +251,15 @@ export type RegistrationTenantBilling = {
   subscription_status: 'active'
   trial_ends_at: null
   post_trial_modules_confirmed: boolean
-  subscription: {
-    plan: 'pro'
-    status: 'active'
-    price_monthly: number
-    trial_started_at: null
-    trial_ends_at: null
-  }
 }
 
-/** Nieuwe tenant: volledig pakket (geen Stripe/trial in de app). */
+/** Nieuwe tenant: volledig pakket (facturatie buiten de app). */
 export function getRegistrationTenantBilling(_line: RegistrationProductLine): RegistrationTenantBilling {
   return {
     plan: 'pro',
     subscription_status: 'active',
     trial_ends_at: null,
     post_trial_modules_confirmed: true,
-    subscription: {
-      plan: 'pro',
-      status: 'active',
-      price_monthly: 99,
-      trial_started_at: null,
-      trial_ends_at: null,
-    },
   }
 }
 
