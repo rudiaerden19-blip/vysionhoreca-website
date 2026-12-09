@@ -59,7 +59,6 @@ const RETAIL_ADMIN_SUBMENUS = [
   'sm_inst_betaling',
   'sm_inst_klantscherm',
   'sm_inst_boekhouding',
-  'sm_abonnement',
   'sm_rpt_rapporten',
   'sm_rpt_kasboek',
   'sm_rpt_z',
@@ -157,7 +156,6 @@ export const REGISTRATION_MODULE_PRESETS: Record<RegistrationProductLine, Preset
       'sm_rpt_populair',
       'sm_inst_betaling',
       'sm_inst_boekhouding',
-      'sm_abonnement',
     ],
   },
   restaurant_reservaties: {
@@ -249,53 +247,30 @@ export function registrationLineWantsFloorPlanBootstrap(line: RegistrationProduc
 export const REGISTRATION_TRIAL_DAYS = 15
 
 export type RegistrationTenantBilling = {
-  plan: 'starter'
-  subscription_status: 'trial' | 'active'
-  trial_ends_at: string | null
+  plan: 'pro'
+  subscription_status: 'active'
+  trial_ends_at: null
   post_trial_modules_confirmed: boolean
   subscription: {
-    plan: 'starter'
-    status: 'trial' | 'active'
+    plan: 'pro'
+    status: 'active'
     price_monthly: number
-    trial_started_at: string | null
-    trial_ends_at: string | null
+    trial_started_at: null
+    trial_ends_at: null
   }
 }
 
-/** Abonnement bij aanmaken — marketinglijnen online/reserveringen starten met proefperiode. */
-export function getRegistrationTenantBilling(line: RegistrationProductLine): RegistrationTenantBilling {
-  const now = new Date()
-
-  if (line === 'online_bestellen' || line === 'restaurant_reservaties') {
-    const trialEnds = new Date(now)
-    trialEnds.setDate(trialEnds.getDate() + REGISTRATION_TRIAL_DAYS)
-    const trialEndsIso = trialEnds.toISOString()
-    const priceMonthly = line === 'online_bestellen' ? 49 : 59
-
-    return {
-      plan: 'starter',
-      subscription_status: 'trial',
-      trial_ends_at: trialEndsIso,
-      post_trial_modules_confirmed: false,
-      subscription: {
-        plan: 'starter',
-        status: 'trial',
-        price_monthly: priceMonthly,
-        trial_started_at: now.toISOString(),
-        trial_ends_at: trialEndsIso,
-      },
-    }
-  }
-
+/** Nieuwe tenant: volledig pakket (geen Stripe/trial in de app). */
+export function getRegistrationTenantBilling(_line: RegistrationProductLine): RegistrationTenantBilling {
   return {
-    plan: 'starter',
+    plan: 'pro',
     subscription_status: 'active',
     trial_ends_at: null,
     post_trial_modules_confirmed: true,
     subscription: {
-      plan: 'starter',
+      plan: 'pro',
       status: 'active',
-      price_monthly: 59,
+      price_monthly: 99,
       trial_started_at: null,
       trial_ends_at: null,
     },

@@ -18,7 +18,7 @@ export function PricingHardwareToggle({
   labelWithout,
   labelWith,
   labelLicense,
-  licenseHref = '/licentie',
+  licenseHref = '/prijzen',
   className = '',
 }: Props) {
   return (

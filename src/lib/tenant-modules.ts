@@ -183,46 +183,20 @@ export function resolveTenantModules(opts: {
     post_trial_modules_confirmed?: boolean | null
   } | null
 }): Record<TenantModuleId, boolean> {
-  const { tenantSlug, enabledModulesJson, subscription, tenantRow } = opts
+  const { tenantSlug, enabledModulesJson } = opts
 
   if (isAdminTenant(tenantSlug)) {
     return allTenantModulesTrue()
   }
 
-  const postTrialOk = tenantRow?.post_trial_modules_confirmed !== false
-  if (enabledModulesJson && hasExplicitEnabledModules(enabledModulesJson)) {
-    return mergeEnabledModulesFromDb(enabledModulesJson, postTrialOk)
-  }
-
-  if (isTrialSubscriptionActive(subscription, tenantRow)) {
-    return allTenantModulesTrue()
-  }
-  if (isTenantProPlan(subscription, tenantRow)) {
-    return allTenantModulesTrue()
-  }
-
-  const hasExplicit =
-    enabledModulesJson !== null &&
-    enabledModulesJson !== undefined &&
-    Object.keys(enabledModulesJson).length > 0
-
-  if (hasExplicit) {
-    const starter = getStarterEnabledModulesRecord()
-    const out = {} as Record<TenantModuleId, boolean>
+  const out = allTenantModulesTrue()
+  const p = parseEnabledModulesJson(enabledModulesJson as unknown)
+  if (p) {
     for (const id of TENANT_MODULE_IDS) {
-      if (enabledModulesJson![id] === true) out[id] = true
-      else if (enabledModulesJson![id] === false) out[id] = false
-      else out[id] = starter[id]
+      if (p[id] === false) out[id] = false
     }
-    return out
   }
-
-  const postOk = tenantRow?.post_trial_modules_confirmed !== false
-  if (postOk) {
-    return allTenantModulesTrue()
-  }
-
-  return getResolvedStarterOnlyAccess()
+  return out
 }
 
 export function customerNeedsPostTrialModulePicker(
@@ -235,11 +209,10 @@ export function customerNeedsPostTrialModulePicker(
     post_trial_modules_confirmed?: boolean | null
   } | null
 ): boolean {
-  if (!tenantRow) return false
-  if (isAdminTenant(tenantSlug)) return false
-  if (isTrialSubscriptionActive(subscription, tenantRow)) return false
-  if (isTenantProPlan(subscription, tenantRow)) return false
-  return tenantRow.post_trial_modules_confirmed === false
+  void tenantSlug
+  void subscription
+  void tenantRow
+  return false
 }
 
 export type AdminModuleGateResult =
@@ -469,7 +442,6 @@ export function getFirstAccessibleAdminPath(
     { m: 'personeel', path: '/personeel'},
     { m: 'rapporten', path: '/rapporten'},
     { m: 'website', path: '/design'},
-    { m: 'account', path: '/abonnement'},
   ]
   for (const { m, path } of candidates) {
     if (access[m]) return `${base}${path}`
@@ -584,7 +556,7 @@ export function adminPathToModule(pathname: string, tenantSlug: string): AdminMo
   if (rest.startsWith('/kassa')) return { kind: 'module', module: 'kassa'}
   if (rest.startsWith('/voorraad')) return { kind: 'module', module: 'voorraad'}
   if (rest.startsWith('/pincode')) return { kind: 'always'}
-  if (rest.startsWith('/abonnement')) return { kind: 'module', module: 'account'}
+  if (rest.startsWith('/abonnement')) return { kind: 'always'}
   if (rest.startsWith('/modules')) return { kind: 'always'}
 
   if (

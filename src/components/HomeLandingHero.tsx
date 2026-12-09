@@ -190,7 +190,7 @@ function HeroCtaFlipCard() {
               {t('heroLanding.ctaModulesBackPriceNote')}
             </p>
             <a
-              href="/licentie"
+              href="/prijzen"
               className="mt-3 mb-1 inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/[0.08] backdrop-blur-md px-3 py-1.5 text-[0.65rem] sm:text-[0.7rem] font-medium text-white/72 hover:text-white hover:bg-white/[0.14] hover:border-white/35 ring-1 ring-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.15)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
             >
               {t('heroLanding.ctaModulesBackLink')}

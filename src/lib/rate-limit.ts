@@ -138,7 +138,6 @@ export const printAgentWorkerRateLimiter = redis
 
 const API_MW_EXEMPT_PREFIXES = [
   '/api/stripe-webhook',
-  '/api/subscription-webhook',
   '/api/whatsapp/webhook',
   '/api/cron/',
   '/api/health',

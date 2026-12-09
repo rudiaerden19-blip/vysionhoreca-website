@@ -293,34 +293,6 @@ export default function SuperAdminDashboard() {
     await loadData()
   }
 
-  const handleSendPaymentReminder = async (tenant: Tenant) => {
-    if (!tenant.email) {
-      alert('Deze tenant heeft geen email adres!')
-      return
-    }
-
-    if (!(await ask(`Betalingsherinnering sturen naar ${tenant.email}?`))) return
-
-    try {
-      const response = await authFetch('/api/send-payment-reminder', {
-        method: 'POST',
-        body: JSON.stringify({
-          tenantEmail: tenant.email,
-          tenantName: tenant.business_name || tenant.tenant_slug,
-          tenantSlug: tenant.tenant_slug,
-        }),
-      })
-
-      if (response.ok) {
-        alert('Betalingsherinnering verzonden naar '+ tenant.email)
-      } else {
-        alert('Fout bij verzenden email')
-      }
-    } catch (error) {
-      alert('Fout bij verzenden email')
-    }
-  }
-
   const handleTogglePaymentStatus = async (tenant: Tenant, sub: Subscription | undefined) => {
     const newStatus = sub?.status === 'active'? 'expired': 'active'
     const now = new Date()
@@ -499,12 +471,6 @@ export default function SuperAdminDashboard() {
                 </span>
               )}
             </button>
-            <Link
-              href="/superadmin/abonnementen"
-              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-colors"
-            >
-               Abonnementen
-            </Link>
             <Link
               href="/superadmin/analytics"
               className="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-xl transition-colors"
@@ -733,15 +699,6 @@ export default function SuperAdminDashboard() {
                               >
                                 {sub?.status === 'active'? 'Betaald': 'Niet betaald'}
                               </button>
-                              {sub?.status !== 'active' && tenant.email && (
-                                <button
-                                  onClick={() => handleSendPaymentReminder(tenant)}
-                                  className="px-2 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-medium transition-all hover:scale-105"
-                                  title="Stuur betalingsherinnering"
-                                >
-                                  
-                                </button>
-                              )}
                             </>
                           )}
                         </div>

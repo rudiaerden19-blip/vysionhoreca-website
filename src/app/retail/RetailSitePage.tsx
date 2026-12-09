@@ -758,7 +758,7 @@ function PricingSection() {
           </button>
           <p className="text-center text-accent text-sm font-medium">{t('pricing.cancelAnytime')}</p>
           <a
-            href="/licentie"
+            href="/prijzen"
             className="w-full rounded-full border-2 border-gray-900 bg-white px-6 py-4 text-center text-sm font-semibold text-gray-900 shadow-home-float transition-colors hover:bg-gray-900 hover:text-white sm:text-base"
           >
             {t('pricing.ctaBuyOneTimeLicense')}

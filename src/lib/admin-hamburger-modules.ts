@@ -698,29 +698,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           labelKey: itemLabelKey('sm_inst_boekhouding'),
           href: `${baseUrl}/boekhouding`,
         },
-        {
-          id: 'sm_abonnement',
-          icon: '',
-          label: 'Abonnement',
-          labelKey: itemLabelKey('sm_abonnement'),
-          href: `${baseUrl}/abonnement`,
-        },
-      ],
-    },
-    {
-      rowKey: 'account',
-      key: 'account',
-      icon: '',
-      label: 'Account',
-      labelKey: rowLabelKey('account'),
-      items: [
-        {
-          id: 'sm_abonnement',
-          icon: '',
-          label: 'Mijn Account',
-          labelKey: itemLabelKey('sm_abonnement'),
-          href: `${baseUrl}/abonnement`,
-        },
       ],
     },
   ]
@@ -946,18 +923,6 @@ export function hasShopAdminPathAccess(
     if (pathNoQuery === adminBase || pathNoQuery === `${adminBase}/`) {
       return false
     }
-  }
-
-  const abonnementBase = `${adminBase}/abonnement`
-  if (pathNoQuery === abonnementBase || pathNoQuery.startsWith(`${abonnementBase}/`)) {
-    if (isReservationsSoftwareTenant(moduleAccess, enabledModulesJson)) {
-      return enabledModulesJson?.sm_abonnement === true
-    }
-    if (enabledModulesJson && hasExplicitEnabledModules(enabledModulesJson)) {
-      if (enabledModulesJson.sm_abonnement === true) return true
-      if (enabledModulesJson.sm_abonnement === false) return false
-    }
-    return true
   }
 
   if (pathNoQuery === pinBase || pathNoQuery.startsWith(`${pinBase}/`)) {

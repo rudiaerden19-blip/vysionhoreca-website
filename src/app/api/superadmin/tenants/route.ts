@@ -20,6 +20,7 @@ import { verifySuperAdminAccess } from '@/lib/verify-tenant-access'
 import { recordAudit, auditRequestMeta } from '@/lib/audit-log'
 import { logger } from '@/lib/logger'
 import { ensureDeliverySettingsForTenant, ensureEmptyFloorPlanTablesForTenant, ensureReservationSettingsForTenant } from '@/lib/tenant-defaults'
+import { MONTHLY_PRICE_WITH_HARDWARE } from '@/lib/pricing-hardware'
 import { DEFAULT_ENABLED_ALLERGEN_IDS } from '@/lib/allergens-defaults'
 import {
   isProtectedTenant,
@@ -29,24 +30,6 @@ import {
   isMissingPostTrialModulesColumnError,
   withoutPostTrialModulesConfirmed,
 } from '@/lib/supabase-post-trial-column'
-import {
-  buildLicenseInvoiceDbPayload,
-  invoicePayloadInsertMinimum,
-  parseMissingInvoicesColumn,
-  shrinkInvoicePayloadForMissingColumn,
-} from '@/lib/tenant-license-invoice'
-import {
-  MONTHLY_PRICE_WITHOUT_HARDWARE,
-  MONTHLY_PRICE_WITH_HARDWARE,
-} from '@/lib/pricing-hardware'
-import {
-  tenantHasPaidPremiumLicense,
-  isPremiumPlan,
-} from '@/lib/tenant-subscription-display'
-import {
-  setLicensePagePremiumFlag,
-  syncTenantPremiumSubscription,
-} from '@/lib/tenant-premium-sync'
 
 const CreateSchema = z.object({
   action: z.literal('create'),
@@ -146,38 +129,6 @@ const UpdateKassaJetonQuickSuccessSchema = z.object({
   kassaJetonQuickSuccessFlow: z.boolean(),
 })
 
-const ListLicenseInvoicesSchema = z.object({
-  action: z.literal('list_license_invoices'),
-  slug: z.string().min(1),
-})
-
-const SaveLicenseInvoiceSchema = z.object({
-  action: z.literal('save_license_invoice'),
-  slug: z.string().min(1),
-  invoice: z.object({
-    id: z.string().uuid().optional(),
-    invoice_number: z.string().min(1).max(120),
-    amount: z.number().positive(),
-    status: z.enum(['paid', 'pending', 'overdue']),
-    description: z.string().max(500).optional(),
-    invoice_date: z.string().optional(),
-    due_date: z.string().optional(),
-    paid_at: z.string().nullable().optional(),
-  }),
-})
-
-const DeleteLicenseInvoiceSchema = z.object({
-  action: z.literal('delete_license_invoice'),
-  slug: z.string().min(1),
-  invoiceId: z.string().uuid(),
-})
-
-const SetLicensePagePremiumSchema = z.object({
-  action: z.literal('set_license_page_premium'),
-  slug: z.string().min(1),
-  enabled: z.boolean(),
-})
-
 const BodySchema = z.discriminatedUnion('action', [
   CreateSchema,
   DeleteSchema,
@@ -194,52 +145,9 @@ const BodySchema = z.discriminatedUnion('action', [
   UpdateKassaCloudPrintEnabledSchema,
   UpdateKassaThermalPrintDisabledSchema,
   UpdateKassaJetonQuickSuccessSchema,
-  ListLicenseInvoicesSchema,
-  SaveLicenseInvoiceSchema,
-  DeleteLicenseInvoiceSchema,
-  SetLicensePagePremiumSchema,
 ])
 
 type SupabaseService = NonNullable<ReturnType<typeof getServerSupabaseClient>>
-
-async function persistLicenseInvoiceRow(
-  supabase: SupabaseService,
-  mode: 'insert' | 'update',
-  row: Record<string, unknown>,
-  match?: { id: string; tenant_slug: string },
-): Promise<{ data?: { id?: string } | null; error?: { message: string } | null }> {
-  let payload: Record<string, unknown> = { ...row }
-  for (let attempt = 0; attempt < 10; attempt++) {
-    if (mode === 'update' && match) {
-      const { error } = await supabase
-        .from('invoices')
-        .update(payload)
-        .eq('id', match.id)
-        .eq('tenant_slug', match.tenant_slug)
-      if (!error) return { data: { id: match.id }, error: null }
-      const missing = parseMissingInvoicesColumn(error.message)
-      if (missing) {
-        payload = shrinkInvoicePayloadForMissingColumn(payload, missing)
-        continue
-      }
-      return { error }
-    }
-
-    const { data, error } = await supabase.from('invoices').insert(payload).select('id').single()
-    if (!error) return { data, error: null }
-    const missing = parseMissingInvoicesColumn(error.message)
-    if (missing) {
-      payload = shrinkInvoicePayloadForMissingColumn(payload, missing)
-      continue
-    }
-    if (attempt === 0) {
-      payload = invoicePayloadInsertMinimum(payload)
-      continue
-    }
-    return { error }
-  }
-  return { error: { message: 'Invoices-tabel mist verplichte kolommen — zie migratie invoices_license_columns' } }
-}
 
 const CASCADE_DELETE_TABLES = [
   'order_items',
@@ -530,9 +438,6 @@ export async function POST(req: NextRequest) {
           .update({ plan: tenantPlan, subscription_status: subStatus })
           .eq('slug', body.slug.trim().toLowerCase())
       }
-      if (isPremiumPlan(tenantPlan)) {
-        await syncTenantPremiumSubscription(supabase, body.slug)
-      }
       await recordAudit(supabase, {
         tenantSlug: body.slug,
         actorType: 'superadmin',
@@ -563,8 +468,8 @@ export async function POST(req: NextRequest) {
       } else {
         const { error } = await supabase.from('subscriptions').insert({
           tenant_slug: body.slug,
-          plan: 'starter',
-          price_monthly: MONTHLY_PRICE_WITHOUT_HARDWARE,
+          plan: 'pro',
+          price_monthly: MONTHLY_PRICE_WITH_HARDWARE,
           ...updates,
         })
         if (error) return NextResponse.json({ error: error.message }, { status: 400 })
@@ -800,134 +705,6 @@ export async function POST(req: NextRequest) {
         resourceId: body.slug,
         before: null,
         after: updates,
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-        requestId,
-      })
-      return NextResponse.json({ ok: true })
-    }
-
-  // ── LICENTIEFACTUREN (tenant /admin/abonnement) ───────────────────────────
-    if (body.action === 'list_license_invoices') {
-      const { data, error } = await supabase
-        .from('invoices')
-        .select('*')
-        .eq('tenant_slug', body.slug.trim().toLowerCase())
-        .order('created_at', { ascending: false })
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      return NextResponse.json({ ok: true, invoices: data ?? [] })
-    }
-
-    if (body.action === 'save_license_invoice') {
-      const slug = body.slug.trim().toLowerCase()
-      const row = buildLicenseInvoiceDbPayload(slug, body.invoice)
-      if (body.invoice.id) {
-        const updateRow = { ...row }
-        delete updateRow.created_at
-        delete updateRow.tenant_slug
-        const { error } = await persistLicenseInvoiceRow(supabase, 'update', updateRow, {
-          id: body.invoice.id,
-          tenant_slug: slug,
-        })
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-        if (body.invoice.status === 'paid') {
-          const hint = {
-            status: 'paid',
-            amount: updateRow.amount as number,
-            amount_excl_vat: updateRow.amount_excl_vat as number | undefined,
-            description: (updateRow.description as string) || body.invoice.description,
-          }
-          if (tenantHasPaidPremiumLicense([hint])) {
-            await syncTenantPremiumSubscription(supabase, slug)
-          }
-        }
-        await recordAudit(supabase, {
-          tenantSlug: slug,
-          actorType: 'superadmin',
-          actorId,
-          actorEmail,
-          action: 'save_license_invoice',
-          resourceType: 'invoices',
-          resourceId: body.invoice.id,
-          before: null,
-          after: updateRow,
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-          requestId,
-        })
-        return NextResponse.json({ ok: true, id: body.invoice.id })
-      }
-      const { data: inserted, error } = await persistLicenseInvoiceRow(supabase, 'insert', row)
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      if (body.invoice.status === 'paid') {
-        const hint = {
-          status: 'paid',
-          amount: row.amount as number,
-          amount_excl_vat: row.amount_excl_vat as number | undefined,
-          description: (row.description as string) || body.invoice.description,
-        }
-        if (tenantHasPaidPremiumLicense([hint])) {
-          await syncTenantPremiumSubscription(supabase, slug)
-        }
-      }
-      await recordAudit(supabase, {
-        tenantSlug: slug,
-        actorType: 'superadmin',
-        actorId,
-        actorEmail,
-        action: 'save_license_invoice',
-        resourceType: 'invoices',
-        resourceId: inserted?.id ?? null,
-        before: null,
-        after: row,
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-        requestId,
-      })
-      return NextResponse.json({ ok: true, id: inserted?.id })
-    }
-
-    if (body.action === 'set_license_page_premium') {
-      const slug = body.slug.trim().toLowerCase()
-      await setLicensePagePremiumFlag(supabase, slug, body.enabled)
-      if (body.enabled) {
-        await syncTenantPremiumSubscription(supabase, slug)
-      }
-      await recordAudit(supabase, {
-        tenantSlug: slug,
-        actorType: 'superadmin',
-        actorId,
-        actorEmail,
-        action: 'set_license_page_premium',
-        resourceType: 'tenant_settings',
-        resourceId: slug,
-        before: null,
-        after: { license_page_premium: body.enabled },
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-        requestId,
-      })
-      return NextResponse.json({ ok: true })
-    }
-
-    if (body.action === 'delete_license_invoice') {
-      const slug = body.slug.trim().toLowerCase()
-      const { error } = await supabase
-        .from('invoices')
-        .delete()
-        .eq('id', body.invoiceId)
-        .eq('tenant_slug', slug)
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      await recordAudit(supabase, {
-        tenantSlug: slug,
-        actorType: 'superadmin',
-        actorId,
-        actorEmail,
-        action: 'delete_license_invoice',
-        resourceType: 'invoices',
-        resourceId: body.invoiceId,
-        before: null,
-        after: null,
         ip: meta.ip,
         userAgent: meta.userAgent,
         requestId,

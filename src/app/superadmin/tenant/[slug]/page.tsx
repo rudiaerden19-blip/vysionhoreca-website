@@ -18,15 +18,11 @@ import {
 import { isMissingPostTrialModulesColumnError } from '@/lib/supabase-post-trial-column'
 import { mirrorSuperadminSessionFromCookieToLocalStorage } from '@/lib/superadmin-cookies'
 import { useAdminConfirm } from '@/hooks/useAdminConfirm'
-import { SuperadminTenantLicenseInvoices } from '@/components/superadmin/SuperadminTenantLicenseInvoices'
 import {
   MONTHLY_PRICE_WITHOUT_HARDWARE,
   MONTHLY_PRICE_WITH_HARDWARE,
 } from '@/lib/pricing-hardware'
-import {
-  isPremiumPlan,
-  subscriptionMonthlyEurosFromPlan,
-} from '@/lib/tenant-subscription-display'
+import { isPremiumPlan, subscriptionMonthlyEurosFromPlan } from '@/lib/tenant-subscription-display'
 
 interface TenantDetails {
   id: string
@@ -637,16 +633,6 @@ export default function TenantDetailPage() {
           </motion.div>
         </div>
 
-        {!isAdminTenant(slug) ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="mt-8"
-          >
-            <SuperadminTenantLicenseInvoices tenantSlug={slug} />
-          </motion.div>
-        ) : null}
       </div>
 
       {/* Subscription Modal */}
