@@ -381,9 +381,6 @@
       "body": "Ons platform is ook gemaakt voor foodtrucks en werkt perfect offline. Wanneer je ’s avonds weer thuis bent in een wifi-omgeving, werkt jouw volledige platform zichzelf bij."
     }
   },
-  "kassaLanguagesBanner": {
-    "title": "Onze kassa's en software pakketen zijn standaard in deze talen"
-  },
   "connectedSystemHub": {
     "title": "1 systeem, alles verbonden in jouw zaak",
     "subtitleQuestion": "Waarom apart betalen voor je kassa, online bestellingen, reservaties, personeel, website en voorraad?",
@@ -662,7 +659,7 @@
       "10": "Pas je bestelapp aan naar jouw voorkeuren",
       "11": "De klant kan zijn bestelling inspreken",
       "12": "Bestellen via WhatsApp met menu en afrekenen",
-      "13": "Alles in 9 talen beschikbaar voor jou"
+      "13": "Nederlandstalige kassa en backoffice"
     }
   },
   "comparison": {
@@ -688,7 +685,7 @@
       "reviews": "Reviews systeem",
       "labels": "Label/sticker printer",
       "groupOrders": "Groepsbestellingen",
-      "languages": "Beschikbaar in 9 talen",
+      "languages": "Nederlandstalige interface",
       "whatsapp": "WhatsApp bestellen",
       "commission": "0% commissie"
     },
@@ -725,7 +722,7 @@
         "4": "Betaalterminal integratie",
         "5": "Voorraad",
         "6": "Email & telefoon support",
-        "7": "Beschikbaar in 9 talen",
+        "7": "Nederlandstalige interface",
         "8": "Keuken display",
         "9": "Allergenen",
         "10": "QR codes",
@@ -931,7 +928,7 @@
     }
   },
   "footer": {
-    "description": "Vysion is een onderdeel van de Vysion Group International. Cloudsoftware wereldwijd in meerdere talen. Vysion Group bouwt software voor iedere sector: van horeca tot kapper, slager, café's, bistro, kledingwinkel, retail en nog veel meer.",
+    "description": "Vysion is een onderdeel van de Vysion Group International. Cloudsoftware voor horeca en retail in België en Nederland. Vysion Group bouwt software voor iedere sector: van horeca tot kapper, slager, café's, bistro, kledingwinkel, retail en nog veel meer.",
     "address": "Adres:",
     "product": "Product",
     "features": "Functies & platform",
@@ -1204,7 +1201,7 @@
       },
       "global": {
         "title": " Lokaal én internationaal",
-        "description": "Vanuit België actief, beschikbaar in 9 talen en 20+ landen. Van frituur tot sterrenrestaurant."
+        "description": "Vanuit België actief in België en Nederland. Van frituur tot sterrenrestaurant."
       }
     },
     "company": {
@@ -5541,8 +5538,8 @@
     "benefitsTitle": "Waarom Vysion Reseller worden?",
     "benefit1Title": "Verdien tot 30% commissie",
     "benefit1Desc": "Ontvang maandelijks commissie op elke actieve klant. Passief inkomen dat groeit.",
-    "benefit2Title": "9 talen ingebouwd",
-    "benefit2Desc": "De software werkt direct in NL, EN, FR, DE, ES, IT, JA, ZH en AR. Klaar voor jouw markt.",
+    "benefit2Title": "Nederlandstalige software",
+    "benefit2Desc": "Kassa en backoffice in het Nederlands — direct bruikbaar voor jouw markt in België en Nederland.",
     "benefit3Title": "WhatsApp Bestellen",
     "benefit3Desc": "Unieke feature die geen concurrent heeft. Makkelijk te verkopen aan zaken.",
     "benefit4Title": "Eigen Partner Dashboard",
@@ -5602,7 +5599,7 @@
     "faq3Q": "Moet ik technische kennis hebben?",
     "faq3A": "Nee, wij zorgen voor alle techniek. Jij hoeft alleen te verkopen en we helpen je met training en materiaal.",
     "faq4Q": "Kan ik reseller worden in elk land?",
-    "faq4A": "Ja! De software ondersteunt 9 talen en werkt wereldwijd. We zoeken partners in alle landen.",
+    "faq4A": "Ja! De software is gebouwd voor België en Nederland. We zoeken partners in alle landen.",
     "faq5Q": "Krijg ik exclusiviteit in mijn regio?",
     "faq5A": "We bespreken exclusiviteit op basis van je verwachte volume en commitment. Neem contact op voor details.",
     "ctaTitle": "Klaar om te starten?",
@@ -6676,14 +6673,13 @@
       "specProcessor": " Processor: Intel i9 Core (ongeëvenaarde snelheid)",
       "specMemory": " Geheugen: 16 GB RAM + 128 GB SSD",
       "specScreens": " Schermen: 15\" hoofdscherm + 11,5\" klantendisplay",
-      "specLanguages": " Talen: 9 talen (o.a. Arabisch, Chinees, Japans)",
       "specIncluded": " Inclusief: ingebouwde printer + 5 rollen papier gratis",
       "blackVariantTitle": "Ook verkrijgbaar in zwart",
       "demoCta": "Vraag nu je gratis demo aan - Direct leverbaar uit onze winkel in België"
     },
     "bakkerij": {
-      "h1": "Snelste Kassasysteem voor Bakkers | i9 Kracht & 9 Talen | Vysion",
-      "intro": "Specifieke kassa-layout voor bakkers: Intel i9 (‘Het Beest’) voor pieksnelheid in de ochtend en 9 talen voor je team — dé keuze als je een sterk kassasysteem België en Nederland zoekt.",
+      "h1": "Snelste Kassasysteem voor Bakkers | i9 Kracht | Vysion",
+      "intro": "Specifieke kassa-layout voor bakkers: Intel i9 (‘Het Beest’) voor pieksnelheid in de ochtend — dé keuze als je een sterk kassasysteem België en Nederland zoekt.",
       "body1": "Wil je de snelste kassa tijdens drukke brunches en weekenddrukte? Bij ons combineer je touchscreen POS, bonprinter en software die niet traag wordt. Kassa kopen of leasen wordt helder: één pakket, zonder verrassingen na installatie.",
       "body2": "Vysion is gebouwd voor bakkers die marges en tempo willen houden. Krachtige i9-hardware inbegrepen in je licentie — het kassasysteem België waar je op kunt bouwen.",
       "imageAlt": "Vysion kassa layout voor bakkerij",
@@ -6691,8 +6687,8 @@
       "ownership24": "Premium i9-kassa inbegrepen in je licentie — snel, betrouwbaar, klaar voor elke piek."
     },
     "cafe": {
-      "h1": "Kassa voor Cafés | i9 Dual-Screen & 9 Talen | Vysion",
-      "intro": "Café-ritme vraagt een razendsnelle kassa: i9-hardware (‘Het Beest’), 9 talen voor meertalig personeel en overzicht op je marge — de kassa voor brasserie, koffiebar en lunchroom.",
+      "h1": "Kassa voor Cafés | i9 Dual-Screen | Vysion",
+      "intro": "Café-ritme vraagt een razendsnelle kassa: i9-hardware (‘Het Beest’) en overzicht op je marge — de kassa voor brasserie, koffiebar en lunchroom.",
       "body1": "Ochtendrush of terrasweer: je wilt de snelste kassa aan de bar. Combineer zaal, takeaway en online bestellen in één flow — ideaal als kassasysteem België voor cafés met drukke pieken.",
       "body2": "Minder tikken, minder fouten, meer bedieningen per uur. Probeer Vysion gratis en ervaar i9-kracht met duidelijke voorwaarden.",
       "imageAlt": "Vysion kassa layout voor café en brasserie",
@@ -6701,7 +6697,7 @@
     },
     "frituur": {
       "h1": "Frituur Kassa | Snelste i9 Checkout | Vysion",
-      "intro": "Frituurpieken en festivals: jouw kassa moet mee. Intel i9 (‘Het Beest’), dubbel scherm voor de klant, 9 talen voor je team — gebouwd voor drukte, olie en tempo.",
+      "intro": "Frituurpieken en festivals: jouw kassa moet mee. Intel i9 (‘Het Beest’), dubbel scherm voor de klant — gebouwd voor drukte, olie en tempo.",
       "body1": "Bestellen, sauzen, bijgerechten: alles vlot invoeren zonder vastlopers. Touchscreen POS, ingebouwde printer en online bestelplatform in één aanpak — dé frituur kassa voor België en Nederland.",
       "body2": "Houd wachtrijen kort en marges strak. Start gratis, test in je zaak, en kies voor premium hardware in je licentie.",
       "imageAlt": "Vysion kassa layout voor frituur en snackbar",
@@ -6710,7 +6706,7 @@
     },
     "kebab": {
       "h1": "Kebab & Broodjesbar Kassa | i9 Kracht | Vysion",
-      "intro": "Late-night druk en broodjes in het kwadraat: met i9-hardware (‘Het Beest’) en 9 talen blijft je team snel — de kassa voor kebab, döner en broodjesbar.",
+      "intro": "Late-night druk en broodjes in het kwadraat: met i9-hardware (‘Het Beest’) blijft je team snel — de kassa voor kebab, döner en broodjesbar.",
       "body1": "Combineer zaal, afhaal en bezorging zonder chaos. De snelste kassa-flow met duidelijke tickets en bonnen — kassasysteem België voor met hoge doorzet.",
       "body2": "Minder stress aan de toonbank, meer controle op omzet. Probeer gratis en ontdek waarom ondernemers kiezen voor i9 in plaats van traag materiaal.",
       "imageAlt": "Vysion kassa layout voor kebab en broodjesbar",
@@ -6719,7 +6715,7 @@
     },
     "kapper": {
       "h1": "Kassasysteem voor Kappers & Salons | Stijlvol & Snel | Vysion",
-      "intro": "Geef je salon de upgrade die het verdient: professionele i9-kassa (‘Het Beest’), eenvoudig afrekenen en 9 talen voor je team.",
+      "intro": "Geef je salon de upgrade die het verdient: professionele i9-kassa (‘Het Beest’) en eenvoudig afrekenen voor je team.",
       "body1": "In de stoel wil je geen wachtrij aan de balie. Met de snelste kassa-flow blijft je planning strak. Kassa kopen of leasen met duidelijke voorwaarden — het kassasysteem België en Nederland voor salons.",
       "body2": "Combineer afspraken, producten en fooi in één overzicht. Probeer Vysion gratis en ontdek stijlvolle, snelle checkout met premium hardware.",
       "imageAlt": "Vysion kassa layout voor kapper en salon",
