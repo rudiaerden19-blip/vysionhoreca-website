@@ -316,8 +316,22 @@ export function kasboekSubmenuVisible(
   if (enabledJson.sm_rpt_kasboek === true) return true
   return (
     enabledJson.rapporten === true ||
-    enabledJson.sm_rpt_rapporten === true ||
+    enabledJson.sm_rpt_overzicht === true ||
     enabledJson.sm_rpt_z === true
+  )
+}
+
+/** Omzet-dashboard — niet de oude gecombineerde Rapportages-pagina (X/Z). */
+export function overzichtOmzetSubmenuVisible(
+  enabledJson: Record<string, boolean> | null | undefined,
+): boolean {
+  if (!enabledJson) return false
+  if (enabledJson.sm_rpt_overzicht === false) return false
+  if (enabledJson.sm_rpt_overzicht === true) return true
+  return (
+    enabledJson.rapporten === true ||
+    enabledJson.sm_rpt_z === true ||
+    enabledJson.sm_rpt_kasboek === true
   )
 }
 

@@ -59,7 +59,7 @@ const RETAIL_ADMIN_SUBMENUS = [
   'sm_inst_betaling',
   'sm_inst_klantscherm',
   'sm_inst_boekhouding',
-  'sm_rpt_rapporten',
+  'sm_rpt_overzicht',
   'sm_rpt_kasboek',
   'sm_rpt_z',
 ] as const
@@ -145,7 +145,7 @@ export const REGISTRATION_MODULE_PRESETS: Record<RegistrationProductLine, Preset
       'sm_web_media',
       'sm_web_team',
       'sm_web_site_preview',
-      'sm_rpt_rapporten',
+      'sm_rpt_overzicht',
       'sm_rpt_kasboek',
       'sm_inst_betaling',
       'sm_inst_boekhouding',

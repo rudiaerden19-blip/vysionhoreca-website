@@ -25,7 +25,7 @@ export function jetonOverviewSubmenuVisible(
   if (enabledJson.sm_rpt_jetons === true) return true
   return (
     enabledJson.rapporten === true ||
-    enabledJson.sm_rpt_rapporten === true ||
+    enabledJson.sm_rpt_overzicht === true ||
     enabledJson.sm_rpt_z === true
   )
 }

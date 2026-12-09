@@ -3649,7 +3649,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
               {t('adminHamburger.rows.voorraad')}
             </Link>
             <Link
-              href={`${baseUrl}/rapporten`}
+              href={`${baseUrl}/rapporten/overzicht`}
               prefetch={false}
               data-testid="retail-nav-rapporten"
               onClick={() => playClick()}

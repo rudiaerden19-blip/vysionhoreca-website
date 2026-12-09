@@ -10,4 +10,4 @@ De app-UI en API voor onderstaande modules zijn verwijderd. **Tabellen blijven**
 
 **Niet automatisch droppen** zonder export/akkoord tenant-eigenaar. Optioneel later: één migratie `DROP TABLE` + kolom-drop + `VACUUM` op staging eerst.
 
-**Tenant keys:** `sm_online_whatsapp`, `sm_rpt_analyse`, `sm_retail_product_intake`, `sm_rpt_overzicht` — migraties `20261209220500`–`20261209220900` opruimen `enabled_modules`.
+**Tenant keys:** `sm_online_whatsapp`, `sm_rpt_analyse`, `sm_retail_product_intake`, `sm_rpt_rapporten` (gecombineerde Rapportages-pagina) — migraties `20261209220500`–`20261209220900` + `20261210200000`. **Omzet:** `sm_rpt_overzicht` → `/admin/rapporten/overzicht`.

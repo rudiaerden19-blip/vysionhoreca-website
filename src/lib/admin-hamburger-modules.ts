@@ -11,6 +11,7 @@ import {
   boekhoudingSubmenuVisible,
   klantschermInstellingenSubmenuVisible,
   kasboekSubmenuVisible,
+  overzichtOmzetSubmenuVisible,
   retailBackofficeSubmenuVisible,
   parseEnabledModulesJson,
   submenuParentAllowedForSubmenuId,
@@ -608,16 +609,9 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
         {
           id: 'sm_rpt_overzicht',
           icon: '',
-          label: 'Overzicht zaak',
+          label: 'Overzicht omzet',
           labelKey: itemLabelKey('sm_rpt_overzicht'),
           href: `${baseUrl}/rapporten/overzicht`,
-        },
-        {
-          id: 'sm_rpt_rapporten',
-          icon: '',
-          label: 'Rapportages',
-          labelKey: itemLabelKey('sm_rpt_rapporten'),
-          href: `${baseUrl}/rapporten`,
         },
         {
           id: 'sm_rpt_kasboek',
@@ -821,6 +815,7 @@ export function isAdminSubmenuEnabled(
     }
     if (subId === 'sm_rpt_jetons' && jetonOverviewSubmenuVisible(tenantSlug, enabledJson)) return true
     if (subId === 'sm_rpt_kasboek' && kasboekSubmenuVisible(enabledJson)) return true
+    if (subId === 'sm_rpt_overzicht' && overzichtOmzetSubmenuVisible(enabledJson)) return true
     if (subId === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledJson)) return true
     if (subId === 'sm_inst_klantscherm' && klantschermInstellingenSubmenuVisible(enabledJson)) {
       return true
@@ -891,6 +886,7 @@ export function hasShopAdminPathAccess(
     if (enabledModulesJson[subId] === true) return true
     if (subId === 'sm_rpt_jetons' && jetonOverviewSubmenuVisible(tenantSlug, enabledModulesJson)) return true
     if (subId === 'sm_rpt_kasboek' && kasboekSubmenuVisible(enabledModulesJson)) return true
+    if (subId === 'sm_rpt_overzicht' && overzichtOmzetSubmenuVisible(enabledModulesJson)) return true
     if (subId === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledModulesJson)) return true
     if (subId === 'sm_inst_klantscherm' && klantschermInstellingenSubmenuVisible(enabledModulesJson)) {
       return true
@@ -993,6 +989,9 @@ export function filterHamburgerModulesForAccess(
             return true
           }
           if (item.id === 'sm_rpt_kasboek' && kasboekSubmenuVisible(enabledModulesJson)) return true
+          if (item.id === 'sm_rpt_overzicht' && overzichtOmzetSubmenuVisible(enabledModulesJson)) {
+            return true
+          }
           if (item.id === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledModulesJson)) return true
           if (
             item.id === 'sm_inst_klantscherm' &&
