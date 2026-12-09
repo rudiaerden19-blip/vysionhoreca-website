@@ -410,7 +410,7 @@ export const KassaProductTileButton = memo(function KassaProductTileButton({
             src={product.image_url}
             alt={product.name}
             decoding="async"
-            loading="eager"
+            loading="lazy"
             onError={kassaProductImageRetryOnError}
             className={imgClass}
           />

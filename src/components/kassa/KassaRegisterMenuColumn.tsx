@@ -15,6 +15,7 @@ import {
   KassaCategoryTileButton,
   KassaProductTileButton,
 } from '@/components/kassa/KassaRegisterMenuTileButtons'
+import { kassaRegisterMenuColumnPropsEqual } from '@/lib/kassa-register-menu-props-equal'
 
 /** Parent levert concrete union uit `kassaQuickMenuActions`; breed genoeg voor beide kanten. */
 export type KassaQuickMenuAction = {
@@ -70,9 +71,7 @@ export type KassaRegisterMenuColumnProps = {
   printAgentSendContext: VysionPrintAgentSendContext
 }
 
-export const KassaRegisterMenuColumn = memo(function KassaRegisterMenuColumn(
-  props: KassaRegisterMenuColumnProps,
-) {
+function KassaRegisterMenuColumnInner(props: KassaRegisterMenuColumnProps) {
   const { t } = useLanguage()
   const {
     tenant,
@@ -339,4 +338,9 @@ export const KassaRegisterMenuColumn = memo(function KassaRegisterMenuColumn(
 </div>
 
   )
-})
+}
+
+export const KassaRegisterMenuColumn = memo(
+  KassaRegisterMenuColumnInner,
+  kassaRegisterMenuColumnPropsEqual,
+)

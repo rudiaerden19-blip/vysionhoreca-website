@@ -5811,576 +5811,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     </button>
   )
 
-  return (
-    <div
-      className={`relative flex min-h-0 flex-col overflow-hidden ${
-        kassaHelpOpen
-          ? 'h-full max-h-full min-h-0'
-          : 'h-[100svh] max-h-[100svh] supports-[height:100dvh]:h-[100dvh] supports-[height:100dvh]:max-h-[100dvh]'
-      }`}
-      data-testid="kassa-app"
-      data-kassa-layout={kassaLayout}
-      data-kassa-vp={kassaChromeDensity}
-      data-kassa-profile-id={kassaViewportProfileId}
-      data-kassa-ipad={kassaIpadMenuGridCap ? '1' : '0'}
-      data-kassa-lab-preview={kassaLayoutLabPreview ? '1' : '0'}
-      data-kassa-sxga-header-tenant-light={kassaSxga17HeaderRowLight ? '1' : '0'}
-      data-kassa-sxga-header-tenant-speels={kassaSxga17HeaderRowSpeels ? '1' : '0'}
-      style={kassaRootChromeStyle}
-    >
-      {kassaLayoutLabPreview ? (
-        <div
-          className="pointer-events-none absolute bottom-1 left-1 z-[80] max-w-[min(100%,28rem)] rounded bg-black/85 px-2 py-1 font-mono text-[10px] leading-tight text-lime-300"
-          data-testid="kassa-layout-lab-debug"
-        >
-          lab · profiel {kassaViewportProfileId} · vp {kassaChromeDensity} · mand{' '}
-          {kassaActiveChromeTokens.sidebarWidthPx}px · boost {KASSA_MENU_TILE_HEIGHT_BOOST} · rij{' '}
-          {kassaMenuRowPx}px
-        </div>
-      ) : null}
-      <LogoutSoftwareConfirmModal
-        open={logoutSoftwareConfirmOpen}
-        kassaSpeelsChrome={kassaPosLuxury}
-        onCancel={() => setLogoutSoftwareConfirmOpen(false)}
-        onConfirm={() => {
-          setLogoutSoftwareConfirmOpen(false)
-          performLogout()
-        }}
-      />
-      <div className={`relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden ${ui.shellBg}`}>
-
-      {/* ── Blauwe balk: één rij — kleine tenantnaam zodat snelkoppelingen naast elkaar passen zonder horizontale scrollbar ── */}
-      <div
-        className={`relative z-30 flex w-full min-w-0 shrink-0 items-center ${
-          kassa15InchLayoutChrome ? 'min-h-[56px] gap-1 px-1.5 py-1.5' : 'min-h-[64px] gap-1.5 px-2 py-2 sm:gap-2 sm:px-3'
-        } ${
-          kassaPosLuxury
-            ? `${kassa15InchLayoutChrome ? 'pb-1.5' : 'pb-3'} ${kassaPlateBgClass}`
-            : kassaLayout === 'speels'
-              ? kassaPlateBgClass
-              : 'bg-black'
-        }`}
-      >
-
-        {/* Backdrop sluit menu/flyout (printer-bridge-modal heeft eigen overlay) */}
-        {(hamburgerOpen || flyoutOpen) && (
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => {
-              setHamburgerOpen(false)
-              setHamburgerSubOpen(null)
-              setFlyoutOpen(null)
-            }}
-          />
-        )}
-
-        {/* ── Hamburger ── */}
-        <div className="relative z-20 flex shrink-0 items-center gap-2">
-          <button
-            onClick={() => {
-              if (hamburgerOpen) {
-                setHamburgerOpen(false)
-                setHamburgerSubOpen(null)
-                return
-              }
-              if (lagoonKassaMenuPinRequiredFlag && !isSuperAdminLoggedIn()) {
-                setHamburgerOpen(false)
-                setHamburgerSubOpen(null)
-                setHamburgerMenuPinOpen(true)
-                return
-              }
-              setHamburgerOpen(true)
-              setHamburgerSubOpen(null)
-            }}
-            className={`flex items-center transition-colors ${
-              kassa15InchLayoutChrome
-                ? 'gap-1 px-2 py-1'
-                : 'gap-1.5 px-3 py-1.5 sm:gap-2 sm:px-3.5 sm:py-1.5'
-            } ${
-              kassaPosLuxury
-                ? `${kassaSpeelsBlackGlossButtonClass(hamburgerOpen)} ${kassaSpeelsTopChromeTextClass}`
-                : kassaLight
-                  ? `rounded-xl ${hamburgerOpen ? KASSA_LIGHT_BTN_FACE_ON : KASSA_LIGHT_BTN_FACE}`
-                : `rounded-xl ${hamburgerOpen ? KASSA_CLASSIC_BTN_FACE_ON : KASSA_CLASSIC_BTN_FACE}`
-            }`}
-            type="button"
-            title={t('kassaApp.hamburgerMenu')}
-            aria-expanded={hamburgerOpen}
-          >
-            <svg className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-            <span
-              className={
-                kassaSxgaDenseTiles
-                  ? KASSA_SXGA_HEADER_MENU_LABEL
-                  : kassaLight
-                    ? 'font-bold text-sm leading-tight sm:text-[15px]'
-                    : 'font-bold text-[11px] leading-tight sm:text-xs'
-              }
-            >
-              {t('kassaApp.hamburgerMenu')}
-            </span>
-          </button>
-          {hamburgerOpen && !hamburgerMenuPinOpen && (() => {
-            const modules = filteredHamburgerModules
-            const activeMod = modules.find(m => m.rowKey === hamburgerSubOpen)
-            return (
-              <div className="absolute top-full left-0 mt-1 flex z-30">
-                {/* Eerste kolom: modules */}
-                <div
-                  className={`${ui.flyMenuPanel} overflow-y-auto${blonkysFlatButtons ? ` ${KASSA_BLONKYS_FLY_MENU_CLASS}` : ''}`}
-                  style={{ width: 240, maxHeight: '85vh' }}
-                >
-                  <div
-                    className={`sticky top-0 rounded-t-2xl px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white ${
-                      blonkysFlatButtons
-                        ? KASSA_BLONKYS_FLY_MENU_HEADER_CLASS
-                        : kassaPosLuxury
-                          ? kassaPlateBgClass
-                          : 'bg-[#1e293b]'
-                    }`}
-                  >
-                    {t('adminLayout.menu')}
-                  </div>
-                  {modules.map(mod => (
-                    <div key={mod.rowKey} className={`border-b ${ui.flyMenuDivider} last:border-0`}>
-                      {(
-                        <button onClick={() => setHamburgerSubOpen(hamburgerSubOpen === mod.rowKey ? null : mod.rowKey)}
-                          className={`w-full flex items-center justify-between px-4 py-3 transition-colors ${hamburgerSubOpen === mod.rowKey ? ui.flyMenuRowActive : ui.flyMenuRowHover}`}>
-                          <span className={`font-semibold text-sm ${ui.flyMenuTextMuted}`}>
-                            {mod.labelKey ? t(mod.labelKey) : mod.label}
-                          </span>
-                          <svg className={`w-4 h-4 ${ui.flyMenuChevron}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <AccountMenuSessionBlock
-                    tenantSlug={tenant}
-                    onClose={() => {
-                      setHamburgerOpen(false)
-                      setHamburgerSubOpen(null)
-                    }}
-                  />
-                </div>
-                {/* Tweede popup rechts: sub-items */}
-                {hamburgerOpen && hamburgerSubOpen && activeMod && (
-                  <div
-                    className={`ml-2 overflow-y-auto self-start ${ui.flyMenuPanel}${blonkysFlatButtons ? ` ${KASSA_BLONKYS_FLY_MENU_CLASS}` : ''}`}
-                    style={{ width: 220, maxHeight: '85vh' }}
-                  >
-                    <div
-                      className={`sticky top-0 rounded-t-2xl px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white ${
-                        blonkysFlatButtons
-                          ? KASSA_BLONKYS_FLY_MENU_HEADER_CLASS
-                          : kassaPosLuxury
-                            ? kassaPlateBgClass
-                            : 'bg-[#1e293b]'
-                      }`}
-                    >
-                      {activeMod.labelKey ? t(activeMod.labelKey) : activeMod.label}
-                    </div>
-                    {activeMod.items.map(item => (
-                      <Link key={item.id} href={item.href} prefetch={item.href === baseUrl ? false : undefined} onClick={() => {
-                        setHamburgerOpen(false)
-                        setHamburgerSubOpen(null)
-                      }}
-                        className={`flex items-center px-4 py-3 ${ui.flyMenuRowHover} border-b ${ui.flyMenuDivider} text-sm ${ui.flyMenuTextMuted} transition-colors`}>
-                        <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
-                      </Link>
-                    ))}
-                    {activeMod.rowKey === 'account' && (
-                      <AccountMenuSessionBlock
-                        tenantSlug={tenant}
-                        onClose={() => { setHamburgerOpen(false); setHamburgerSubOpen(null) }}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          })()}
-        </div>
-
-        {kassaPosLuxury && !kassaTabletViewportChrome && !kassaSxga17HeaderRowSpeels ? (
-          <div
-            className={`pointer-events-none absolute inset-y-0 left-0 right-0 z-[15] flex items-center justify-center overflow-visible ${KASSA_LUXURY_HEADER_TENANT_OVERLAY_PADDING_DEFAULT}`}
-            aria-hidden={false}
-          >
-            <div
-              className={`pointer-events-auto flex w-full justify-center overflow-visible ${
-                kassaWide1024Chrome ? 'translate-x-[4cm]' : ''
-              }`}
-            >
-              {renderKassaTenantNameButton(
-                kassa15InchLayoutChrome
-                  ? 'text-base sm:text-lg'
-                  : 'text-lg sm:text-xl md:text-2xl lg:text-3xl min-[1800px]:!text-xl min-[1800px]:translate-x-6',
-                kassa15InchLayoutChrome
-                  ? 'max-w-[min(100%,16rem)]'
-                  : 'max-w-[min(100%,26rem)] sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,36rem)]',
-                true,
-              )}
-            </div>
-          </div>
-        ) : null}
-
-        {kassaPosLuxury && kassaTabletHeaderTenantCentered ? (
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 right-0 z-[24] flex items-center justify-center"
-            aria-hidden={false}
-          >
-            <div
-              data-testid="kassa-tablet-header-tenant-name"
-              className={`pointer-events-auto flex min-w-0 items-center justify-center px-1.5 ${
-                kassaIpad129Chrome
-                  ? 'max-w-[13rem] sm:max-w-[15rem]'
-                  : 'max-w-[11rem] sm:max-w-[12rem]'
-              }`}
-            >
-              {renderKassaTenantNameButton('text-base sm:text-lg', 'w-full')}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="relative z-20 flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
-        {!kassaPosLuxury && !kassaSxga17HeaderRowLight ? (
-        <div
-          className={`flex min-w-0 shrink-0 flex-col justify-center px-0.5 ${
-            kassa15InchLayoutChrome
-              ? 'ml-1 max-w-[5.25rem]'
-              : kassaCompactChrome
-              ? 'ml-2 max-w-[6.5rem]'
-              : 'ml-[1cm] max-w-[9rem] sm:max-w-[11rem] md:max-w-[14rem] lg:max-w-[16rem]'
-          }`}
-        >
-          {renderKassaTenantNameButton(
-            'text-base sm:text-lg md:text-xl',
-            'w-full',
-          )}
-        </div>
-        ) : null}
-
-        <div
-          className={`relative flex min-h-0 min-w-0 items-center ${
-            kassaSxga17HeaderRowLayout
-              ? 'ml-1 shrink-0'
-              : 'min-w-0 flex-1'
-          } ${
-            kassaSxga17HeaderRowLayout
-              ? ''
-              : kassa15InchLayoutChrome || kassaTabletViewportChrome
-                ? 'ml-1.5'
-                : kassaCompactChrome
-                  ? 'ml-[2cm]'
-                  : 'ml-[4cm]'
-          }`}
-        >
-          <nav
-            aria-label={t('kassaApp.quickLinksAria')}
-            className={`flex min-h-0 min-w-0 items-center justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-              kassaSxga17HeaderRowLayout
-                ? 'max-w-none shrink-0 flex-nowrap gap-1'
-                : kassa15InchLayoutChrome
-                  ? 'min-w-0 flex-1 flex-nowrap gap-1'
-                  : 'min-w-0 flex-1 flex-nowrap gap-1.5 sm:gap-2'
-            }`}
-          >
-
-          {kassaReservationsNavEnabled && !kassaIpad10Chrome && (
-            <button
-              type="button"
-              onClick={() => {
-                acknowledgeOnlineReservationsNav()
-                setShowReservations(true)
-              }}
-              title={t('kassaApp.navReservations')}
-              className={`relative ${
-                onlineReservNavBlink
-                  ? `${kassaDarkHeaderBtnShell} animate-pulse bg-red-600 text-white shadow-lg ring-2 ring-red-400/80 hover:bg-red-700 active:bg-red-800`
-                  : headerQuickLinkBtnClass
-              }`}
-            >
-              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navReservations')}</span>
-              {(pendingReservCount > 0 || onlineReservNavBlink) && (
-                <span className="absolute -right-1 -top-1.5 flex h-7 min-w-[26px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1.5 text-sm font-black text-white shadow-lg sm:-right-2 sm:-top-2">
-                  {pendingReservCount > 0 ? pendingReservCount : '!'}
-                </span>
-              )}
-            </button>
-          )}
-
-          {!demoViewOnly && (
-            <button
-              type="button"
-              onClick={openKlantschermWindow}
-              title={t('kassaApp.customerDisplayHint')}
-              aria-hidden={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND}
-              tabIndex={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? -1 : 0}
-              className={`relative ${headerQuickLinkBtnClass} ${
-                KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? 'hidden': ''
-              }`}
-            >
-              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.openCustomerDisplay')}</span>
-            </button>
-          )}
-
-          {isAdminSubmenuEnabled('sm_orders_display', tenant, effectiveAccess, effectiveJson) &&
-            !kassaIpad10Chrome && (
-            <Link
-              href={shopDisplayNavHref}
-              title={t('kassaApp.navShopDisplay')}
-              className={headerQuickLinkBtnClass}
-            >
-              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navShopDisplay')}</span>
-            </Link>
-          )}
-
-          {isAdminSubmenuEnabled('sm_orders_keuken', tenant, effectiveAccess, effectiveJson) && (
-            <Link
-              href={keukenNavHref}
-              title={t('kassaApp.navKitchenDisplay')}
-              className={headerQuickLinkBtnClass}
-            >
-              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navKitchenDisplay')}</span>
-            </Link>
-          )}
-
-          {KASSA_UI_APPEARANCE_TOGGLE_ENABLED ? (
-            <KassaModePicker
-              layout={kassaLayout}
-              onSelect={setKassaLayout}
-              t={t}
-              triggerClassName={`${headerQuickLinkBtnClass} gap-0.5 sm:gap-1`}
-              labelClassName={kassaHeaderQuickLinkLabelClass}
-              panelClassName={`overflow-hidden rounded-xl border shadow-xl ${ui.flyMenuBorder} ${kassaPosLuxury ? kassaPlateBgClass : kassaAppearanceDark ? 'bg-[#151a21]' : 'bg-white'}`}
-              rowHoverClassName={ui.langRowHover}
-              rowActiveClassName={ui.langRowActive}
-              rowInactiveClassName={ui.langRowInactive}
-            />
-          ) : null}
-
-          {isOntbijthuisjeHotmixTenant(tenant) ? (
-            <a
-              href={ONTBIJTHUISJE_HOTMIX_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="kassa-hotmix-link"
-              title="Hotmix Radio"
-              className={`${headerQuickLinkBtnClass} gap-0.5 sm:gap-1`}
-            >
-              <span className={kassaHeaderQuickLinkLabelClass}>Hotmix Radio</span>
-            </a>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => openKassaHelp()}
-            className={
-              kassaPosLuxury
-                ? `${kassaHeaderQuickLinkShell} ${kassaPosButtonClass(kassaHelpOpen, posChrome)} ${kassaSpeelsTopChromeTextClass}`
-                : `${kassaHeaderQuickLinkShell} rounded-xl font-bold ${
-                    kassaHelpOpen
-                      ? kassaLight
-                        ? KASSA_LIGHT_BTN_FACE_ON
-                        : KASSA_CLASSIC_BTN_FACE_ON
-                      : kassaLight
-                        ? KASSA_LIGHT_BTN_FACE
-                        : KASSA_CLASSIC_BTN_FACE
-                  }`
-            }
-            title={t('kassaApp.helpVideoButton')}
-          >
-            <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.helpVideoButton')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-hidden={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND}
-            tabIndex={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? -1 : 0}
-            className={`${headerQuickLinkBtnClass} ${
-              soundsOn || kassaAppearanceDark ? '' : 'bg-white/10 text-white hover:bg-white/20'
-            } ${KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? 'hidden': ''}`}
-            title={soundsOn ? t('kassaApp.soundOnTitle') : t('kassaApp.soundOffTitle')}
-          >
-            <span className={kassaHeaderQuickLinkLabelClass}>
-              {soundsOn ? t('kassaApp.soundOnTitle') : t('kassaApp.soundOffTitle')}
-            </span>
-          </button>
-
-          {isKassaAzertyOskManualOpenEnabled(tenant) &&
-          (kassaSxga17HeaderRowLight || kassaSxga17HeaderRowSpeels || !kassaPosLuxury) ? (
-            <KassaAzertyOskHeaderToggle
-              className={kassaHeaderQuickLinkShell}
-              labelClassName={kassaHeaderQuickLinkLabelClass}
-              resolveFaceClass={kassaAzertyOskHeaderFaceClass}
-            />
-          ) : null}
-
-          {activeKassaStaff && !demoViewOnly && (
-            <div className="flex max-w-[7rem] shrink-0 items-center rounded-md bg-emerald-600/90 px-1.5 py-1 text-[10px] font-bold text-white md:max-w-[10rem] md:text-xs">
-              <span className="truncate" title={activeKassaStaff.name}>
-                {activeKassaStaff.name}
-              </span>
-            </div>
-          )}
-          </nav>
-        </div>
-
-        {kassaSxga17HeaderRowLayout ? (
-          <div
-            data-testid="kassa-header-tenant-inline"
-            className="relative z-20 flex min-w-0 flex-1 items-center justify-start overflow-visible px-1.5 sm:px-2"
-          >
-            {renderKassaTenantNameButton(
-              KASSA_SXGA_LUXURY_HEADER_TENANT_NAME_SIZE_CLASS,
-              KASSA_SXGA_LUXURY_HEADER_TENANT_NAME_MAX_WIDTH_CLASS,
-              false,
-            )}
-          </div>
-        ) : null}
-
-        <div
-          className={`relative z-20 flex shrink-0 items-center gap-1 sm:gap-1.5 ${
-            kassaPosLuxury ? 'ml-auto' : ''
-          }`}
-        >
-          {isTheLagoonTenant(tenant) ? (
-            <button
-              type="button"
-              onClick={clearCart}
-              disabled={billLines.length === 0}
-              title={t('kassaApp.remove')}
-              aria-label={t('kassaApp.remove')}
-              className={
-                posChrome === 'speels'
-                  ? `${kassaDarkHeaderBtnShell} min-w-[5.25rem] px-4 sm:min-w-[5.75rem] sm:px-5 ${KASSA_HEADER_QUICK_LINK_LABEL} ${kassaSpeelsRedGlossButtonClass(false)} disabled:pointer-events-none disabled:opacity-45`
-                  : `${kassaDarkHeaderBtnShell} min-w-[5rem] px-4 ${KASSA_HEADER_QUICK_LINK_LABEL} ${kassaPosRemoveButtonClass(posChrome)} disabled:pointer-events-none disabled:opacity-45`
-              }
-            >
-              <span className="truncate">{t('kassaApp.remove')}</span>
-            </button>
-          ) : null}
-
-          {isKassaAzertyOskManualOpenEnabled(tenant) &&
-          kassaPosLuxury &&
-          !kassaSxga17HeaderRowSpeels ? (
-            <KassaAzertyOskHeaderToggle
-              className={kassaHeaderQuickLinkShell}
-              labelClassName={kassaHeaderQuickLinkLabelClass}
-              resolveFaceClass={kassaAzertyOskHeaderFaceClass}
-            />
-          ) : null}
-
-        <button
-          type="button"
-          onClick={() => setLogoutSoftwareConfirmOpen(true)}
-          title={t('kassaApp.logout')}
-          className={
-            kassaPosLuxury
-              ? `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${kassa15InchLayoutChrome ? kassaHeaderQuickLinkShell : kassaDarkHeaderBtnShell} ${
-                  posChrome === 'speels'
-                    ? kassaSpeelsRedGlossButtonClass(false)
-                    : `${kassaSpeelsBlackGlossButtonClass(true)} ${kassaSpeelsTopChromeTextClass}`
-                }`
-              : `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg px-1.5 py-1 font-bold transition-colors sm:gap-1 sm:px-2.5 sm:py-1.5 ${
-                  kassaLight
-                    ? `text-sm sm:text-[15px] ${KASSA_LIGHT_BTN_FACE}`
-                    : `text-[11px] sm:text-sm ${KASSA_CLASSIC_BTN_FACE}`
-                }`
-          }
-        >
-          <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.logout')}</span>
-        </button>
-        </div>
-        </div>
-
-      </div>
-
-      {/* ── Offline / PWA banner ── */}
-      {isOnline === false && (
-        <div className="flex-shrink-0 bg-red-700 text-white text-xs font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-1.5 px-4 text-center">
-          <span className="font-bold">{t('kassaApp.offlineModeActive')}</span>
-          <span className="opacity-95 font-normal">{t('kassaApp.offlineBanner')}</span>
-        </div>
-      )}
-      {installPrompt && !isInstalled && (
-        <div className="flex-shrink-0 bg-[#3C4D6B] text-white text-xs font-semibold flex items-center justify-between gap-2 py-1.5 px-4">
-          <span> {t('kassaApp.pwaInstallBanner')}</span>
-          <div className="flex gap-2">
-            <button onClick={handleInstallPWA} className={ui.pwaInstallBtn}>{t('kassaApp.install')}</button>
-            <button onClick={() => setInstallPrompt(null)} className="text-white/70 hover:text-white text-lg leading-none">×</button>
-          </div>
-        </div>
-      )}
-
-      {/* Categoriebalk: volle breedte (tot onder uitloggen), niet alleen middenkolom */}
-      <KassaRegisterCategoryStrip
-        categories={categories}
-        selectedCategory={selectedCategory}
-        categoryStripBarRef={kassaCategoryStripBarRef}
-        categoryStripRef={kassaCategoryStripRef}
-        ui={ui}
-        kassaAppearanceDark={kassaAppearanceDark}
-        kassaCompactChrome={kassaCompactChrome}
-        kassaPosLuxury={kassaPosLuxury}
-        posChrome={posChrome}
-        blonkysFlatButtons={blonkysFlatButtons}
-        kassaClassicDark={kassaClassicDark}
-        onCategoryClear={handleCategoryClear}
-        onCategorySelect={handleCategorySelect}
-      />
-
-      {/* ── Body: midden + rechts ── */}
-      <div className="flex min-h-0 flex-1 overflow-hidden w-full">
-
-        {/* ── Midden: categorieën / producten ── */}
-        <KassaRegisterMenuColumn
-          tenant={tenant}
-          kassaPlateBgClass={kassaPlateBgClass}
-          kassaAppearanceDark={kassaAppearanceDark}
-          kassaRecessTrayClass={kassaRecessTrayClass}
-          kassaLayout={kassaLayout}
-          kassaMenuScrollRef={kassaMenuScrollRef}
-          ui={ui}
-          menuLoading={menuLoading}
-          selectedCategory={selectedCategory}
-          categories={categories}
-          kassaSxgaDenseTiles={kassaSxgaDenseTiles}
-          kassaIpadMenuGridCap={kassaIpadMenuGridCap}
-          handleCategoryGridPointerDown={handleCategoryGridPointerDown}
-          handleCategoryGridPointerUp={handleCategoryGridPointerUp}
-          handleCategoryGridPointerCancel={handleCategoryGridPointerCancel}
-          handleCategoryGridClick={handleCategoryGridClick}
-          kassa15InchLayoutChrome={kassa15InchLayoutChrome}
-          kassaDefaultMenuGridColsClass={kassaDefaultMenuGridColsClass}
-          kassaMenuRowPx={kassaMenuRowPx}
-          kassaMenuClassicGridCols={kassaMenuClassicGridCols}
-          kassaCategoryGridRef={kassaCategoryGridRef}
-          categoryTileImageByCategoryId={categoryTileImageByCategoryId}
-          kassaPosLuxury={kassaPosLuxury}
-          kassaClassicDark={kassaClassicDark}
-          ohGreenClassicFlatTiles={ohGreenClassicFlatTiles}
-          productsInSelectedCategory={productsInSelectedCategory}
-          kassaProductGridRef={kassaProductGridRef}
-          handleProductGridPointerDown={handleProductGridPointerDown}
-          handleProductGridPointerUp={handleProductGridPointerUp}
-          handleProductGridPointerCancel={handleProductGridPointerCancel}
-          handleProductGridClick={handleProductGridClick}
-          cartQtyByProductId={cartQtyByProductId}
-          productIdsWithOptionsSet={productIdsWithOptionsSet}
-          kassaQuickMenuVisible={kassaQuickMenuVisible}
-          kassaQuickMenuActions={kassaQuickMenuActions}
-          isKassaQuickMenuActionEnabled={
-            isKassaQuickMenuActionEnabled as (action: KassaQuickMenuAction) => boolean
-          }
-          kassaQuickMenuPanelBtnClass={kassaQuickMenuPanelBtnClass}
-          openStaffClockModal={openStaffClockModal}
-          setShowNameAccountModal={setShowNameAccountModal}
-          printAgentSendContext={printAgentSendContext}
-        />
-
-        {/* ── Rechts: numpad / cart ── */}
+  const kassaSidebarNode = useMemo(() => {
+    return (
         <div
           data-kassa-sidebar="1"
           className={`${
@@ -7577,6 +7009,658 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           </div>
         )}
         </div>
+    )
+  }, [
+    FLOOR_PLAN_ZONE_INSIDE,
+    FLOOR_PLAN_ZONE_TERRACE,
+    addCustomAmount,
+    btwBonPrintedOrderKey,
+    btwBonPrinting,
+    cart,
+    cartLinesScrollRef,
+    clearCart,
+    dineInFloorZone,
+    draftBonPrinting,
+    handleNumpad,
+    isTheLagoonTenant,
+    kassa15InchLayoutChrome,
+    kassaClassicDark,
+    kassaCompactChrome,
+    kassaFooterDrawerButton,
+    kassaIpadTabletChrome,
+    kassaLagoonSidebarUtilityBtnClass,
+    kassaLight,
+    kassaPlateBgClass,
+    kassaPosLuxury,
+    kassaPosOrderTypeButtonClass,
+    kassaSidebarActionLabelClass,
+    kassaSidebarFloorZoneTouchClass,
+    kassaSidebarFooterBtnFlexClass,
+    kassaSidebarFooterBtnMinHClass,
+    kassaSidebarFooterLeftCol,
+    kassaSidebarFooterLeftLabelClass,
+    kassaSidebarFooterTier,
+    kassaSidebarPairBtnMinH,
+    kassaSidebarPairLabelClass,
+    kassaSidebarRowGapClass,
+    kassaSidebarToolsOpen,
+    kassaSidebarToolsSlidePanel,
+    kassaSidebarZoneLabelClass,
+    kassaStoolsByZone,
+    kassaSxgaDenseTiles,
+    kassaSxgaInlineBtnLabelClass,
+    kassaThermalPrintDisabled,
+    kassaWide1024Chrome,
+    kassaZoneTab,
+    lastOrder,
+    numpadHeaderDateLabel,
+    numpadLineNote,
+    numpadPanelVisible,
+    numpadValue,
+    openCashDrawer,
+    openNameAccountModalFromSidebar,
+    openStaffSalesPickModal,
+    orderType,
+    parkOrder,
+    parkedOnlySidebarView,
+    payInFlight,
+    playClick,
+    posChrome,
+    prefetchKassaNameTabs,
+    printAgentSendContext,
+    printDraftBonFromCart,
+    renderParkedOnTableLine,
+    renderSidebarCartLine,
+    requestCheckout,
+    selectOrderType,
+    showKassaStaffClockButton,
+    showParkedTableLinesInSidebar,
+    showSidebarOpRekeningButton,
+    showTablePicker,
+    sidebarCartLinesScrollClass,
+    sidebarCartSectionLabelClass,
+    sidebarShowsLegacyParkedHeader,
+    sidebarShowsOrderPanel,
+    sidebarTableOrderSectionLabel,
+    t,
+    tableNumber,
+    tenant,
+    toggleKassaQuickMenu,
+    toggleKassaSidebarToolsOpen,
+  ])
+
+  return (
+    <div
+      className={`relative flex min-h-0 flex-col overflow-hidden ${
+        kassaHelpOpen
+          ? 'h-full max-h-full min-h-0'
+          : 'h-[100svh] max-h-[100svh] supports-[height:100dvh]:h-[100dvh] supports-[height:100dvh]:max-h-[100dvh]'
+      }`}
+      data-testid="kassa-app"
+      data-kassa-layout={kassaLayout}
+      data-kassa-vp={kassaChromeDensity}
+      data-kassa-profile-id={kassaViewportProfileId}
+      data-kassa-ipad={kassaIpadMenuGridCap ? '1' : '0'}
+      data-kassa-lab-preview={kassaLayoutLabPreview ? '1' : '0'}
+      data-kassa-sxga-header-tenant-light={kassaSxga17HeaderRowLight ? '1' : '0'}
+      data-kassa-sxga-header-tenant-speels={kassaSxga17HeaderRowSpeels ? '1' : '0'}
+      style={kassaRootChromeStyle}
+    >
+      {kassaLayoutLabPreview ? (
+        <div
+          className="pointer-events-none absolute bottom-1 left-1 z-[80] max-w-[min(100%,28rem)] rounded bg-black/85 px-2 py-1 font-mono text-[10px] leading-tight text-lime-300"
+          data-testid="kassa-layout-lab-debug"
+        >
+          lab · profiel {kassaViewportProfileId} · vp {kassaChromeDensity} · mand{' '}
+          {kassaActiveChromeTokens.sidebarWidthPx}px · boost {KASSA_MENU_TILE_HEIGHT_BOOST} · rij{' '}
+          {kassaMenuRowPx}px
+        </div>
+      ) : null}
+      <LogoutSoftwareConfirmModal
+        open={logoutSoftwareConfirmOpen}
+        kassaSpeelsChrome={kassaPosLuxury}
+        onCancel={() => setLogoutSoftwareConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutSoftwareConfirmOpen(false)
+          performLogout()
+        }}
+      />
+      <div className={`relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden ${ui.shellBg}`}>
+
+      {/* ── Blauwe balk: één rij — kleine tenantnaam zodat snelkoppelingen naast elkaar passen zonder horizontale scrollbar ── */}
+      <div
+        className={`relative z-30 flex w-full min-w-0 shrink-0 items-center ${
+          kassa15InchLayoutChrome ? 'min-h-[56px] gap-1 px-1.5 py-1.5' : 'min-h-[64px] gap-1.5 px-2 py-2 sm:gap-2 sm:px-3'
+        } ${
+          kassaPosLuxury
+            ? `${kassa15InchLayoutChrome ? 'pb-1.5' : 'pb-3'} ${kassaPlateBgClass}`
+            : kassaLayout === 'speels'
+              ? kassaPlateBgClass
+              : 'bg-black'
+        }`}
+      >
+
+        {/* Backdrop sluit menu/flyout (printer-bridge-modal heeft eigen overlay) */}
+        {(hamburgerOpen || flyoutOpen) && (
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() => {
+              setHamburgerOpen(false)
+              setHamburgerSubOpen(null)
+              setFlyoutOpen(null)
+            }}
+          />
+        )}
+
+        {/* ── Hamburger ── */}
+        <div className="relative z-20 flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => {
+              if (hamburgerOpen) {
+                setHamburgerOpen(false)
+                setHamburgerSubOpen(null)
+                return
+              }
+              if (lagoonKassaMenuPinRequiredFlag && !isSuperAdminLoggedIn()) {
+                setHamburgerOpen(false)
+                setHamburgerSubOpen(null)
+                setHamburgerMenuPinOpen(true)
+                return
+              }
+              setHamburgerOpen(true)
+              setHamburgerSubOpen(null)
+            }}
+            className={`flex items-center transition-colors ${
+              kassa15InchLayoutChrome
+                ? 'gap-1 px-2 py-1'
+                : 'gap-1.5 px-3 py-1.5 sm:gap-2 sm:px-3.5 sm:py-1.5'
+            } ${
+              kassaPosLuxury
+                ? `${kassaSpeelsBlackGlossButtonClass(hamburgerOpen)} ${kassaSpeelsTopChromeTextClass}`
+                : kassaLight
+                  ? `rounded-xl ${hamburgerOpen ? KASSA_LIGHT_BTN_FACE_ON : KASSA_LIGHT_BTN_FACE}`
+                : `rounded-xl ${hamburgerOpen ? KASSA_CLASSIC_BTN_FACE_ON : KASSA_CLASSIC_BTN_FACE}`
+            }`}
+            type="button"
+            title={t('kassaApp.hamburgerMenu')}
+            aria-expanded={hamburgerOpen}
+          >
+            <svg className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <span
+              className={
+                kassaSxgaDenseTiles
+                  ? KASSA_SXGA_HEADER_MENU_LABEL
+                  : kassaLight
+                    ? 'font-bold text-sm leading-tight sm:text-[15px]'
+                    : 'font-bold text-[11px] leading-tight sm:text-xs'
+              }
+            >
+              {t('kassaApp.hamburgerMenu')}
+            </span>
+          </button>
+          {hamburgerOpen && !hamburgerMenuPinOpen && (() => {
+            const modules = filteredHamburgerModules
+            const activeMod = modules.find(m => m.rowKey === hamburgerSubOpen)
+            return (
+              <div className="absolute top-full left-0 mt-1 flex z-30">
+                {/* Eerste kolom: modules */}
+                <div
+                  className={`${ui.flyMenuPanel} overflow-y-auto${blonkysFlatButtons ? ` ${KASSA_BLONKYS_FLY_MENU_CLASS}` : ''}`}
+                  style={{ width: 240, maxHeight: '85vh' }}
+                >
+                  <div
+                    className={`sticky top-0 rounded-t-2xl px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white ${
+                      blonkysFlatButtons
+                        ? KASSA_BLONKYS_FLY_MENU_HEADER_CLASS
+                        : kassaPosLuxury
+                          ? kassaPlateBgClass
+                          : 'bg-[#1e293b]'
+                    }`}
+                  >
+                    {t('adminLayout.menu')}
+                  </div>
+                  {modules.map(mod => (
+                    <div key={mod.rowKey} className={`border-b ${ui.flyMenuDivider} last:border-0`}>
+                      {(
+                        <button onClick={() => setHamburgerSubOpen(hamburgerSubOpen === mod.rowKey ? null : mod.rowKey)}
+                          className={`w-full flex items-center justify-between px-4 py-3 transition-colors ${hamburgerSubOpen === mod.rowKey ? ui.flyMenuRowActive : ui.flyMenuRowHover}`}>
+                          <span className={`font-semibold text-sm ${ui.flyMenuTextMuted}`}>
+                            {mod.labelKey ? t(mod.labelKey) : mod.label}
+                          </span>
+                          <svg className={`w-4 h-4 ${ui.flyMenuChevron}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <AccountMenuSessionBlock
+                    tenantSlug={tenant}
+                    onClose={() => {
+                      setHamburgerOpen(false)
+                      setHamburgerSubOpen(null)
+                    }}
+                  />
+                </div>
+                {/* Tweede popup rechts: sub-items */}
+                {hamburgerOpen && hamburgerSubOpen && activeMod && (
+                  <div
+                    className={`ml-2 overflow-y-auto self-start ${ui.flyMenuPanel}${blonkysFlatButtons ? ` ${KASSA_BLONKYS_FLY_MENU_CLASS}` : ''}`}
+                    style={{ width: 220, maxHeight: '85vh' }}
+                  >
+                    <div
+                      className={`sticky top-0 rounded-t-2xl px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white ${
+                        blonkysFlatButtons
+                          ? KASSA_BLONKYS_FLY_MENU_HEADER_CLASS
+                          : kassaPosLuxury
+                            ? kassaPlateBgClass
+                            : 'bg-[#1e293b]'
+                      }`}
+                    >
+                      {activeMod.labelKey ? t(activeMod.labelKey) : activeMod.label}
+                    </div>
+                    {activeMod.items.map(item => (
+                      <Link key={item.id} href={item.href} prefetch={item.href === baseUrl ? false : undefined} onClick={() => {
+                        setHamburgerOpen(false)
+                        setHamburgerSubOpen(null)
+                      }}
+                        className={`flex items-center px-4 py-3 ${ui.flyMenuRowHover} border-b ${ui.flyMenuDivider} text-sm ${ui.flyMenuTextMuted} transition-colors`}>
+                        <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
+                      </Link>
+                    ))}
+                    {activeMod.rowKey === 'account' && (
+                      <AccountMenuSessionBlock
+                        tenantSlug={tenant}
+                        onClose={() => { setHamburgerOpen(false); setHamburgerSubOpen(null) }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+        </div>
+
+        {kassaPosLuxury && !kassaTabletViewportChrome && !kassaSxga17HeaderRowSpeels ? (
+          <div
+            className={`pointer-events-none absolute inset-y-0 left-0 right-0 z-[15] flex items-center justify-center overflow-visible ${KASSA_LUXURY_HEADER_TENANT_OVERLAY_PADDING_DEFAULT}`}
+            aria-hidden={false}
+          >
+            <div
+              className={`pointer-events-auto flex w-full justify-center overflow-visible ${
+                kassaWide1024Chrome ? 'translate-x-[4cm]' : ''
+              }`}
+            >
+              {renderKassaTenantNameButton(
+                kassa15InchLayoutChrome
+                  ? 'text-base sm:text-lg'
+                  : 'text-lg sm:text-xl md:text-2xl lg:text-3xl min-[1800px]:!text-xl min-[1800px]:translate-x-6',
+                kassa15InchLayoutChrome
+                  ? 'max-w-[min(100%,16rem)]'
+                  : 'max-w-[min(100%,26rem)] sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,36rem)]',
+                true,
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {kassaPosLuxury && kassaTabletHeaderTenantCentered ? (
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 right-0 z-[24] flex items-center justify-center"
+            aria-hidden={false}
+          >
+            <div
+              data-testid="kassa-tablet-header-tenant-name"
+              className={`pointer-events-auto flex min-w-0 items-center justify-center px-1.5 ${
+                kassaIpad129Chrome
+                  ? 'max-w-[13rem] sm:max-w-[15rem]'
+                  : 'max-w-[11rem] sm:max-w-[12rem]'
+              }`}
+            >
+              {renderKassaTenantNameButton('text-base sm:text-lg', 'w-full')}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="relative z-20 flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
+        {!kassaPosLuxury && !kassaSxga17HeaderRowLight ? (
+        <div
+          className={`flex min-w-0 shrink-0 flex-col justify-center px-0.5 ${
+            kassa15InchLayoutChrome
+              ? 'ml-1 max-w-[5.25rem]'
+              : kassaCompactChrome
+              ? 'ml-2 max-w-[6.5rem]'
+              : 'ml-[1cm] max-w-[9rem] sm:max-w-[11rem] md:max-w-[14rem] lg:max-w-[16rem]'
+          }`}
+        >
+          {renderKassaTenantNameButton(
+            'text-base sm:text-lg md:text-xl',
+            'w-full',
+          )}
+        </div>
+        ) : null}
+
+        <div
+          className={`relative flex min-h-0 min-w-0 items-center ${
+            kassaSxga17HeaderRowLayout
+              ? 'ml-1 shrink-0'
+              : 'min-w-0 flex-1'
+          } ${
+            kassaSxga17HeaderRowLayout
+              ? ''
+              : kassa15InchLayoutChrome || kassaTabletViewportChrome
+                ? 'ml-1.5'
+                : kassaCompactChrome
+                  ? 'ml-[2cm]'
+                  : 'ml-[4cm]'
+          }`}
+        >
+          <nav
+            aria-label={t('kassaApp.quickLinksAria')}
+            className={`flex min-h-0 min-w-0 items-center justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              kassaSxga17HeaderRowLayout
+                ? 'max-w-none shrink-0 flex-nowrap gap-1'
+                : kassa15InchLayoutChrome
+                  ? 'min-w-0 flex-1 flex-nowrap gap-1'
+                  : 'min-w-0 flex-1 flex-nowrap gap-1.5 sm:gap-2'
+            }`}
+          >
+
+          {kassaReservationsNavEnabled && !kassaIpad10Chrome && (
+            <button
+              type="button"
+              onClick={() => {
+                acknowledgeOnlineReservationsNav()
+                setShowReservations(true)
+              }}
+              title={t('kassaApp.navReservations')}
+              className={`relative ${
+                onlineReservNavBlink
+                  ? `${kassaDarkHeaderBtnShell} animate-pulse bg-red-600 text-white shadow-lg ring-2 ring-red-400/80 hover:bg-red-700 active:bg-red-800`
+                  : headerQuickLinkBtnClass
+              }`}
+            >
+              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navReservations')}</span>
+              {(pendingReservCount > 0 || onlineReservNavBlink) && (
+                <span className="absolute -right-1 -top-1.5 flex h-7 min-w-[26px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1.5 text-sm font-black text-white shadow-lg sm:-right-2 sm:-top-2">
+                  {pendingReservCount > 0 ? pendingReservCount : '!'}
+                </span>
+              )}
+            </button>
+          )}
+
+          {!demoViewOnly && (
+            <button
+              type="button"
+              onClick={openKlantschermWindow}
+              title={t('kassaApp.customerDisplayHint')}
+              aria-hidden={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND}
+              tabIndex={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? -1 : 0}
+              className={`relative ${headerQuickLinkBtnClass} ${
+                KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? 'hidden': ''
+              }`}
+            >
+              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.openCustomerDisplay')}</span>
+            </button>
+          )}
+
+          {isAdminSubmenuEnabled('sm_orders_display', tenant, effectiveAccess, effectiveJson) &&
+            !kassaIpad10Chrome && (
+            <Link
+              href={shopDisplayNavHref}
+              title={t('kassaApp.navShopDisplay')}
+              className={headerQuickLinkBtnClass}
+            >
+              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navShopDisplay')}</span>
+            </Link>
+          )}
+
+          {isAdminSubmenuEnabled('sm_orders_keuken', tenant, effectiveAccess, effectiveJson) && (
+            <Link
+              href={keukenNavHref}
+              title={t('kassaApp.navKitchenDisplay')}
+              className={headerQuickLinkBtnClass}
+            >
+              <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.navKitchenDisplay')}</span>
+            </Link>
+          )}
+
+          {KASSA_UI_APPEARANCE_TOGGLE_ENABLED ? (
+            <KassaModePicker
+              layout={kassaLayout}
+              onSelect={setKassaLayout}
+              t={t}
+              triggerClassName={`${headerQuickLinkBtnClass} gap-0.5 sm:gap-1`}
+              labelClassName={kassaHeaderQuickLinkLabelClass}
+              panelClassName={`overflow-hidden rounded-xl border shadow-xl ${ui.flyMenuBorder} ${kassaPosLuxury ? kassaPlateBgClass : kassaAppearanceDark ? 'bg-[#151a21]' : 'bg-white'}`}
+              rowHoverClassName={ui.langRowHover}
+              rowActiveClassName={ui.langRowActive}
+              rowInactiveClassName={ui.langRowInactive}
+            />
+          ) : null}
+
+          {isOntbijthuisjeHotmixTenant(tenant) ? (
+            <a
+              href={ONTBIJTHUISJE_HOTMIX_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="kassa-hotmix-link"
+              title="Hotmix Radio"
+              className={`${headerQuickLinkBtnClass} gap-0.5 sm:gap-1`}
+            >
+              <span className={kassaHeaderQuickLinkLabelClass}>Hotmix Radio</span>
+            </a>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => openKassaHelp()}
+            className={
+              kassaPosLuxury
+                ? `${kassaHeaderQuickLinkShell} ${kassaPosButtonClass(kassaHelpOpen, posChrome)} ${kassaSpeelsTopChromeTextClass}`
+                : `${kassaHeaderQuickLinkShell} rounded-xl font-bold ${
+                    kassaHelpOpen
+                      ? kassaLight
+                        ? KASSA_LIGHT_BTN_FACE_ON
+                        : KASSA_CLASSIC_BTN_FACE_ON
+                      : kassaLight
+                        ? KASSA_LIGHT_BTN_FACE
+                        : KASSA_CLASSIC_BTN_FACE
+                  }`
+            }
+            title={t('kassaApp.helpVideoButton')}
+          >
+            <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.helpVideoButton')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-hidden={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND}
+            tabIndex={KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? -1 : 0}
+            className={`${headerQuickLinkBtnClass} ${
+              soundsOn || kassaAppearanceDark ? '' : 'bg-white/10 text-white hover:bg-white/20'
+            } ${KASSA_HEADER_HIDE_CUSTOMER_DISPLAY_AND_SOUND ? 'hidden': ''}`}
+            title={soundsOn ? t('kassaApp.soundOnTitle') : t('kassaApp.soundOffTitle')}
+          >
+            <span className={kassaHeaderQuickLinkLabelClass}>
+              {soundsOn ? t('kassaApp.soundOnTitle') : t('kassaApp.soundOffTitle')}
+            </span>
+          </button>
+
+          {isKassaAzertyOskManualOpenEnabled(tenant) &&
+          (kassaSxga17HeaderRowLight || kassaSxga17HeaderRowSpeels || !kassaPosLuxury) ? (
+            <KassaAzertyOskHeaderToggle
+              className={kassaHeaderQuickLinkShell}
+              labelClassName={kassaHeaderQuickLinkLabelClass}
+              resolveFaceClass={kassaAzertyOskHeaderFaceClass}
+            />
+          ) : null}
+
+          {activeKassaStaff && !demoViewOnly && (
+            <div className="flex max-w-[7rem] shrink-0 items-center rounded-md bg-emerald-600/90 px-1.5 py-1 text-[10px] font-bold text-white md:max-w-[10rem] md:text-xs">
+              <span className="truncate" title={activeKassaStaff.name}>
+                {activeKassaStaff.name}
+              </span>
+            </div>
+          )}
+          </nav>
+        </div>
+
+        {kassaSxga17HeaderRowLayout ? (
+          <div
+            data-testid="kassa-header-tenant-inline"
+            className="relative z-20 flex min-w-0 flex-1 items-center justify-start overflow-visible px-1.5 sm:px-2"
+          >
+            {renderKassaTenantNameButton(
+              KASSA_SXGA_LUXURY_HEADER_TENANT_NAME_SIZE_CLASS,
+              KASSA_SXGA_LUXURY_HEADER_TENANT_NAME_MAX_WIDTH_CLASS,
+              false,
+            )}
+          </div>
+        ) : null}
+
+        <div
+          className={`relative z-20 flex shrink-0 items-center gap-1 sm:gap-1.5 ${
+            kassaPosLuxury ? 'ml-auto' : ''
+          }`}
+        >
+          {isTheLagoonTenant(tenant) ? (
+            <button
+              type="button"
+              onClick={clearCart}
+              disabled={billLines.length === 0}
+              title={t('kassaApp.remove')}
+              aria-label={t('kassaApp.remove')}
+              className={
+                posChrome === 'speels'
+                  ? `${kassaDarkHeaderBtnShell} min-w-[5.25rem] px-4 sm:min-w-[5.75rem] sm:px-5 ${KASSA_HEADER_QUICK_LINK_LABEL} ${kassaSpeelsRedGlossButtonClass(false)} disabled:pointer-events-none disabled:opacity-45`
+                  : `${kassaDarkHeaderBtnShell} min-w-[5rem] px-4 ${KASSA_HEADER_QUICK_LINK_LABEL} ${kassaPosRemoveButtonClass(posChrome)} disabled:pointer-events-none disabled:opacity-45`
+              }
+            >
+              <span className="truncate">{t('kassaApp.remove')}</span>
+            </button>
+          ) : null}
+
+          {isKassaAzertyOskManualOpenEnabled(tenant) &&
+          kassaPosLuxury &&
+          !kassaSxga17HeaderRowSpeels ? (
+            <KassaAzertyOskHeaderToggle
+              className={kassaHeaderQuickLinkShell}
+              labelClassName={kassaHeaderQuickLinkLabelClass}
+              resolveFaceClass={kassaAzertyOskHeaderFaceClass}
+            />
+          ) : null}
+
+        <button
+          type="button"
+          onClick={() => setLogoutSoftwareConfirmOpen(true)}
+          title={t('kassaApp.logout')}
+          className={
+            kassaPosLuxury
+              ? `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} ${kassa15InchLayoutChrome ? kassaHeaderQuickLinkShell : kassaDarkHeaderBtnShell} ${
+                  posChrome === 'speels'
+                    ? kassaSpeelsRedGlossButtonClass(false)
+                    : `${kassaSpeelsBlackGlossButtonClass(true)} ${kassaSpeelsTopChromeTextClass}`
+                }`
+              : `relative z-20 ${KASSA_BLONKYS_KEEP_CHROME_CLASS} inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg px-1.5 py-1 font-bold transition-colors sm:gap-1 sm:px-2.5 sm:py-1.5 ${
+                  kassaLight
+                    ? `text-sm sm:text-[15px] ${KASSA_LIGHT_BTN_FACE}`
+                    : `text-[11px] sm:text-sm ${KASSA_CLASSIC_BTN_FACE}`
+                }`
+          }
+        >
+          <span className={kassaHeaderQuickLinkLabelClass}>{t('kassaApp.logout')}</span>
+        </button>
+        </div>
+        </div>
+
+      </div>
+
+      {/* ── Offline / PWA banner ── */}
+      {isOnline === false && (
+        <div className="flex-shrink-0 bg-red-700 text-white text-xs font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-1.5 px-4 text-center">
+          <span className="font-bold">{t('kassaApp.offlineModeActive')}</span>
+          <span className="opacity-95 font-normal">{t('kassaApp.offlineBanner')}</span>
+        </div>
+      )}
+      {installPrompt && !isInstalled && (
+        <div className="flex-shrink-0 bg-[#3C4D6B] text-white text-xs font-semibold flex items-center justify-between gap-2 py-1.5 px-4">
+          <span> {t('kassaApp.pwaInstallBanner')}</span>
+          <div className="flex gap-2">
+            <button onClick={handleInstallPWA} className={ui.pwaInstallBtn}>{t('kassaApp.install')}</button>
+            <button onClick={() => setInstallPrompt(null)} className="text-white/70 hover:text-white text-lg leading-none">×</button>
+          </div>
+        </div>
+      )}
+
+      {/* Categoriebalk: volle breedte (tot onder uitloggen), niet alleen middenkolom */}
+      <KassaRegisterCategoryStrip
+        categories={categories}
+        selectedCategory={selectedCategory}
+        categoryStripBarRef={kassaCategoryStripBarRef}
+        categoryStripRef={kassaCategoryStripRef}
+        ui={ui}
+        kassaAppearanceDark={kassaAppearanceDark}
+        kassaCompactChrome={kassaCompactChrome}
+        kassaPosLuxury={kassaPosLuxury}
+        posChrome={posChrome}
+        blonkysFlatButtons={blonkysFlatButtons}
+        kassaClassicDark={kassaClassicDark}
+        onCategoryClear={handleCategoryClear}
+        onCategorySelect={handleCategorySelect}
+      />
+
+      {/* ── Body: midden + rechts ── */}
+      <div className="flex min-h-0 flex-1 overflow-hidden w-full">
+
+        {/* ── Midden: categorieën / producten ── */}
+        <KassaRegisterMenuColumn
+          tenant={tenant}
+          kassaPlateBgClass={kassaPlateBgClass}
+          kassaAppearanceDark={kassaAppearanceDark}
+          kassaRecessTrayClass={kassaRecessTrayClass}
+          kassaLayout={kassaLayout}
+          kassaMenuScrollRef={kassaMenuScrollRef}
+          ui={ui}
+          menuLoading={menuLoading}
+          selectedCategory={selectedCategory}
+          categories={categories}
+          kassaSxgaDenseTiles={kassaSxgaDenseTiles}
+          kassaIpadMenuGridCap={kassaIpadMenuGridCap}
+          handleCategoryGridPointerDown={handleCategoryGridPointerDown}
+          handleCategoryGridPointerUp={handleCategoryGridPointerUp}
+          handleCategoryGridPointerCancel={handleCategoryGridPointerCancel}
+          handleCategoryGridClick={handleCategoryGridClick}
+          kassa15InchLayoutChrome={kassa15InchLayoutChrome}
+          kassaDefaultMenuGridColsClass={kassaDefaultMenuGridColsClass}
+          kassaMenuRowPx={kassaMenuRowPx}
+          kassaMenuClassicGridCols={kassaMenuClassicGridCols}
+          kassaCategoryGridRef={kassaCategoryGridRef}
+          categoryTileImageByCategoryId={categoryTileImageByCategoryId}
+          kassaPosLuxury={kassaPosLuxury}
+          kassaClassicDark={kassaClassicDark}
+          ohGreenClassicFlatTiles={ohGreenClassicFlatTiles}
+          productsInSelectedCategory={productsInSelectedCategory}
+          kassaProductGridRef={kassaProductGridRef}
+          handleProductGridPointerDown={handleProductGridPointerDown}
+          handleProductGridPointerUp={handleProductGridPointerUp}
+          handleProductGridPointerCancel={handleProductGridPointerCancel}
+          handleProductGridClick={handleProductGridClick}
+          cartQtyByProductId={cartQtyByProductId}
+          productIdsWithOptionsSet={productIdsWithOptionsSet}
+          kassaQuickMenuVisible={kassaQuickMenuVisible}
+          kassaQuickMenuActions={kassaQuickMenuActions}
+          isKassaQuickMenuActionEnabled={
+            isKassaQuickMenuActionEnabled as (action: KassaQuickMenuAction) => boolean
+          }
+          kassaQuickMenuPanelBtnClass={kassaQuickMenuPanelBtnClass}
+          openStaffClockModal={openStaffClockModal}
+          setShowNameAccountModal={setShowNameAccountModal}
+          printAgentSendContext={printAgentSendContext}
+        />
+
+        {/* ── Rechts: numpad / cart ── */}
+        {kassaSidebarNode}
+
       </div>
 
       <KassaStaffSalesPickModal
