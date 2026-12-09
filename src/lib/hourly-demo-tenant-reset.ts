@@ -25,7 +25,6 @@ const TABLES_DELETE_IN_ORDER = [
   'team_members',
   'reviews',
   'promotions',
-  'daily_sales',
   'tenant_kasboek_manual_lines',
   'timesheet_entries',
   'monthly_timesheets',

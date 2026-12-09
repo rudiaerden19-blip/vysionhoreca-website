@@ -134,8 +134,6 @@ export function demoUrlForPlatformCard(msgKey: string): string {
     case 'onlineScherm':
     case 'reservaties':
     case 'loonadministratie':
-    case 'bedrijfsanalyse':
-      return DEMO_KASSA_URL
     default:
       return DEMO_ORDER_SITE_URL
   }

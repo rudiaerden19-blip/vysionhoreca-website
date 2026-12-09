@@ -1,9 +1,9 @@
-# Generated 2026-12-09T22:48:45.405Z
+# Generated 2026-12-09T22:53:09.825Z
 # Review before delete — dynamic t() can miss keys.
-# Total unused leaves: 1837
+# Total unused leaves: 1779
 
 ## adminPages (202)
-## platform (85)
+## platform (82)
 ## winkelSite (70)
 ## pricing (65)
 ## admin (55)
@@ -19,7 +19,6 @@
 ## dpaPage (38)
 ## common (36)
 ## slaPage (36)
-## analysePage (35)
 ## sectorModal (33)
 ## ordersPage (30)
 ## trademarkPage (29)
@@ -38,7 +37,6 @@
 ## aupPage (22)
 ## paymentPage (22)
 ## kitchenDisplay (21)
-## analysisPage (20)
 ## ipPage (18)
 ## shopPage (18)
 ## checkoutPage (18)
@@ -289,9 +287,6 @@ adminPages.subscription.upgradePremiumSubtitle
 adminPages.subscription.upgradePremiumTitle
 
 ## platform
-platform.bedrijfsanalyse.body
-platform.bedrijfsanalyse.teaser
-platform.bedrijfsanalyse.title
 platform.bestelplatform.body
 platform.bestelplatform.features.dataAnalytics.body
 platform.bestelplatform.features.dataAnalytics.title
@@ -1110,43 +1105,6 @@ slaPage.sections.updates.content
 slaPage.sections.updates.title
 slaPage.title
 
-## analysePage
-analysePage.common.total
-analysePage.fixedCategories.ELECTRICITY
-analysePage.fixedCategories.GAS
-analysePage.fixedCategories.INSURANCE
-analysePage.fixedCategories.LEASING
-analysePage.fixedCategories.LOAN
-analysePage.fixedCategories.OTHER
-analysePage.fixedCategories.PERSONNEL
-analysePage.fixedCategories.RENT
-analysePage.fixedCategories.SUBSCRIPTIONS
-analysePage.fixedCategories.WATER
-analysePage.kassa.card
-analysePage.kassa.cardRevenue
-analysePage.kassa.cash
-analysePage.kassa.cashRevenue
-analysePage.kassa.clickNew
-analysePage.kassa.confirmDelete
-analysePage.kassa.date
-analysePage.kassa.editDay
-analysePage.kassa.monthTotal
-analysePage.kassa.newDay
-analysePage.kassa.noData
-analysePage.kassa.notes
-analysePage.kassa.orderCount
-analysePage.kassa.orders
-analysePage.kassa.subtitle
-analysePage.kassa.title
-analysePage.months
-analysePage.tabs.kassa
-analysePage.variableCategories.CLEANING
-analysePage.variableCategories.INGREDIENTS
-analysePage.variableCategories.MAINTENANCE
-analysePage.variableCategories.MARKETING
-analysePage.variableCategories.OTHER
-analysePage.variableCategories.PACKAGING
-
 ## sectorModal
 sectorModal.columns.horeca.items.andereHoreca
 sectorModal.columns.horeca.items.brasserie
@@ -1629,28 +1587,6 @@ kitchenDisplay.statusOpenCart
 kitchenDisplay.title
 kitchenDisplay.toMake
 kitchenDisplay.toPrepare
-
-## analysisPage
-analysisPage.charts.busiestHours
-analysisPage.charts.cost
-analysisPage.charts.fixedCostsBreakdown
-analysisPage.charts.noCosts
-analysisPage.charts.noData
-analysisPage.charts.online
-analysisPage.charts.orders
-analysisPage.charts.paymentMethods
-analysisPage.charts.pos
-analysisPage.charts.revenueByChannel
-analysisPage.stats.afterCosts
-analysisPage.stats.costItems
-analysisPage.stats.fixedCosts
-analysisPage.stats.netProfit
-analysisPage.stats.ofRevenue
-analysisPage.stats.orders
-analysisPage.stats.profitMargin
-analysisPage.stats.totalRevenue
-analysisPage.subtitle
-analysisPage.title
 
 ## ipPage
 ipPage.lastUpdated

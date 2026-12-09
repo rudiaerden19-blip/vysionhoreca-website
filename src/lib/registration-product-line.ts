@@ -62,7 +62,6 @@ const RETAIL_ADMIN_SUBMENUS = [
   'sm_rpt_rapporten',
   'sm_rpt_kasboek',
   'sm_rpt_z',
-  'sm_rpt_analyse',
 ] as const
 
 /**

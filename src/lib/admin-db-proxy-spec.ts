@@ -253,24 +253,6 @@ export const ADMIN_DB_TABLES: Record<string, AdminDbTableSpec> = {
   },
 
   // --- Kosten / kasboek ---
-  fixed_costs: {
-    tenantSlugColumn: 'tenant_slug',
-    allowedOps: ['insert', 'update', 'upsert', 'delete'],
-    forbiddenColumns: ['id', 'created_at'],
-    maxRows: 200,
-  },
-  variable_costs: {
-    tenantSlugColumn: 'tenant_slug',
-    allowedOps: ['insert', 'update', 'upsert', 'delete'],
-    forbiddenColumns: ['id', 'created_at'],
-    maxRows: 500,
-  },
-  business_targets: {
-    tenantSlugColumn: 'tenant_slug',
-    allowedOps: ['insert', 'update', 'upsert', 'delete'],
-    forbiddenColumns: ['id', 'created_at'],
-    maxRows: 50,
-  },
   tenant_kasboek_manual_lines: {
     tenantSlugColumn: 'tenant_slug',
     allowedOps: ['insert', 'update', 'delete'],
@@ -299,13 +281,6 @@ export const ADMIN_DB_TABLES: Record<string, AdminDbTableSpec> = {
     forbiddenColumns: ['id', 'created_at'],
     maxRows: 5,
   },
-  daily_sales: {
-    tenantSlugColumn: 'tenant_slug',
-    allowedOps: ['insert', 'update', 'upsert', 'delete'],
-    forbiddenColumns: ['id', 'created_at'],
-    maxRows: 100,
-  },
-
   // --- Floor plan ---
   floor_plan_tables: {
     tenantSlugColumn: 'tenant_slug',

@@ -26,7 +26,7 @@ export const TENANT_MODULE_LABELS: Record<TenantModuleId, string> = {
   online: 'Online platform (klanten, promoties, …)',
   reservaties: 'Reservaties',
   personeel: 'Personeel & uren',
-  rapporten: 'Rapporten, Z-rapport, analyse',
+  rapporten: 'Rapporten, Z-rapport, kasboek',
   website: 'Website & content (design, SEO, media, …)',
   account: 'Mijn account / abonnement',
 }
@@ -575,8 +575,7 @@ export function adminPathToModule(pathname: string, tenantSlug: string): AdminMo
   if (
     rest.startsWith('/rapporten') ||
     rest.startsWith('/kasboek') ||
-    rest.startsWith('/z-rapport') ||
-    rest.startsWith('/analyse')
+    rest.startsWith('/z-rapport')
   ) {
     return { kind: 'module', module: 'rapporten'}
   }

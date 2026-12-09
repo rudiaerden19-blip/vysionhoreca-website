@@ -55,7 +55,6 @@ const SHOP_PATHS = [
   '/admin/labels',
   '/admin/profiel',
   '/admin/betaling',
-  '/admin/analyse',
   '/admin/personeel',
   '/admin/uren',
   '/admin/online-status',

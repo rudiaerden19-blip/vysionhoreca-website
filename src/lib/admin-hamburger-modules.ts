@@ -23,8 +23,8 @@ import { jetonOverviewSubmenuVisible } from '@/lib/kassa-jeton-overview'
 /** Geen submenu’s meer geforceerd — alles via Modules-pagina. */
 export const SUBMENU_IDS_ALWAYS_ON = new Set<string>()
 
-/** GKS Z-rapport en bedrijfsanalyse — alleen bij actieve kassa-POS, niet online-only. */
-export const SUBMENU_IDS_REQUIRE_KASSA_POS = new Set(['sm_rpt_z', 'sm_rpt_analyse'])
+/** GKS Z-rapport — alleen bij actieve kassa-POS, niet online-only. */
+export const SUBMENU_IDS_REQUIRE_KASSA_POS = new Set(['sm_rpt_z'])
 
 export function isKassaPosOnlySubmenu(subId: string): boolean {
   return SUBMENU_IDS_REQUIRE_KASSA_POS.has(subId)
@@ -625,13 +625,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           label: 'Z-Rapporten (GKS)',
           labelKey: itemLabelKey('sm_rpt_z'),
           href: `${baseUrl}/z-rapport`,
-        },
-        {
-          id: 'sm_rpt_analyse',
-          icon: '',
-          label: 'Bedrijfsanalyse',
-          labelKey: itemLabelKey('sm_rpt_analyse'),
-          href: `${baseUrl}/analyse`,
         },
       ],
     },
