@@ -4095,61 +4095,6 @@
       "breakEvenNeeded": "距盈亏平衡还差€{amount}"
     }
   },
-  "salesPage": {
-    "title": "销售",
-    "subtitle": "分析收入和订单",
-    "periods": {
-      "today": "今天",
-      "week": "本周",
-      "month": "本月",
-      "year": "今年"
-    },
-    "periodLabels": {
-      "today": "今天",
-      "week": "本周",
-      "month": "本月",
-      "year": "今年"
-    },
-    "totalRevenue": "总收入",
-    "orders": "订单",
-    "completed": "已完成",
-    "avgOrder": "平均订单",
-    "perOrder": "每单",
-    "revenuePerDay": "每日收入",
-    "noSalesData": "暂无销售数据",
-    "topProducts": "热销产品",
-    "noProductsSold": "暂无售出产品",
-    "aboutStats": "关于统计",
-    "statsDescription": "这些统计基于所有订单。已取消的订单不计入。",
-    "days": [
-      "日",
-      "一",
-      "二",
-      "三",
-      "四",
-      "五",
-      "六"
-    ],
-    "retailMargin": {
-      "title": "单品毛利（零售收银）",
-      "subtitle": "填写进货价；售价从产品自动读取。每品选择增值税 — 单件利润 = 售价 − 进货价。",
-      "searchPlaceholder": "搜索产品…",
-      "empty": "目录中没有产品（与“产品”页相同列表）。",
-      "loadError": "无法加载毛利数据。",
-      "saveError": "保存失败。",
-      "migrationHint": "请在 Supabase 执行 retail margin 迁移。",
-      "colProduct": "产品",
-      "colPurchase": "进货价",
-      "colSale": "售价",
-      "colVat": "增值税",
-      "colProfit": "利润",
-      "profitPerPiece": "单件利润",
-      "profitAfterVat": "税后利润",
-      "exclShort": "不含税",
-      "formula": "含税利润 = 售价 − 进货价；不含税按所选税率计算。",
-      "totalHint": "列表中有进货价的 {count} 行利润合计：€{sum}。"
-    }
-  },
   "reservationsPage": {
     "title": "预订",
     "pending": "待处理",
@@ -6373,7 +6318,6 @@
       "sm_rpt_rapporten": "Reports",
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
-      "sm_rpt_verkoop": "Sales",
       "sm_rpt_jetons": "代币概览",
       "sm_rpt_kasboek": "数字现金账",
       "sm_inst_betaling": "Payment methods",
@@ -6614,7 +6558,6 @@
     "trayTileLogout": "退出账户",
     "trayTileAddProduct": "添加商品",
     "trayTilePhoneIntake": "手机扫描",
-    "trayTileSalesOverview": "销售概览",
     "trayTileClockInOut": "上下班打卡",
     "trayTileStaff": "员工",
     "trayTileLoyaltyNoCard": "无卡顾客",

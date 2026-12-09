@@ -4095,61 +4095,6 @@
       "breakEvenNeeded": "لا يزال مطلوب €{amount} للوصول للتعادل"
     }
   },
-  "salesPage": {
-    "title": "المبيعات",
-    "subtitle": "حلل إيراداتك وطلباتك",
-    "periods": {
-      "today": "اليوم",
-      "week": "أسبوع",
-      "month": "شهر",
-      "year": "سنة"
-    },
-    "periodLabels": {
-      "today": "اليوم",
-      "week": "هذا الأسبوع",
-      "month": "هذا الشهر",
-      "year": "هذه السنة"
-    },
-    "totalRevenue": "إجمالي الإيرادات",
-    "orders": "الطلبات",
-    "completed": "مكتمل",
-    "avgOrder": "متوسط الطلب",
-    "perOrder": "لكل طلب",
-    "revenuePerDay": "الإيرادات اليومية",
-    "noSalesData": "لا توجد بيانات مبيعات",
-    "topProducts": "أفضل المنتجات",
-    "noProductsSold": "لا توجد منتجات مباعة",
-    "aboutStats": "حول الإحصائيات",
-    "statsDescription": "تستند هذه الإحصائيات إلى جميع الطلبات. لا يتم احتساب الطلبات الملغاة.",
-    "days": [
-      "أحد",
-      "إثنين",
-      "ثلاثاء",
-      "أربعاء",
-      "خميس",
-      "جمعة",
-      "سبت"
-    ],
-    "retailMargin": {
-      "title": "هامش لكل منتج (كاشير التجزئة)",
-      "subtitle": "أدخل سعر الشراء. سعر البيع من المنتجات. ضريبة لكل صنف — الربح للوحدة = البيع − الشراء.",
-      "searchPlaceholder": "بحث عن منتج…",
-      "empty": "لا توجد منتجات في الكتالوج (نفس قائمة المنتجات).",
-      "loadError": "تعذر تحميل بيانات الهامش.",
-      "saveError": "فشل الحفظ.",
-      "migrationHint": "نفّذ ترحيل retail margin في Supabase.",
-      "colProduct": "منتج",
-      "colPurchase": "سعر الشراء",
-      "colSale": "سعر البيع",
-      "colVat": "ضريبة",
-      "colProfit": "ربح",
-      "profitPerPiece": "ربح لكل وحدة",
-      "profitAfterVat": "ربح بعد الضريبة",
-      "exclShort": "بدون ض.",
-      "formula": "الربح شامل = سعر البيع − سعر الشراء. بدون ضريبة حسب النسبة المختارة.",
-      "totalHint": "مجموع ربح الوحدة ({count} صفوف بسعر شراء): €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "الحجوزات",
     "pending": "قيد الانتظار",
@@ -6373,7 +6318,6 @@
       "sm_rpt_rapporten": "Reports",
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
-      "sm_rpt_verkoop": "Sales",
       "sm_rpt_jetons": "نظرة الرموز",
       "sm_rpt_kasboek": "دفتر الصندوق الرقمي",
       "sm_inst_betaling": "Payment methods",
@@ -6614,7 +6558,6 @@
     "trayTileLogout": "تسجيل خروج الحساب",
     "trayTileAddProduct": "إضافة منتج",
     "trayTilePhoneIntake": "مسح بالهاتف",
-    "trayTileSalesOverview": "نظرة عامة على المبيعات",
     "trayTileClockInOut": "تسجيل دخول/خروج",
     "trayTileStaff": "الموظفون",
     "trayTileLoyaltyNoCard": "عميل بدون بطاقة",

@@ -4095,61 +4095,6 @@
       "breakEvenNeeded": "Ancora €{amount} necessari per il break-even"
     }
   },
-  "salesPage": {
-    "title": "Vendite",
-    "subtitle": "Analizza ricavi e ordini",
-    "periods": {
-      "today": "Oggi",
-      "week": "Settimana",
-      "month": "Mese",
-      "year": "Anno"
-    },
-    "periodLabels": {
-      "today": "Oggi",
-      "week": "Questa settimana",
-      "month": "Questo mese",
-      "year": "Quest'anno"
-    },
-    "totalRevenue": "Ricavi totali",
-    "orders": "Ordini",
-    "completed": "completati",
-    "avgOrder": "Ordine medio",
-    "perOrder": "Per ordine",
-    "revenuePerDay": "Ricavi al giorno",
-    "noSalesData": "Nessun dato di vendita",
-    "topProducts": "Top prodotti",
-    "noProductsSold": "Nessun prodotto venduto",
-    "aboutStats": "Informazioni statistiche",
-    "statsDescription": "Queste statistiche si basano su tutti gli ordini. Gli ordini annullati non sono conteggiati.",
-    "days": [
-      "Dom",
-      "Lun",
-      "Mar",
-      "Mer",
-      "Gio",
-      "Ven",
-      "Sab"
-    ],
-    "retailMargin": {
-      "title": "Margine per prodotto (cassa retail)",
-      "subtitle": "Inserisci il prezzo di acquisto. Il prezzo di vendita viene dai prodotti. IVA per articolo — utile per unità = vendita − acquisto.",
-      "searchPlaceholder": "Cerca prodotto…",
-      "empty": "Nessun prodotto nel catalogo (stesso elenco di Prodotti).",
-      "loadError": "Impossibile caricare i margini.",
-      "saveError": "Salvataggio non riuscito.",
-      "migrationHint": "Eseguire la migrazione retail margin in Supabase (colonna retail_margin_btw_percentage).",
-      "colProduct": "Prodotto",
-      "colPurchase": "Prezzo acquisto",
-      "colSale": "Prezzo vendita",
-      "colVat": "IVA",
-      "colProfit": "Utile",
-      "profitPerPiece": "Utile per pezzo",
-      "profitAfterVat": "Utile dopo IVA",
-      "exclShort": "escl.",
-      "formula": "Utile ivato = prezzo vendita − prezzo acquisto. Escl. con IVA scelta.",
-      "totalHint": "Somma utile per unità ({count} righe con acquisto): €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Prenotazioni",
     "pending": "in attesa",
@@ -6373,7 +6318,6 @@
       "sm_rpt_rapporten": "Report",
       "sm_rpt_z": "Report Z (GKS)",
       "sm_rpt_analyse": "Analisi aziendale",
-      "sm_rpt_verkoop": "Vendite",
       "sm_rpt_jetons": "Riepilogo gettoni",
       "sm_rpt_kasboek": "Libro cassa digitale",
       "sm_inst_betaling": "Metodi di pagamento",
@@ -6614,7 +6558,6 @@
     "trayTileLogout": "Esci dall'account",
     "trayTileAddProduct": "Aggiungi prodotto",
     "trayTilePhoneIntake": "Scansiona con telefono",
-    "trayTileSalesOverview": "Panoramica vendite",
     "trayTileClockInOut": "Timbratura entrata/uscita",
     "trayTileStaff": "Collaboratori",
     "trayTileLoyaltyNoCard": "Cliente senza tessera",

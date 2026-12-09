@@ -4095,61 +4095,6 @@
       "breakEvenNeeded": "Aún faltan €{amount} para el punto de equilibrio"
     }
   },
-  "salesPage": {
-    "title": "Ventas",
-    "subtitle": "Analiza ingresos y pedidos",
-    "periods": {
-      "today": "Hoy",
-      "week": "Semana",
-      "month": "Mes",
-      "year": "Año"
-    },
-    "periodLabels": {
-      "today": "Hoy",
-      "week": "Esta semana",
-      "month": "Este mes",
-      "year": "Este año"
-    },
-    "totalRevenue": "Ingresos totales",
-    "orders": "Pedidos",
-    "completed": "completados",
-    "avgOrder": "Pedido prom.",
-    "perOrder": "Por pedido",
-    "revenuePerDay": "Ingresos por día",
-    "noSalesData": "Sin datos de ventas",
-    "topProducts": "Top productos",
-    "noProductsSold": "Sin productos vendidos",
-    "aboutStats": "Sobre las estadísticas",
-    "statsDescription": "Estas estadísticas se basan en todos los pedidos. Los pedidos cancelados no se cuentan.",
-    "days": [
-      "Zo",
-      "Ma",
-      "Di",
-      "Wo",
-      "Do",
-      "Vr",
-      "Za"
-    ],
-    "retailMargin": {
-      "title": "Margen por producto (TPV retail)",
-      "subtitle": "Introduce el precio de compra. El precio de venta se lee de tus productos. IVA por artículo — beneficio por unidad = venta − compra.",
-      "searchPlaceholder": "Buscar producto…",
-      "empty": "No hay productos en su catálogo (misma lista que Productos).",
-      "loadError": "No se pudieron cargar los márgenes.",
-      "saveError": "Error al guardar.",
-      "migrationHint": "Ejecuta la migración retail margin en Supabase (columna retail_margin_btw_percentage).",
-      "colProduct": "Producto",
-      "colPurchase": "Precio compra",
-      "colSale": "Precio venta",
-      "colVat": "IVA",
-      "colProfit": "Beneficio",
-      "profitPerPiece": "Beneficio por unidad",
-      "profitAfterVat": "Beneficio después de IVA",
-      "exclShort": "sin IVA",
-      "formula": "Beneficio con IVA = precio venta − precio compra. Sin IVA según el IVA elegido.",
-      "totalHint": "Suma beneficio por unidad ({count} líneas con compra): €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Reservas",
     "pending": "pendiente",
@@ -6373,7 +6318,6 @@
       "sm_rpt_rapporten": "Informes",
       "sm_rpt_z": "Informes Z (GKS)",
       "sm_rpt_analyse": "Análisis del negocio",
-      "sm_rpt_verkoop": "Ventas",
       "sm_rpt_jetons": "Resumen de fichas",
       "sm_rpt_kasboek": "Libro de caja digital",
       "sm_inst_betaling": "Métodos de pago",
@@ -6614,7 +6558,6 @@
     "trayTileLogout": "Cerrar sesión",
     "trayTileAddProduct": "Añadir producto",
     "trayTilePhoneIntake": "Escanear con móvil",
-    "trayTileSalesOverview": "Resumen de ventas",
     "trayTileClockInOut": "Fichar entrada/salida",
     "trayTileStaff": "Empleados",
     "trayTileLoyaltyNoCard": "Cliente sin tarjeta",

@@ -3595,61 +3595,6 @@
       "breakEvenNeeded": "Encore €{amount} nécessaires pour atteindre le seuil"
     }
   },
-  "salesPage": {
-    "title": "Ventes",
-    "subtitle": "Analysez votre CA et commandes",
-    "periods": {
-      "today": "Aujourd'hui",
-      "week": "Semaine",
-      "month": "Mois",
-      "year": "Année"
-    },
-    "periodLabels": {
-      "today": "Aujourd'hui",
-      "week": "Cette semaine",
-      "month": "Ce mois",
-      "year": "Cette année"
-    },
-    "totalRevenue": "CA total",
-    "orders": "Commandes",
-    "completed": "terminées",
-    "avgOrder": "Commande moy.",
-    "perOrder": "Par commande",
-    "revenuePerDay": "CA par jour",
-    "noSalesData": "Pas de données de vente",
-    "topProducts": "Top produits",
-    "noProductsSold": "Aucun produit vendu",
-    "aboutStats": "À propos des statistiques",
-    "statsDescription": "Ces statistiques sont basées sur toutes les commandes. Les commandes annulées ne sont pas comptées.",
-    "days": [
-      "Dim",
-      "Lun",
-      "Mar",
-      "Mer",
-      "Jeu",
-      "Ven",
-      "Sam"
-    ],
-    "retailMargin": {
-      "title": "Marge par produit (caisse retail)",
-      "subtitle": "Saisissez le prix d'achat. Le prix de vente vient de vos produits. TVA par article — marge par unité = vente − achat.",
-      "searchPlaceholder": "Rechercher un article…",
-      "empty": "Aucun produit dans votre catalogue (même liste que Produits).",
-      "loadError": "Impossible de charger les marges.",
-      "saveError": "Échec de l'enregistrement.",
-      "migrationHint": "Exécutez la migration retail margin dans Supabase (colonne retail_margin_btw_percentage).",
-      "colProduct": "Produit",
-      "colPurchase": "Prix d'achat",
-      "colSale": "Prix de vente",
-      "colVat": "TVA",
-      "colProfit": "Marge",
-      "profitPerPiece": "Marge par unité",
-      "profitAfterVat": "Marge après TVA",
-      "exclShort": "HT",
-      "formula": "Marge TTC = prix de vente − prix d'achat. HT selon la TVA choisie.",
-      "totalHint": "Somme des marges unitaires ({count} lignes avec prix d'achat) : €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Réservations",
     "pending": "en attente",
@@ -6396,7 +6341,6 @@
       "sm_rpt_rapporten": "Rapports",
       "sm_rpt_z": "Rapports Z (GKS)",
       "sm_rpt_analyse": "Analyse d’activité",
-      "sm_rpt_verkoop": "Ventes",
       "sm_rpt_jetons": "Aperçu des jetons",
       "sm_rpt_kasboek": "Livre de caisse numérique",
       "sm_inst_betaling": "Moyens de paiement",
@@ -6637,7 +6581,6 @@
     "trayTileLogout": "Déconnexion du compte",
     "trayTileAddProduct": "Ajouter un produit",
     "trayTilePhoneIntake": "Scanner au téléphone",
-    "trayTileSalesOverview": "Aperçu des ventes",
     "trayTileClockInOut": "Pointer entrée/sortie",
     "trayTileStaff": "Employés",
     "trayTileLoyaltyNoCard": "Client sans carte",

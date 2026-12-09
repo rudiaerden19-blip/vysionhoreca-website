@@ -4696,61 +4696,6 @@
       "breakEvenNeeded": "Still need €{amount} to reach break-even"
     }
   },
-  "salesPage": {
-    "title": "Sales",
-    "subtitle": "Analyze your revenue and orders",
-    "periods": {
-      "today": "Today",
-      "week": "Week",
-      "month": "Month",
-      "year": "Year"
-    },
-    "periodLabels": {
-      "today": "Today",
-      "week": "This week",
-      "month": "This month",
-      "year": "This year"
-    },
-    "totalRevenue": "Total revenue",
-    "orders": "Orders",
-    "completed": "completed",
-    "avgOrder": "Avg. order",
-    "perOrder": "Per order",
-    "revenuePerDay": "Revenue per day",
-    "noSalesData": "No sales data for this period yet",
-    "topProducts": "Top products",
-    "noProductsSold": "No products sold in this period yet",
-    "aboutStats": "About these statistics",
-    "statsDescription": "These statistics are calculated based on all orders in your system. Cancelled orders are not included. The data is updated in real-time when new orders come in.",
-    "days": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
-    ],
-    "retailMargin": {
-      "title": "Margin per product (retail POS)",
-      "subtitle": "Enter purchase price here. Selling price is read from your products. Pick VAT per item — profit per unit = sale − purchase.",
-      "searchPlaceholder": "Search product…",
-      "empty": "No products in your catalog (same list as Products).",
-      "loadError": "Could not load margin data.",
-      "saveError": "Save failed.",
-      "migrationHint": "Run the retail margin migration in Supabase (column retail_margin_btw_percentage).",
-      "colProduct": "Product",
-      "colPurchase": "Purchase price",
-      "colSale": "Selling price",
-      "colVat": "VAT",
-      "colProfit": "Profit",
-      "profitPerPiece": "Profit per unit",
-      "profitAfterVat": "Profit after VAT",
-      "exclShort": "excl.",
-      "formula": "Profit incl. = selling price − purchase price (as entered). Excl. uses the selected VAT rate.",
-      "totalHint": "Sum of profit per unit ({count} lines with purchase price in list): €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Reservations",
     "pending": "pending",
@@ -6332,7 +6277,6 @@
       "sm_rpt_rapporten": "Reports",
       "sm_rpt_z": "Z-reports (GKS)",
       "sm_rpt_analyse": "Business analysis",
-      "sm_rpt_verkoop": "Sales",
       "sm_rpt_jetons": "Token overview",
       "sm_rpt_kasboek": "Digital cash book",
       "sm_inst_betaling": "Payment methods",
@@ -6573,7 +6517,6 @@
     "trayTileLogout": "Log out account",
     "trayTileAddProduct": "Add product",
     "trayTilePhoneIntake": "Scan with phone",
-    "trayTileSalesOverview": "Sales overview",
     "trayTileClockInOut": "Clock in/out",
     "trayTileStaff": "Staff",
     "trayTileLoyaltyNoCard": "Customer without card",

@@ -3595,61 +3595,6 @@
       "breakEvenNeeded": "Noch €{amount} nötig um Break-even zu erreichen"
     }
   },
-  "salesPage": {
-    "title": "Verkauf",
-    "subtitle": "Analysieren Sie Umsatz und Bestellungen",
-    "periods": {
-      "today": "Heute",
-      "week": "Woche",
-      "month": "Monat",
-      "year": "Jahr"
-    },
-    "periodLabels": {
-      "today": "Heute",
-      "week": "Diese Woche",
-      "month": "Dieser Monat",
-      "year": "Dieses Jahr"
-    },
-    "totalRevenue": "Gesamtumsatz",
-    "orders": "Bestellungen",
-    "completed": "abgeschlossen",
-    "avgOrder": "Ø Bestellung",
-    "perOrder": "Pro Bestellung",
-    "revenuePerDay": "Umsatz pro Tag",
-    "noSalesData": "Noch keine Verkaufsdaten",
-    "topProducts": "Top Produkte",
-    "noProductsSold": "Noch keine Produkte verkauft",
-    "aboutStats": "Über diese Statistiken",
-    "statsDescription": "Diese Statistiken basieren auf allen Bestellungen. Stornierte Bestellungen werden nicht gezählt.",
-    "days": [
-      "Zo",
-      "Ma",
-      "Di",
-      "Wo",
-      "Do",
-      "Vr",
-      "Za"
-    ],
-    "retailMargin": {
-      "title": "Marge pro Produkt (Einzelhandel-Kasse)",
-      "subtitle": "Einkaufspreis hier eingeben. Verkaufspreis kommt aus den Produkten. MwSt. pro Artikel — Gewinn pro Stück = Verkauf − Einkauf.",
-      "searchPlaceholder": "Artikel suchen…",
-      "empty": "Keine Produkte in Ihrem Katalog (gleiche Liste wie Produkte).",
-      "loadError": "Margendaten konnten nicht geladen werden.",
-      "saveError": "Speichern fehlgeschlagen.",
-      "migrationHint": "Retail-Margin-Migration in Supabase ausführen (Spalte retail_margin_btw_percentage).",
-      "colProduct": "Produkt",
-      "colPurchase": "Einkaufspreis",
-      "colSale": "Verkaufspreis",
-      "colVat": "MwSt.",
-      "colProfit": "Gewinn",
-      "profitPerPiece": "Gewinn pro Stück",
-      "profitAfterVat": "Gewinn nach MwSt.",
-      "exclShort": "exkl.",
-      "formula": "Gewinn inkl. = Verkaufspreis − Einkaufspreis. Exkl. mit gewählter MwSt.",
-      "totalHint": "Summe Gewinn pro Stück ({count} Zeilen mit Einkaufspreis): €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Reservierungen",
     "pending": "ausstehend",
@@ -6396,7 +6341,6 @@
       "sm_rpt_rapporten": "Berichte",
       "sm_rpt_z": "Z-Berichte (GKS)",
       "sm_rpt_analyse": "Unternehmensanalyse",
-      "sm_rpt_verkoop": "Verkauf",
       "sm_rpt_jetons": "Jetons-Übersicht",
       "sm_rpt_kasboek": "Digitales Kassenbuch",
       "sm_inst_betaling": "Zahlungsarten",
@@ -6637,7 +6581,6 @@
     "trayTileLogout": "Konto abmelden",
     "trayTileAddProduct": "Produkt hinzufügen",
     "trayTilePhoneIntake": "Mit Handy scannen",
-    "trayTileSalesOverview": "Verkaufsübersicht",
     "trayTileClockInOut": "Ein-/ausstempeln",
     "trayTileStaff": "Mitarbeiter",
     "trayTileLoyaltyNoCard": "Kunde ohne Karte",
