@@ -609,7 +609,7 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
         {
           id: 'sm_rpt_overzicht',
           icon: '',
-          label: 'Overzicht omzet',
+          label: 'Omzet',
           labelKey: itemLabelKey('sm_rpt_overzicht'),
           href: `${baseUrl}/rapporten/overzicht`,
         },

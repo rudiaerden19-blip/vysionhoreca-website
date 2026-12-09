@@ -114,6 +114,7 @@ export {
   fetchAllOrdersInCreatedAtRange,
   fetchAllTenantOrdersInCreatedAtRange,
   fetchAllTenantOrdersForDashboard,
+  fetchTenantOrdersForOmzetOverview,
   fetchAllOrdersForRapporten,
   getOrders,
   getOrderWithItems,

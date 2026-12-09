@@ -186,6 +186,21 @@ export async function fetchAllTenantOrdersForDashboard(
   return fetchAllTenantOrdersNewestFirst(tenantSlug, '*')
 }
 
+/** Omzet-overzicht: beperkt venster (sneller dan volledige tabel). */
+export async function fetchTenantOrdersForOmzetOverview(
+  tenantSlug: string,
+  startUTC: string,
+  endUTC: string,
+): Promise<Record<string, unknown>[]> {
+  const { OMZET_OVERVIEW_ORDER_COLS } = await import('@/lib/omzet-payments-table')
+  return fetchAllTenantOrdersInCreatedAtRange(
+    tenantSlug,
+    startUTC,
+    endUTC,
+    OMZET_OVERVIEW_ORDER_COLS,
+  )
+}
+
 /** Rapporten-UI: alle orders (nieuwste eerst), zonder 3000-limiet. */
 export async function fetchAllOrdersForRapporten(
   tenantSlug: string,

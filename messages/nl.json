@@ -1726,6 +1726,48 @@
     "loading": "Laden...",
     "signOut": "Uitloggen"
   },
+  "adminDashboard": {
+    "welcome": "Welkom",
+    "welcomeBack": "Welkom terug!",
+    "subtitle": "Hier is een overzicht van je zaak vandaag.",
+    "viewAll": "Bekijk alles",
+    "stats": {
+      "ordersToday": "Bestellingen vandaag",
+      "revenueToday": "Omzet vandaag",
+      "pendingOrders": "Wachtende bestellingen",
+      "rating": "Beoordeling",
+      "reviews": "reviews",
+      "vsYesterday": "vs gisteren",
+      "actionRequired": "Actie vereist",
+      "allProcessed": "Alles verwerkt"
+    },
+    "recentOrders": {
+      "title": "Recente bestellingen",
+      "noOrders": "Nog geen bestellingen"
+    },
+    "thisWeek": {
+      "title": "Deze week",
+      "totalOrders": "Totaal bestellingen",
+      "totalRevenue": "Totaal omzet",
+      "avgOrder": "Gemiddelde bestelling"
+    },
+    "status": {
+      "pending": "Nieuw",
+      "confirmed": "Bevestigd",
+      "preparing": "In bereiding",
+      "ready": "Klaar",
+      "delivered": "Bezorgd",
+      "completed": "Afgerond",
+      "cancelled": "Geannuleerd"
+    },
+    "time": {
+      "justNow": "Zojuist",
+      "minAgo": "min geleden",
+      "hoursAgo": "uur geleden",
+      "dayAgo": "dag geleden",
+      "daysAgo": "dagen geleden"
+    }
+  },
   "dashboardPage": {
     "title": "Dashboard Overzicht",
     "welcome": "Welkom terug! Hier is een overzicht van je zaak.",
@@ -5453,7 +5495,7 @@
       "sm_orders_display": "Online Scherm",
       "sm_orders_keuken": "Keuken Scherm",
       "sm_online_shop_preview": "Bekijk je Shop",
-      "sm_rpt_overzicht": "Overzicht omzet",
+      "sm_rpt_overzicht": "Omzet",
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_jetons": "Overzicht jetons",
       "sm_rpt_kasboek": "Digitale kasboek",

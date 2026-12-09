@@ -7,15 +7,23 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useLanguage } from '@/i18n'
 import {
-  fetchAllTenantOrdersForDashboard,
+  fetchTenantOrdersForOmzetOverview,
   getOpeningHours,
   getTenantSettings,
   isActiveTenantOrderStatus,
+  orderCountsTowardRevenueAndZReport,
   shopMustHideUnpaidOnlineWebshopOrder,
   type Order,
 } from '@/lib/admin-api'
 import { getDateBoundsForBelgium, getBelgiumDateString } from '@/lib/belgium-date-bounds'
-import { getDashboardFiscalPeriodStats } from '@/lib/revenue-fiscal-stats'
+import {
+  aggregateRevenueByFiscalDay,
+  fetchRangeUtcForFiscalDays,
+  getCurrentFiscalReportDate,
+  getDashboardFiscalPeriodStats,
+  listFiscalDaysEndingAt,
+} from '@/lib/revenue-fiscal-stats'
+import { OmzetPaymentsPanel } from '@/components/omzet/OmzetPaymentsPanel'
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
 import {
   tenantShouldLoadOrderDashboardData,
@@ -35,6 +43,8 @@ interface DashboardStats {
   yesterdayRevenue: number
   weekOrders: number
   weekRevenue: number
+  monthOrders: number
+  monthRevenue: number
   pendingOrders: number
   averageRating: number
   totalReviews: number
@@ -80,11 +90,14 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     yesterdayRevenue: 0,
     weekOrders: 0,
     weekRevenue: 0,
+    monthOrders: 0,
+    monthRevenue: 0,
     pendingOrders: 0,
     averageRating: 0,
     totalReviews: 0,
   })
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
+  const [omzetOrders, setOmzetOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
   // Haal de business name op
@@ -139,11 +152,20 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     let pendingOrders = 0
     let recentOrdersData: RecentOrder[] = []
 
+    let monthOrdersCount = 0
+    let monthRevenue = 0
+
     if (loadOrders) {
-      const allOrdersList = (await fetchAllTenantOrdersForDashboard(
-        params.tenant,
-      )) as unknown as Order[]
       const hours = await getOpeningHours(params.tenant)
+      const fiscalToday = getCurrentFiscalReportDate(today, hours)
+      const windowDays = listFiscalDaysEndingAt(fiscalToday, 62)
+      const { startUTC, endUTC } = fetchRangeUtcForFiscalDays(windowDays, hours)
+      const allOrdersList = (await fetchTenantOrdersForOmzetOverview(
+        params.tenant,
+        startUTC,
+        endUTC,
+      )) as unknown as Order[]
+      setOmzetOrders(allOrdersList)
 
       const fiscalStats = getDashboardFiscalPeriodStats(allOrdersList, today, hours)
       todayOrdersCount = fiscalStats.todayOrders
@@ -152,6 +174,19 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       yesterdayRevenue = fiscalStats.yesterdayRevenue
       weekOrdersCount = fiscalStats.weekOrders
       weekRevenue = fiscalStats.weekRevenue
+
+      const monthPrefix = fiscalToday.slice(0, 7)
+      const byDay = aggregateRevenueByFiscalDay(
+        allOrdersList,
+        orderCountsTowardRevenueAndZReport,
+        hours,
+      )
+      for (const [ymd, totals] of byDay) {
+        if (!ymd.startsWith(monthPrefix)) continue
+        monthOrdersCount += totals.orders
+        monthRevenue += totals.revenue
+      }
+      monthRevenue = Math.round(monthRevenue * 100) / 100
 
       pendingOrders = allOrdersList.filter((o) => {
         if (!isActiveTenantOrderStatus(o.status)) return false
@@ -174,6 +209,8 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
         items: o.items || [],
       }))
 
+    } else {
+      setOmzetOrders([])
     }
 
     let totalReviews = 0
@@ -198,6 +235,8 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       yesterdayRevenue,
       weekOrders: weekOrdersCount,
       weekRevenue,
+      monthOrders: monthOrdersCount,
+      monthRevenue,
       pendingOrders,
       averageRating: Math.round(averageRating * 10) / 10,
       totalReviews,
@@ -488,29 +527,55 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
         </motion.div>
       </div>
 
-      {/* Weekly Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8 }}
-        className="mt-6 rounded-2xl bg-black p-6 text-white"
-      >
-        <h2 className="text-lg font-semibold mb-4">{t('adminDashboard.thisWeek.title')}</h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          <div>
-            <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalOrders')}</p>
-            <p className="text-3xl font-bold">{stats.weekOrders}</p>
+      {/* Week + maand */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+          className="rounded-2xl bg-black p-6 text-white"
+        >
+          <h2 className="text-lg font-semibold mb-4">{t('adminDashboard.thisWeek.title')}</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            <div>
+              <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalOrders')}</p>
+              <p className="text-3xl font-bold">{stats.weekOrders}</p>
+            </div>
+            <div>
+              <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalRevenue')}</p>
+              <p className="text-3xl font-bold">€{stats.weekRevenue.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.avgOrder')}</p>
+              <p className="text-3xl font-bold">
+                €{stats.weekOrders > 0 ? (stats.weekRevenue / stats.weekOrders).toFixed(2) : '0.00'}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalRevenue')}</p>
-            <p className="text-3xl font-bold">€{stats.weekRevenue.toFixed(2)}</p>
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.85 }}
+          className={`${cardSurface}`}
+        >
+          <h2 className={`text-lg font-semibold mb-4 ${photoFg}`}>Deze maand</h2>
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <p className={statLabelClass}>Bestellingen</p>
+              <p className={`text-3xl font-bold ${photoFg}`}>{stats.monthOrders}</p>
+            </div>
+            <div>
+              <p className={statLabelClass}>Omzet</p>
+              <p className={`text-3xl font-bold ${photoFg}`}>€{stats.monthRevenue.toFixed(2)}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.avgOrder')}</p>
-            <p className="text-3xl font-bold">€{stats.weekOrders > 0 ? (stats.weekRevenue / stats.weekOrders).toFixed(2) : '0.00'}</p>
-          </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
+
+      {tenantShouldLoadOrderDashboardData(moduleAccess) ? (
+        <OmzetPaymentsPanel orders={omzetOrders} />
+      ) : null}
       </div>
     </div>
   )
