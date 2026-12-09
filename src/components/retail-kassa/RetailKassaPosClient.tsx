@@ -216,13 +216,6 @@ const RETAIL_GRAY_TRAY_TILES: RetailGrayTrayTile[] = [
     submenuIds: ['sm_retail_product_intake', 'sm_retail_kassa_producten'],
   },
   {
-    key: 'salesOverview',
-    kind: 'link',
-    hrefSuffix: '/verkoop',
-    labelKey: 'retailKassaPage.trayTileSalesOverview',
-    submenuIds: ['sm_rpt_verkoop'],
-  },
-  {
     key: 'clock',
     kind: 'link',
     hrefSuffix: '/inklokken',

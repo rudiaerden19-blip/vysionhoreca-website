@@ -4696,61 +4696,6 @@
       "breakEvenNeeded": "Nog €{amount} nodig om break-even te bereiken"
     }
   },
-  "salesPage": {
-    "title": "Verkoop",
-    "subtitle": "Analyseer je omzet en bestellingen",
-    "periods": {
-      "today": "Vandaag",
-      "week": "Week",
-      "month": "Maand",
-      "year": "Jaar"
-    },
-    "periodLabels": {
-      "today": "Vandaag",
-      "week": "Deze week",
-      "month": "Deze maand",
-      "year": "Dit jaar"
-    },
-    "totalRevenue": "Totale omzet",
-    "orders": "Bestellingen",
-    "completed": "afgerond",
-    "avgOrder": "Gem. bestelling",
-    "perOrder": "Per bestelling",
-    "revenuePerDay": "Omzet per dag",
-    "noSalesData": "Nog geen verkoopdata voor deze periode",
-    "topProducts": "Top producten",
-    "noProductsSold": "Nog geen producten verkocht in deze periode",
-    "aboutStats": "Over deze statistieken",
-    "statsDescription": "Deze statistieken worden berekend op basis van alle bestellingen in je systeem. Geannuleerde bestellingen worden niet meegeteld. De data wordt real-time bijgewerkt wanneer er nieuwe bestellingen binnenkomen.",
-    "days": [
-      "Zo",
-      "Ma",
-      "Di",
-      "Wo",
-      "Do",
-      "Vr",
-      "Za"
-    ],
-    "retailMargin": {
-      "title": "Marge per product (winkelkassa)",
-      "subtitle": "Aankoopprijs vul je hier in. De verkoopprijs leest het systeem af van je producten. Kies BTW per artikel — winst per stuk = verkoop − aankoop.",
-      "searchPlaceholder": "Zoek artikel…",
-      "empty": "Geen producten in je catalogus (zelfde lijst als Producten).",
-      "loadError": "Margegegevens konden niet geladen worden.",
-      "saveError": "Opslaan mislukt.",
-      "migrationHint": "Voer de retail-marge migratie uit in Supabase (kolom retail_margin_btw_percentage).",
-      "colProduct": "Product",
-      "colPurchase": "Aankoopprijs",
-      "colSale": "Verkoopprijs",
-      "colVat": "BTW",
-      "colProfit": "Winst",
-      "profitPerPiece": "Winst per stuk",
-      "profitAfterVat": "Winst na BTW",
-      "exclShort": "excl.",
-      "formula": "Winst incl. = verkoopprijs − aankoopprijs (beide zoals ingevuld). Excl. gebruikt de gekozen BTW.",
-      "totalHint": "Som winst per stuk (alleen regels met aankoopprijs) over {count} artikelen in lijst: €{sum}."
-    }
-  },
   "reservationsPage": {
     "title": "Reserveringen",
     "pending": "wachtend",
@@ -6332,7 +6277,6 @@
       "sm_rpt_rapporten": "Rapportages",
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_analyse": "Bedrijfsanalyse",
-      "sm_rpt_verkoop": "Verkoop",
       "sm_rpt_jetons": "Overzicht jetons",
       "sm_rpt_kasboek": "Digitale kasboek",
       "sm_inst_betaling": "Betaalmethodes",
@@ -6506,7 +6450,6 @@
     "trayTileLogout": "Account uitloggen",
     "trayTileAddProduct": "Product toevoegen",
     "trayTilePhoneIntake": "Scan met telefoon",
-    "trayTileSalesOverview": "Overzicht verkoop",
     "trayTileClockInOut": "In/uitklokken",
     "trayTileStaff": "Medewerkers",
     "trayTileLoyaltyNoCard": "Klant zonder kaart",
