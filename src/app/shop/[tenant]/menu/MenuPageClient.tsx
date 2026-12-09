@@ -144,11 +144,6 @@ const MenuProductCard = memo(function MenuProductCard({
         )}
 
         <div className="absolute top-3 left-3 z-[6] flex gap-2">
-          {item.is_popular && (
-            <span style={{ backgroundColor: primaryColor }} className="text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md">
-               POPULAIR
-            </span>
-          )}
           {item.is_promo && item.promo_price != null && (
             <span className="bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md">PROMO</span>
           )}
@@ -527,8 +522,6 @@ export default function MenuPageClient({
       const promoEnabled = !lite && tenantData?.promotions_enabled !== false
       if (promoEnabled && promotionsData.length > 0) {
         setActiveCategory('promo')
-      } else if (items.some(i => i.is_popular)) {
-        setActiveCategory('popular')
       } else if (categoriesData.length > 0) {
         setActiveCategory(categoriesData[0].id || 'all')
       } else {
@@ -802,19 +795,6 @@ export default function MenuPageClient({
                  {t('menuPage.promotions')}
               </button>
             )}
-            {menuItems.some(i => i.is_popular) && (
-              <button
-                onClick={() => handleCategoryChange('popular')}
-                style={activeCategory === 'popular'? { backgroundColor: primaryColor } : {}}
-                className={`rounded-full font-medium whitespace-nowrap touch-manipulation ${lite ? 'min-h-[52px] px-6 py-3 text-base active:opacity-90': 'px-5 py-2.5 transition-colors active:scale-95 shadow-[0_4px_14px_rgba(0,0,0,0.35)]'} ${
-                  activeCategory === 'popular'
-                    ? 'text-white'
-                    : `${theme.pill} ${theme.pillHover}`
-                }`}
-              >
-                 {t('menuPage.popular')}
-              </button>
-            )}
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -930,41 +910,6 @@ export default function MenuPageClient({
           </section>
         )}
 
-        {/* Populair sectie */}
-        {menuItems.some(i => i.is_popular) && (
-          <section 
-            ref={setSectionRef('popular')} 
-            data-category-id="popular"
-            className="scroll-mt-32"
-          >
-            <div className="flex items-center gap-0 mb-5 rounded-xl overflow-hidden shadow-sm">
-              <span className="w-3 self-stretch flex-shrink-0" style={{ backgroundColor: primaryColor }}></span>
-              <div className="relative flex-1 px-4 py-3 flex items-center gap-2 overflow-hidden" style={{ backgroundColor: primaryColor + '35'}}>
-                <h2 className={`text-xl font-bold ${theme.text} flex items-center gap-2`}>
-                  <span className="text-2xl"></span> {t('menuPage.popular')}
-                </h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-              {[...menuItems.filter(i => i.is_popular)]
-                .sort(compareMenuProductsBySortOrder)
-                .map((item) => (
-                <MenuProductCard
-                  key={`popular-${item.id}`}
-                  item={item}
-                  imageDisplayModeDefault={imageDisplayMode}
-                  primaryColor={primaryColor}
-                  theme={cardTheme}
-                  hasLinkedOptions={productsWithOptionsSet.has(item.id)}
-                  onSelect={selectProduct}
-                  t={t}
-                  lite={lite}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* Categorie secties */}
         {categories.map((category) => {
           const categoryItems = [...menuItems.filter(i => i.category_id === category.id)].sort(
@@ -1053,11 +998,6 @@ export default function MenuPageClient({
                 >
                   <span className={lite ? 'text-3xl': 'text-2xl'}>×</span>
                 </button>
-                <div className="absolute bottom-4 left-4 flex gap-2">
-                  {selectedItem.is_popular && (
-                    <span style={{ backgroundColor: primaryColor }} className="text-white text-sm font-bold px-3 py-1 rounded-full"> POPULAIR</span>
-                  )}
-                </div>
               </div>
                 )
               })()}

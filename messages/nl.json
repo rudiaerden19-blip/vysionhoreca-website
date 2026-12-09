@@ -2345,10 +2345,6 @@
       "title": "Recente bestellingen",
       "noOrders": "Nog geen bestellingen"
     },
-    "popularItems": {
-      "title": "Populaire items",
-      "noSales": "Nog geen verkopen"
-    },
     "thisWeek": {
       "title": "Deze week",
       "totalOrders": "Totaal bestellingen",
@@ -2425,7 +2421,6 @@
       "zReport": "Z-Rapport",
       "businessAnalysis": "Bedrijfsanalyse",
       "sales": "Verkoop",
-      "popularItems": "Populaire items",
       "groupsList": "Groepen beheren",
       "groupSessions": "Bestelsessies",
       "groupOrdersOverview": "Groepsbestellingen",
@@ -4758,32 +4753,6 @@
       "totalHint": "Som winst per stuk (alleen regels met aankoopprijs) over {count} artikelen in lijst: €{sum}."
     }
   },
-  "popularPage": {
-    "title": "Populaire items",
-    "subtitle": "Ontdek wat het beste verkoopt",
-    "periods": {
-      "week": "Week",
-      "month": "Maand",
-      "year": "Jaar"
-    },
-    "noSalesData": "Geen verkoopdata",
-    "noOrdersPeriod": "Afgelopen {period} zijn er geen bestellingen geplaatst.",
-    "periodLabels": {
-      "week": "week",
-      "month": "maand",
-      "year": "jaar"
-    },
-    "sold": "verkocht",
-    "revenue": "omzet",
-    "table": {
-      "rank": "#",
-      "product": "Product",
-      "category": "Categorie",
-      "sold": "Verkocht",
-      "revenue": "Omzet",
-      "trend": "Trend"
-    }
-  },
   "reservationsPage": {
     "title": "Reserveringen",
     "pending": "wachtend",
@@ -5079,7 +5048,6 @@
     "menu": "Menu",
     "account": "Account",
     "promotions": "Promoties",
-    "popular": "Populair",
     "noProducts": "Nog geen producten",
     "noProductsDesc": "De eigenaar moet eerst producten toevoegen in de admin.",
     "soldOut": "Uitverkocht",
@@ -6370,7 +6338,6 @@
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_analyse": "Bedrijfsanalyse",
       "sm_rpt_verkoop": "Verkoop",
-      "sm_rpt_populair": "Populaire items",
       "sm_rpt_jetons": "Overzicht jetons",
       "sm_rpt_kasboek": "Digitale kasboek",
       "sm_inst_betaling": "Betaalmethodes",

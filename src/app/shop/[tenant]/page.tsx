@@ -114,12 +114,6 @@ interface Review {
   date: string
 }
 
-interface PopularItem {
-  id: string
-  name: string
-  price: number
-  image_url: string
-}
 
 // Dutch day names (used as database keys)
 const dayNamesDB = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
@@ -173,7 +167,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
     }
   }
   const [reviews, setReviews] = useState<Review[]>([])
-  const [popularItems, setPopularItems] = useState<PopularItem[]>([])
   const [teamMembers, setTeamMembers] = useState<{id: string, name: string, role?: string, photo_url?: string}[]>([])
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [showPromotionsModal, setShowPromotionsModal] = useState(false)
@@ -645,30 +638,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
             setTeamMembers(teamData)
           }
         }
-
-      // Populaire items uit producten
-      const popular = productsData
-        .filter(p => p.is_popular && p.is_active)
-        .slice(0, 4)
-        .map(p => ({
-          id: p.id || '',
-          name: p.name,
-          price: p.price,
-          image_url: p.image_url || '',
-        }))
-      
-      // Als geen populaire items, toon eerste 4 actieve producten
-      if (popular.length === 0) {
-        const activeProducts = productsData.filter(p => p.is_active).slice(0, 4)
-        setPopularItems(activeProducts.map(p => ({
-          id: p.id || '',
-          name: p.name,
-          price: p.price,
-          image_url: p.image_url || '',
-        })))
-      } else {
-        setPopularItems(popular)
-      }
 
       // Reviews uit database (alleen goedgekeurde)
       const formattedReviews = reviewsData.map(r => ({

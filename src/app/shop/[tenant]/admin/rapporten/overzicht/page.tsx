@@ -12,7 +12,6 @@ import {
   getTenantSettings,
   isActiveTenantOrderStatus,
   shopMustHideUnpaidOnlineWebshopOrder,
-  orderCountsTowardRevenueAndZReport,
   type Order,
 } from '@/lib/admin-api'
 import { getDateBoundsForBelgium, getBelgiumDateString } from '@/lib/belgium-date-bounds'
@@ -20,7 +19,6 @@ import { getDashboardFiscalPeriodStats } from '@/lib/revenue-fiscal-stats'
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
 import {
   tenantShouldLoadOrderDashboardData,
-  tenantShouldLoadPopularItemsStats,
   tenantShouldLoadWebsiteReviews,
 } from '@/lib/tenant-module-runtime'
 import { isOwnerSessionFreshForTenant, isSuperAdminLoggedIn } from '@/lib/auth-headers'
@@ -40,7 +38,6 @@ interface DashboardStats {
   pendingOrders: number
   averageRating: number
   totalReviews: number
-  popularItems: { name: string; count: number }[]
 }
 
 interface RecentOrder {
@@ -86,7 +83,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     pendingOrders: 0,
     averageRating: 0,
     totalReviews: 0,
-    popularItems: []
   })
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
   const [loading, setLoading] = useState(true)
@@ -129,7 +125,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     const { startUTC: pendingSinceUtc } = getDateBoundsForBelgium(brusselsToday)
 
     const loadOrders = tenantShouldLoadOrderDashboardData(access)
-    const loadPopular = tenantShouldLoadPopularItemsStats(access)
     const loadReviews = tenantShouldLoadWebsiteReviews(access)
 
     let todayOrdersCount = 0
@@ -139,7 +134,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     let weekOrdersCount = 0
     let weekRevenue = 0
     let pendingOrders = 0
-    let popularItems: { name: string; count: number }[] = []
     let recentOrdersData: RecentOrder[] = []
 
     if (loadOrders) {
@@ -177,22 +171,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
         items: o.items || [],
       }))
 
-      if (loadPopular) {
-        const itemCounts: Record<string, number> = {}
-        const paidOrders = allOrdersList.filter((o) => orderCountsTowardRevenueAndZReport(o))
-        paidOrders.forEach((order) => {
-          const items = order.items || []
-          items.forEach((item: { product_name?: string; name?: string; quantity?: number }) => {
-            const name = item.product_name || item.name || 'Onbekend'
-            const qty = item.quantity || 1
-            itemCounts[name] = (itemCounts[name] || 0) + qty
-          })
-        })
-        popularItems = Object.entries(itemCounts)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 4)
-          .map(([name, count]) => ({ name, count }))
-      }
     }
 
     let totalReviews = 0
@@ -220,7 +198,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       pendingOrders,
       averageRating: Math.round(averageRating * 10) / 10,
       totalReviews,
-      popularItems,
     })
 
     setRecentOrders(recentOrdersData)
@@ -301,12 +278,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     ? 'text-white/95 hover:text-white text-sm font-medium underline-offset-2 hover:underline'
     : 'text-gray-900 hover:text-black text-sm font-medium'
   const mutedOnPhoto = hasDashboardBg ? `text-sm font-medium ${photoFgMuted}`: 'text-sm text-gray-500'
-  const popularRankClass = hasDashboardBg
-    ? `flex h-8 w-8 items-center justify-center rounded-lg bg-black/30 text-sm font-bold text-white ring-1 ring-white/35 ${photoTextShadow}`
-    : 'flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-sm font-bold text-gray-500'
-  const popularBarTrackClass = hasDashboardBg
-    ? 'mt-1 h-2 w-full rounded-full bg-black/25 ring-1 ring-white/25'
-    : 'mt-1 h-2 w-full rounded-full bg-gray-100'
   const statLabelClass = hasDashboardBg
     ? `text-sm font-semibold ${photoFg}`
     : 'text-gray-500 text-sm'
@@ -444,8 +415,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       </div>
 
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Recent Orders */}
+      <div className="max-w-3xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -508,49 +478,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
                       {t(`adminDashboard.status.${statusColors[order.status]?.labelKey || 'pending'}`)}
                     </span>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </motion.div>
-
-        {/* Popular Items */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-          className={cardSurface}
-        >
-          <div className="flex items-center justify-between mb-6">
-            <h2 className={`text-lg font-semibold ${photoFg}`}>
-              {t('adminDashboard.popularItems.title')}
-            </h2>
-            {moduleAccess.rapporten && (
-              <Link href={`/shop/${params.tenant}/admin/verkoop`} className={photoLinkClass}>
-                {t('adminDashboard.viewAll')} →
-              </Link>
-            )}
-          </div>
-          {stats.popularItems.length === 0 ? (
-            <div className={`text-center py-8 ${hasDashboardBg ? 'text-white/80': 'text-gray-400'}`}>
-              <p className="text-4xl mb-2"></p>
-              <p>{t('adminDashboard.popularItems.noSales')}</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {stats.popularItems.map((item, index) => (
-                <div key={item.name} className="flex items-center gap-4">
-                  <span className={popularRankClass}>{index + 1}</span>
-                  <div className="flex-1">
-                    <p className={`font-medium ${photoFg}`}>{item.name}</p>
-                    <div className={popularBarTrackClass}>
-                      <div 
-                        className="bg-black h-2 rounded-full" 
-                        style={{ width: `${(item.count / stats.popularItems[0].count) * 100}%`}}
-                      />
-                    </div>
-                  </div>
-                  <span className={`text-sm font-semibold ${photoFg}`}>{item.count}x</span>
                 </div>
               ))}
             </div>
