@@ -79,9 +79,6 @@ interface Business {
   pickup_time: string
   average_rating: number
   review_count: number
-  top_seller_1?: string
-  top_seller_2?: string
-  top_seller_3?: string
   about_image?: string
   specialty_1_image?: string
   specialty_1_title?: string
@@ -595,9 +592,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
           ? reviewsData.reduce((sum, r) => sum + r.rating, 0) / reviewsData.length 
           : 0,
         review_count: reviewsData.length,
-        top_seller_1: tenantData?.top_seller_1 || '',
-        top_seller_2: tenantData?.top_seller_2 || '',
-        top_seller_3: tenantData?.top_seller_3 || '',
         about_image: tenantData?.about_image || '',
         specialty_1_image: tenantData?.specialty_1_image || '',
         specialty_1_title: tenantData?.specialty_1_title || '',
@@ -1474,46 +1468,6 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
           </div>
         </div>
       </section>
-
-      {/* Top Sellers Section */}
-      {business && (() => {
-        const topSellers = [business.top_seller_1, business.top_seller_2, business.top_seller_3]
-          .map(s => parseImageZoomSettings(s))
-          .filter(img => img.url)
-        return topSellers.length > 0
-      })() && (
-        <section className="py-12 sm:py-20 bg-white">
-          <div className="max-w-6xl mx-auto px-4">
-            <div className="text-center mb-8 sm:mb-12">
-              <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-gray-900 italic">
-                {t('shopPage.mostSoldProducts')}
-              </h2>
-              <div className="w-16 h-1 bg-blue-500 mx-auto mt-4 mb-6"></div>
-              <p className="text-gray-600">
-                {t('shopPage.mostSoldDescription')} {business.name.toLowerCase()}.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8 items-start justify-items-center">
-              {[business.top_seller_1, business.top_seller_2, business.top_seller_3]
-                .map(s => parseImageZoomSettings(s))
-                .filter(img => img.url)
-                .map((img, index) => (
-                  <div
-                    key={index}
-                    className="overflow-hidden rounded-2xl bg-white shadow-lg hover:shadow-xl transition-shadow w-full"
-                  >
-                    <ShopFitPhoto
-                      src={img.url}
-                      alt={`${t('shopPage.topSeller')} ${index + 1}`}
-                    />
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Ons Team Section */}
       {teamMembers.length > 0 && (

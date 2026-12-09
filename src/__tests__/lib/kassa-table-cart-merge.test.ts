@@ -12,7 +12,6 @@ function line(id: string, qty: number, cartKey?: string): KassaCartItem {
       price: 2,
       image_url: '',
       is_active: true,
-      is_popular: false,
       sort_order: 0,
       allergens: [],
     },

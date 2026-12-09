@@ -38,7 +38,6 @@ describe('kassa-vat-invoice-layout', () => {
         price: 2.5,
         image_url: '',
         is_active: true,
-        is_popular: false,
         sort_order: 0,
         allergens: [],
       },

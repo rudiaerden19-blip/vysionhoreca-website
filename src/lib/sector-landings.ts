@@ -131,7 +131,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'Medewerkers klokken in en uit. Rapportages tonen verkoop, populaire artikelen en een bedrijfsanalyse — handig na een drukke zondag.',
+          'Medewerkers klokken in en uit. Rapportages tonen verkoop en bedrijfsanalyse — handig na een drukke zondag.',
         ],
       },
     ],
@@ -163,7 +163,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
       },
       {
         question: 'Kan ik zien wat het best verkoopt?',
-        answer: 'Ja. Rapportages en populaire artikelen tonen wat eruit gaat, klaar voor je nabestelling.',
+        answer: 'Ja. Rapportages tonen wat eruit gaat, klaar voor je nabestelling.',
       },
     ],
     breadcrumbLabel: 'Bakkerij',
@@ -229,7 +229,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapportages, populaire artikelen en bedrijfsanalyse. Zo zie je wat eruit gaat na een druk weekend.',
+          'In- en uitklokken, rapportages en bedrijfsanalyse. Zo zie je wat eruit gaat na een druk weekend.',
         ],
       },
     ],
@@ -321,7 +321,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Team en rapportage',
         body: [
-          'Medewerkers klokken in en uit. Rapportages, populaire artikelen en bedrijfsanalyse tonen wat de salon echt verkoopt.',
+          'Medewerkers klokken in en uit. Rapportages en bedrijfsanalyse tonen wat de salon echt verkoopt.',
         ],
       },
     ],
@@ -410,7 +410,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'klanten',
         title: 'Klantenkaart en rapporten',
         body: [
-          'Klantenkaart en punten voor vaste buurtklanten. Rapportages en populaire artikelen tonen wat ’s avonds uit de rekken gaat.',
+          'Klantenkaart en punten voor vaste buurtklanten. Rapportages tonen wat ’s avonds uit de rekken gaat.',
         ],
       },
     ],
@@ -584,7 +584,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten, populaire items en bedrijfsanalyse. Zo zie je welke snacks de avond dragen.',
+          'In- en uitklokken, rapporten en bedrijfsanalyse. Zo zie je welke snacks de avond dragen.',
         ],
       },
     ],
@@ -666,7 +666,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten en populaire items. Handig na een late shift: wat ging eruit, wat moet je vullen.',
+          'In- en uitklokken, rapporten. Handig na een late shift: wat ging eruit, wat moet je vullen.',
         ],
       },
     ],
@@ -751,7 +751,7 @@ const SECTOR_LANDINGS_RAW: Record<string, SectorLanding> = {
         id: 'team',
         title: 'Personeel en rapportage',
         body: [
-          'In- en uitklokken, rapporten, populaire gerechten en bedrijfsanalyse. Geen extra tool voor de avondrapporten.',
+          'In- en uitklokken, rapporten en bedrijfsanalyse. Geen extra tool voor de avondrapporten.',
         ],
       },
     ],

@@ -174,9 +174,6 @@ export interface TenantSettings {
   instagram_url: string
   tiktok_url: string
   website_url: string
-  top_seller_1?: string
-  top_seller_2?: string
-  top_seller_3?: string
   about_image?: string
   cover_image_1?: string
   cover_image_2?: string

@@ -19,7 +19,6 @@ interface MenuItem {
   category_id: string | null
   category_name: string
   is_available: boolean
-  is_popular: boolean
   is_promo: boolean
   promo_price?: number
   allergens: string[]
@@ -464,7 +463,6 @@ export default function MenuPageClient({
             category_id: p.category_id,
             category_name: category?.name || 'Overig',
             is_available: p.is_active,
-            is_popular: p.is_popular,
             is_promo: p.is_promo || false,
             promo_price: p.promo_price,
             allergens: p.allergens || [],

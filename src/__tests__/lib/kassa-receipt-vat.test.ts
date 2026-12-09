@@ -17,7 +17,6 @@ describe('hydrateKassaCartItemsFromCatalog', () => {
         price: 3.8,
         image_url: '',
         is_active: true,
-        is_popular: false,
         sort_order: 0,
         allergens: [],
       },
@@ -32,7 +31,6 @@ describe('hydrateKassaCartItemsFromCatalog', () => {
         price: 3.8,
         image_url: '',
         is_active: true,
-        is_popular: false,
         sort_order: 0,
         allergens: [],
       },
@@ -62,7 +60,6 @@ describe('computeKassaReceiptVatFromCartLines BE-bon', () => {
       price,
       image_url: '',
       is_active: true,
-      is_popular: false,
       sort_order: 0,
       allergens: [],
     }

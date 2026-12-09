@@ -16,9 +16,10 @@ function normalizeMenuProductRow(data: unknown): MenuProduct | null {
   if (data == null) return null
   const row = Array.isArray(data) ? data[0] : data
   if (row == null || typeof row !== 'object') return null
-  const d = row as MenuProduct
+  const d = row as MenuProduct & { is_popular?: unknown }
+  const { is_popular: _removedPopular, ...rest } = d
   return {
-    ...d,
+    ...rest,
     kassa_image_zoom: clampKassaProductImageZoom((d as { kassa_image_zoom?: unknown }).kassa_image_zoom),
     image_display_mode: normalizeProductImageDisplayMode(
       (d as { image_display_mode?: unknown }).image_display_mode,
@@ -45,7 +46,14 @@ function menuProductWantsRetailPromo(product: MenuProduct): boolean {
 }
 
 function buildMenuProductPayload(product: MenuProduct, opts: PersistOpts): Record<string, unknown> {
-  const { is_promo, promo_price, image_display_mode, print_label, kassa_image_zoom, ...baseProduct } = product
+  const {
+    is_promo,
+    promo_price,
+    image_display_mode,
+    print_label,
+    kassa_image_zoom,
+    ...baseProduct
+  } = product
   const zoomForDb = kassa_image_zoom === undefined ? undefined : clampKassaProductImageZoom(kassa_image_zoom)
   const {
     retail_sale_unit,
