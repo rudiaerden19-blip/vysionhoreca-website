@@ -294,13 +294,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           href: `${baseUrl}/producten`,
         },
         {
-          id: 'sm_retail_product_intake',
-          icon: '',
-          label: 'Scan met telefoon',
-          labelKey: itemLabelKey('sm_retail_product_intake'),
-          href: `${baseUrl}/producten/intake`,
-        },
-        {
           id: 'sm_retail_loyalty',
           icon: '',
           label: 'Winkelpas',
@@ -780,14 +773,6 @@ export function getSubmenuIdForPathname(
     }
   }
   if (
-    pathNoQuery === `${baseUrl}/producten/intake`||
-    pathNoQuery.startsWith(`${baseUrl}/producten/intake/`)
-  ) {
-    if (moduleAccess?.['retail-kassa'] && !moduleAccess?.kassa) {
-      return 'sm_retail_product_intake'
-    }
-  }
-  if (
     pathNoQuery === `${baseUrl}/producten`&&
     moduleAccess?.['retail-kassa'] &&
     !moduleAccess?.kassa
@@ -828,12 +813,6 @@ export function isAdminSubmenuEnabled(
       return isKassaPosSubmenuVisibleForTenant(subId, moduleAccess, enabledJson)
     }
     if (
-      subId === 'sm_retail_product_intake' &&
-      (enabledJson.sm_retail_kassa_producten === true || enabledJson['retail-kassa'] === true)
-    ) {
-      return true
-    }
-    if (
       (subId === 'sm_retail_aankoop' ||
         subId === 'sm_retail_barcodes' ||
         subId === 'sm_retail_stock_log' ||
@@ -869,7 +848,7 @@ export function isAdminSubmenuEnabled(
       parentOn = !!(moduleAccess.website || moduleAccess.online)
     }
   }
-  if (subId === 'sm_retail_kassa_producten' || subId === 'sm_voorraad_producten' || subId === 'sm_retail_product_intake') {
+  if (subId === 'sm_retail_kassa_producten' || subId === 'sm_voorraad_producten') {
     parentOn = !!(moduleAccess.kassa || moduleAccess['retail-kassa'] || moduleAccess.voorraad)
   }
 
@@ -917,13 +896,6 @@ export function hasShopAdminPathAccess(
   }
   if (enabledModulesJson && hasExplicitEnabledModules(enabledModulesJson)) {
     if (enabledModulesJson[subId] === true) return true
-    if (
-      subId === 'sm_retail_product_intake' &&
-      (enabledModulesJson.sm_retail_kassa_producten === true ||
-        enabledModulesJson['retail-kassa'] === true)
-    ) {
-      return true
-    }
     if (subId === 'sm_rpt_jetons' && jetonOverviewSubmenuVisible(tenantSlug, enabledModulesJson)) return true
     if (subId === 'sm_rpt_kasboek' && kasboekSubmenuVisible(enabledModulesJson)) return true
     if (subId === 'sm_inst_boekhouding' && boekhoudingSubmenuVisible(enabledModulesJson)) return true
@@ -1004,13 +976,6 @@ export function filterHamburgerModulesForAccess(
         if (item.href.includes('/labels') && !effectiveLabelPrinting) return false
         if (enabledModulesJson && hasExplicitEnabledModules(enabledModulesJson)) {
           if (enabledModulesJson[item.id] === true) return true
-          if (
-            item.id === 'sm_retail_product_intake' &&
-            (enabledModulesJson.sm_retail_kassa_producten === true ||
-              enabledModulesJson['retail-kassa'] === true)
-          ) {
-            return true
-          }
           if (
             (item.id === 'sm_retail_aankoop' ||
               item.id === 'sm_retail_barcodes' ||

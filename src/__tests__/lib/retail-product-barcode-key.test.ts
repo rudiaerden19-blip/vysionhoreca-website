@@ -12,7 +12,6 @@ import {
 } from '@/lib/retail-product-intake'
 
 const PRODUCTEN = path.join(process.cwd(), 'src/app/shop/[tenant]/admin/producten/page.tsx')
-const INTAKE = path.join(process.cwd(), 'src/app/shop/[tenant]/admin/producten/intake/page.tsx')
 const HORECA = path.join(process.cwd(), 'src/app/shop/[tenant]/admin/kassa/page.tsx')
 const INTAKE_LIB = path.join(process.cwd(), 'src/lib/retail-product-intake.ts')
 
@@ -100,21 +99,6 @@ describe('retail product barcode scan (frozen)', () => {
     expect(field).toContain('value={formData.barcode')
     expect(src).toContain('requestAnimationFrame(() => productBarcodeInputRef.current?.focus')
     expect(src).not.toMatch(/setFormData\([^)]*barcode:[^)]*productBarcodeScanRef/)
-  })
-
-  it('product intake: scan vult setBarcode in het zichtbare vak', () => {
-    const src = fs.readFileSync(INTAKE, 'utf8')
-    const block = keydownBlock(src, 'const onKey = (e: KeyboardEvent) => {')
-    expect(block).toContain('barcodeInputRef.current')
-    expect(block).toContain('retailBarcodeKeyFromEvent(e)')
-    expect(block).toContain('appendRetailBarcodeScan')
-    expect(block).toContain('setBarcode((prev)')
-    expect(src).toContain('ref={barcodeInputRef}')
-    expect(src).toContain('data-testid="retail-product-barcode"')
-    const barcodeAt = src.indexOf('data-testid="retail-product-barcode"')
-    const field = src.slice(barcodeAt, barcodeAt + 280)
-    expect(field).toContain('inputMode="none"')
-    expect(field).toContain('value={barcode}')
   })
 
   it('horeca-kassa en retail-kassa POS zijn niet mee gewijzigd', () => {

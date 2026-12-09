@@ -43,7 +43,6 @@ retailBarcodeFieldOwnsKey(nameInput) === true
 - `src/lib/retail-product-intake.ts` — `retailBarcodeFieldOwnsKey`, `retailBarcodeKeyFromEvent`, `appendRetailBarcodeScan`
 - `src/__tests__/lib/retail-product-barcode-key.test.ts`
 - `src/app/shop/[tenant]/admin/producten/page.tsx` — barcode keydown-effect + zichtbaar barcode-input
-- `src/app/shop/[tenant]/admin/producten/intake/page.tsx` — zelfde scan-flow
 
 ## Verplicht vóór commit als dit wél expliciet vrijgegeven is
 

@@ -851,15 +851,6 @@ export default function ProductenPage({ params }: { params: { tenant: string } }
           <p className="text-gray-500">{products.length} {t('adminPages.producten.subtitle')}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          {retailKassaOn ? (
-            <Link
-              href={`/shop/${params.tenant}/admin/producten/intake`}
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-6 py-3 rounded-xl flex items-center justify-center gap-2"
-            >
-              <span></span>
-              <span>{t('adminPages.productIntake.title')}</span>
-            </Link>
-          ) : null}
           <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}

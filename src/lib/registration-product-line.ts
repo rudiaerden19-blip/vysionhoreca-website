@@ -92,7 +92,6 @@ export const REGISTRATION_MODULE_PRESETS: Record<RegistrationProductLine, Preset
     submenusOn: [
       'sm_retail_kassa_pos',
       'sm_retail_kassa_producten',
-      'sm_retail_product_intake',
       'sm_retail_loyalty',
       'sm_retail_aankoop',
       'sm_retail_barcodes',
