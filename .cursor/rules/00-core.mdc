@@ -1,0 +1,22 @@
+---
+description: Projectkern — multi-tenant, git, deploy, scheiding retail/horeca/GKS
+alwaysApply: true
+---
+
+# Kern
+
+- **500+ tenants:** elke query/API/UI met `tenant_slug` / route-`tenant`. Geen `if (slug === 'demo-…')`.
+- **DB:** nieuwe tabellen → `tenant_slug NOT NULL`, filter op tenant, RLS. Migraties: `GRANT` voor Data API (zie `02-workflow.mdc`).
+- **Repo:** root = Next.js website. Retail: `retail-kassa/**`, `retail-*`. Horeca POS: `admin/kassa/**` = **NO TOUCH** (zie `01-no-touch.mdc`).
+- **GKS:** `gks-kassa/**`, `/api/gks-kassa/**` — niet op `main` productie-kassa kopiëren. Productie UI: geen imports uit `src/lib/gks-kassa/**`.
+- **Orderstatus:** wijzig lifecycle → check bestellingen, keuken, display, `admin-api` (zelfde status overal).
+
+## Git & deploy (eigenaar)
+
+- **Geen commit/push** tenzij de gebruiker expliciet vraagt («commit», «push», «bouw» + deploy).
+- Bij `.ts`/`.tsx`-wijzigingen vóór commit: `npx tsc --noEmit`. Geen `--no-verify`.
+- Production Vercel = **`main`**; preview ≠ productie.
+
+## Commando’s
+
+`npm run dev` · `npm test` · `npx tsc --noEmit` · lockfile: `npm run lockfile:verify-ci` (CI gebruikt npm 10).

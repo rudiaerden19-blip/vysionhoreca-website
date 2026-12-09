@@ -1,0 +1,43 @@
+---
+description: Beschermde paden — alleen wijzigen met ontgrendelzin in dezelfde opdracht
+alwaysApply: true
+---
+
+# NO TOUCH — ontgrendel + tests
+
+Wijzig een rij **alleen** als de gebruiker de **ontgrendelzin** in **dezelfde** opdracht zet. Vóór commit: genoemde tests + `npx tsc --noEmit`. Detail: `docs/cursor-rules-archive/`.
+
+| Domein | Pad (kort) | Ontgrendelzin |
+|--------|------------|----------------|
+| Horeca-kassa | `admin/kassa/**`; gedeelde chrome `kassa-pos-surface`, `kassa-ui-layout`, `kassa-pos-register-ui-theme`, `KassaModePicker`, `kassa-register-ui-dark-preference` | **horeca-kassa mag wijzigen** (concreet bestand mag) |
+| Print agent | `apps/vysion-print-agent/**` | **JE MAG** `apps/vysion-print-agent/` **WIJZIGEN** of retail: **JE MAG DE RETAIL PRINT AGENT WIJZIGEN** |
+| Retail verkoopprijs | `retail-price-fix-*`, `RetailPriceFixDialog`, OSK `bindActiveField` in price-fix pad | **JE MAG DE RETAIL VERKOOPPRIJS-POPUP WIJZIGEN** |
+| Retail barcode | `retail-product-intake*`, producten + intake barcode UI | **JE MAG DE RETAIL PRODUCT-BARCODE SCAN WIJZIGEN** |
+| Retail fruit kg | `retail-fruit-weight*`, `RetailFruitWeightDialog`, kg in producten/API/catalogus | **JE MAG DE RETAIL FRUIT FLOW WIJZIGEN** |
+| OSK / snelteksten | `KassaAzertyOskProvider`, `kassa-osk-*`, numpad-opmerking libs; kassa page alleen OSK/numpad-blokken | **JE MAG HET TOETSENBORD / OSK / SNELTEKSTEN WIJZIGEN** |
+| Op rekening v2 | `KassaNameAccountModal`, `kassa-name-account*`, `OpRekeningV2*`, kassa `onAccount` | Horeca vrijgeven + tests hieronder |
+| Tafel parkeren | `kassa-table-park-flow*`, tafel/sidebar in kassa page | Horeca vrijgeven + tests hieronder |
+| Lagoon jetons | `kassa-jeton-*`, `rapporten/jetons/**` | **JE MAG THE LAGOON JETONS WIJZIGEN** (+ wat/waarom) |
+| Lagoon BTW | `lagoon-vat.ts` | Geen globale BTW-hacks; gebruik `resolveTenantBtwPercentage` |
+| Music playback | `VysionMusicClient` transport, `soundtrack-public-mutations`, playback API/tests | **JE MAG DE BESTAANDE SOUNDTRACK FLOW WIJZIGEN.** |
+| Music cover | cover CSS/markup/URL/proxy in music + `soundtrack-album-art` | Expliciet: albumcover **mag** worden aangepast |
+| Kassa viewport/Light/Dark/17″ | `kassa-viewport-chrome-tokens`, layout-lab profielen | Alleen bij horeca/UI-opdracht; Light ≠ Dark; SXGA sidebar 332px |
+
+## Tests (na ontgrendeling)
+
+| Domein | `npm test -- --testPathPatterns=` |
+|--------|-----------------------------------|
+| Op rekening v2 | `kassa-name-account`, `kassa-name-tabs-cache`, `kassa-name-account-modal-ui` |
+| Tafel parkeren | `kassa-table-park-flow`, `controlled-number-input` |
+| OSK | `kassa-osk-line-shortcuts`, `kassa-azerty-osk`, `kassa-numpad-custom-amount`, `kassa-cart-line-key` |
+| Retail prijs | `retail-price-fix-typing`, `retail-verkoopprijs-sacred-contract`, `retail-system-keyboard` |
+| Retail barcode | `retail-product-barcode-key` |
+| Retail fruit | `retail-fruit-weight` |
+| Retail print (website) | `retail-kassa-receipt-print`, `print-agent-horeca-retail-isolation`, `retail-print-agent-sacred-contract` |
+| Jetons | `kassa-jeton-math`, `kassa-jeton-overview`, `kassa-jeton-quick-success-flow` |
+| Lagoon BTW | `lagoon-vat` |
+| Music playback | `vysion-music-playback-contract` |
+| Music cover | `soundtrack-album-art` |
+| Kassa layout chrome | `kassa-layout-chrome`, `kassa-viewport-chrome-tokens` |
+
+**Staging:** retail/horeca-taken — `git diff` op verboden paden moet leeg zijn tenzij ontgrendeld.
