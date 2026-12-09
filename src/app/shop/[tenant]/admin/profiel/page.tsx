@@ -72,9 +72,6 @@ export default function ProfielPage({ params }: { params: { tenant: string } }) 
     tiktok_url: '',
     website_url: '',
     about_image: '',
-    top_seller_1: '',
-    top_seller_2: '',
-    top_seller_3: '',
     cover_image_1: '',
     cover_image_2: '',
     cover_image_3: '',
@@ -753,63 +750,11 @@ export default function ProfielPage({ params }: { params: { tenant: string } }) 
           />
         </motion.div>
 
-        {/* Top Sellers */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="bg-white rounded-2xl p-6 shadow-sm"
-        >
-          <h2 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">
-            <span></span> {t('adminPages.profiel.topSellersTitle')}
-          </h2>
-          <p className="text-gray-500 text-sm mb-6">{t('adminPages.profiel.topSellersDesc')}</p>
-          
-          <div className="grid md:grid-cols-3 gap-6">
-            <div>
-              <ImageZoomPicker
-                tenantSlug={params.tenant}
-                label={t('ui.productLabel').replace('{{n}}', '1')}
-                objectFit="cover"
-                value={parseImageZoomSettings(formData.top_seller_1)}
-                onChange={(settings) => {
-                  setFormData(prev => ({ ...prev, top_seller_1: stringifyImageZoomSettings(settings) }))
-                  setSaved(false)
-                }}
-              />
-            </div>
-            <div>
-              <ImageZoomPicker
-                tenantSlug={params.tenant}
-                label={t('ui.productLabel').replace('{{n}}', '2')}
-                objectFit="cover"
-                value={parseImageZoomSettings(formData.top_seller_2)}
-                onChange={(settings) => {
-                  setFormData(prev => ({ ...prev, top_seller_2: stringifyImageZoomSettings(settings) }))
-                  setSaved(false)
-                }}
-              />
-            </div>
-            <div>
-              <ImageZoomPicker
-                tenantSlug={params.tenant}
-                label={t('ui.productLabel').replace('{{n}}', '3')}
-                objectFit="cover"
-                value={parseImageZoomSettings(formData.top_seller_3)}
-                onChange={(settings) => {
-                  setFormData(prev => ({ ...prev, top_seller_3: stringifyImageZoomSettings(settings) }))
-                  setSaved(false)
-                }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
         {/* Specialiteiten */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
+          transition={{ delay: 0.4 }}
           className="bg-white rounded-2xl p-6 shadow-sm"
         >
           <h2 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">

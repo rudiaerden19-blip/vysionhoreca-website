@@ -83,7 +83,6 @@ function retailLineToCartItem(line: RetailCartLine, freeAssigned = 0): KassaCart
       price: line.sku.price,
       image_url: '',
       is_active: true,
-      is_popular: false,
       sort_order: 0,
       allergens: [],
       id: line.sku.productId,

@@ -25,7 +25,6 @@ const MenuProductSchema = z
     price: z.number().finite().min(0),
     image_url: z.string().max(8000).optional().default(''),
     is_active: z.boolean(),
-    is_popular: z.boolean().optional().default(false),
     is_promo: z.boolean().optional(),
     promo_price: z.number().finite().min(0).optional(),
     sort_order: z.number().int().min(0).max(999999),

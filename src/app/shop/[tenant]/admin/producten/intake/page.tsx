@@ -439,7 +439,6 @@ export default function RetailProductIntakePage({ params }: { params: { tenant: 
         category_id: categoryId,
         image_url: imageUrl,
         is_active: true,
-        is_popular: false,
         is_promo: false,
         sort_order: existingProduct?.sort_order ?? catalog.length,
         allergens: [],

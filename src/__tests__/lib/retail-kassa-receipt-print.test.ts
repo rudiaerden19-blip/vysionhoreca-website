@@ -61,7 +61,6 @@ function minimalOrder(): KassaLastOrderReceipt {
           price: 3,
           image_url: '',
           is_active: true,
-          is_popular: false,
           sort_order: 0,
           allergens: [],
           id: '1',

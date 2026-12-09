@@ -15,7 +15,6 @@ function cartLine(overrides: Partial<KassaCartItem> & Pick<KassaCartItem, 'cartK
       price: 1,
       image_url: '',
       is_active: true,
-      is_popular: false,
       sort_order: 0,
       allergens: [],
     },
