@@ -49,8 +49,8 @@ describe('kledingwinkel landing', () => {
 
   it('adds the clothing page to the marketing sitemap without the old retail duplicate', () => {
     const paths = MARKETING_SITEMAP_ENTRIES.map((entry) => entry.path)
-    expect(paths).toHaveLength(30)
-    expect(new Set(paths).size).toBe(30)
+    expect(paths).toHaveLength(29)
+    expect(new Set(paths).size).toBe(29)
     expect(paths).toContain('/sectoren/kledingwinkel')
     expect(paths).toContain('/winkel')
     expect(paths).not.toContain('/sectoren/retail')

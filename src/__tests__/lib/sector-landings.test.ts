@@ -95,8 +95,8 @@ describe('sector landings', () => {
 
   it('lists only indexable sector pages in the sitemap', () => {
     const paths = MARKETING_SITEMAP_ENTRIES.map((entry) => entry.path)
-    expect(paths).toHaveLength(30)
-    expect(new Set(paths).size).toBe(30)
+    expect(paths).toHaveLength(29)
+    expect(new Set(paths).size).toBe(29)
     expect(paths).not.toContain('/sectoren/retail')
     expect(paths).toEqual(expect.arrayContaining([
       '/winkel',

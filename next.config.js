@@ -206,6 +206,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/licentie',
+        destination: '/prijzen',
+        permanent: true,
+      },
+      {
         source: '/retail',
         destination: '/winkel',
         permanent: true,
