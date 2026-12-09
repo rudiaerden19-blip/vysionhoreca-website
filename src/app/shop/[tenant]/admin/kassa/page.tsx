@@ -178,7 +178,8 @@ import {
 import { buildKassaOpenTableOrdersMapFromRows } from '@/lib/kassa-open-table-draft-shared'
 import {
   ohGreenMirrorActiveTableSlotKey,
-  ohGreenMirrorShouldResetCartForActiveSlot,
+  ohGreenMirrorPendingWriteSlotKeys,
+  ohGreenMirrorShouldResetCartAfterPull,
 } from '@/lib/kassa-oh-green-mirror-apply'
 import { useOhGreenKassaMirror } from '@/hooks/useOhGreenKassaMirror'
 import {
@@ -2380,12 +2381,17 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines as CartItem[], products)
     }
     const pendingCommitted = pendingTableOrderLinesRef.current
-    const pendingLocal = new Set<string>([
-      ...Object.keys(persistTimersRef.current),
-      ...openOrderPersistInflightRef.current,
-      ...ohGreenMirrorPersistInflightRef.current,
-      ...Object.keys(pendingCommitted),
-    ])
+    const pendingLocal = ohGreenMirrorSync
+      ? ohGreenMirrorPendingWriteSlotKeys(
+          persistTimersRef.current,
+          ohGreenMirrorPersistInflightRef.current,
+          openOrderPersistInflightRef.current,
+        )
+      : new Set<string>([
+          ...Object.keys(persistTimersRef.current),
+          ...openOrderPersistInflightRef.current,
+          ...Object.keys(pendingCommitted),
+        ])
     const activeSlot = ohGreenMirrorActiveTableSlotKey(orderType, tableNumber, dineInFloorZone)
     let mergedSnapshot: Record<string, CartItem[]> | null = null
     setTableOrders((prev) => {
@@ -2393,7 +2399,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         prev,
         hydratedFromServer,
         pendingLocal,
-        pendingCommitted,
+        ohGreenMirrorSync ? undefined : pendingCommitted,
       )
       mergedSnapshot = merged
       tableOrdersRef.current = merged
@@ -2411,7 +2417,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       ohGreenMirrorSync &&
       activeSlot &&
       mergedSnapshot &&
-      ohGreenMirrorShouldResetCartForActiveSlot(activeSlot, pendingLocal, activeSlot)
+      ohGreenMirrorShouldResetCartAfterPull(activeSlot, pendingLocal)
     ) {
       const lines: CartItem[] = mergedSnapshot[activeSlot] ?? []
       flushSync(() => {

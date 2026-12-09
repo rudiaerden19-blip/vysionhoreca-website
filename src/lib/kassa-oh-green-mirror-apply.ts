@@ -14,12 +14,24 @@ export function ohGreenMirrorActiveTableSlotKey(
   return tableOrderMapKey(zone, tbl)
 }
 
-/** Andere terminal wijzigde actieve tafel — karronde leeg, mand in tableOrders. */
-export function ohGreenMirrorShouldResetCartForActiveSlot(
+/** Slots met lopende Oh Green-write (timer/HTTP) — server-pull mag mand daar niet overschrijven. */
+export function ohGreenMirrorPendingWriteSlotKeys(
+  persistTimers: Readonly<Record<string, unknown>>,
+  mirrorPersistInflight: ReadonlySet<string>,
+  openOrderPersistInflight: ReadonlySet<string>,
+): Set<string> {
+  return new Set<string>([
+    ...Object.keys(persistTimers),
+    ...mirrorPersistInflight,
+    ...openOrderPersistInflight,
+  ])
+}
+
+/** Na server-pull: kar leeg als DB de volledige mand heeft (geen open write op deze tafel). */
+export function ohGreenMirrorShouldResetCartAfterPull(
   activeSlotKey: string | null,
-  pendingLocalSlotKeys: ReadonlySet<string>,
-  slotKey: string,
+  pendingWriteSlots: ReadonlySet<string>,
 ): boolean {
-  if (!activeSlotKey || activeSlotKey !== slotKey) return false
-  return !pendingLocalSlotKeys.has(slotKey)
+  if (!activeSlotKey) return false
+  return !pendingWriteSlots.has(activeSlotKey)
 }
