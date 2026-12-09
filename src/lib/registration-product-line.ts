@@ -133,7 +133,6 @@ export const REGISTRATION_MODULE_PRESETS: Record<RegistrationProductLine, Preset
       'sm_online_klanten',
       'sm_online_beloningen',
       'sm_online_promoties',
-      'sm_online_whatsapp',
       'sm_web_profiel',
       'sm_online_cadeaubonnen',
       'sm_inst_opening',

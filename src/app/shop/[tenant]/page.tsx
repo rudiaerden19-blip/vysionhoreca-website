@@ -15,7 +15,7 @@ import {
   minReservationDateYmd,
 } from '@/lib/reservation-datetime'
 import { useLanguage } from '@/i18n'
-import { patchWebshopBrowserSession, migrateLegacyWebshopLocalStorage } from '@/lib/webshop-browser-session'
+import { migrateLegacyWebshopLocalStorage } from '@/lib/webshop-browser-session'
 import {
   resolvePublicOnlineOrderingEnabled,
   resolvePublicReservationsEnabled,
@@ -193,25 +193,9 @@ export default function TenantLandingPage({ params }: { params: { tenant: string
     }
   }, [params.tenant])
   
-  // Save WhatsApp phone and set language if user came from WhatsApp link
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      void migrateLegacyWebshopLocalStorage(params.tenant)
-      const urlParams = new URLSearchParams(window.location.search)
-      const waPhone = urlParams.get('wa')
-      if (waPhone) {
-        void patchWebshopBrowserSession(params.tenant, { whatsapp_phone: waPhone })
-        
-        // ALWAYS start fresh at top when coming from WhatsApp
-        window.scrollTo(0, 0)
-        
-        // Clear URL params to prevent issues on refresh (keep clean URL)
-        const cleanUrl = window.location.pathname
-        window.history.replaceState({}, '', cleanUrl)
-      }
-    }
+    void migrateLegacyWebshopLocalStorage(params.tenant)
   }, [params.tenant])
-  
   // Reservation form state
   const [reservationForm, setReservationForm] = useState({
     firstName: '',

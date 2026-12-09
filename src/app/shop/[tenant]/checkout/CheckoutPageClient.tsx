@@ -98,8 +98,6 @@ export default function CheckoutPageClient({
   const [scheduledDate, setScheduledDate] = useState<string>('') // YYYY-MM-DD
   const [scheduledDateDisplay, setScheduledDateDisplay] = useState<string>('') // DD/MM/YYYY
   const [scheduledTime, setScheduledTime] = useState<string>('') // HH:MM
-  const [whatsappPhone, setWhatsappPhone] = useState<string | null>(null) // Phone from WhatsApp link
-  const [businessWhatsApp, setBusinessWhatsApp] = useState<string>('') // Business WhatsApp number
   const [deliveryRadiusStatus, setDeliveryRadiusStatus] = useState<
     'idle' | 'checking' | 'ok' | 'out' | 'error'
   >('idle')
@@ -117,40 +115,6 @@ export default function CheckoutPageClient({
   }, [params.tenant, router])
 
   const primaryColor = tenantSettings?.primary_color || '#FF6B35'
-  
-  // WhatsApp deep-link: ?wa= in URL of opgeslagen in browser-sessie (Supabase + cookie)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const urlParams = new URLSearchParams(window.location.search)
-    let waPhone = urlParams.get('wa')
-
-    void (async () => {
-      if (!waPhone) {
-        const session = await fetchWebshopBrowserSession(params.tenant)
-        waPhone = session.whatsapp_phone
-      } else {
-        await patchWebshopBrowserSession(params.tenant, { whatsapp_phone: waPhone })
-      }
-
-      if (waPhone) {
-        setWhatsappPhone(waPhone)
-        setCustomerInfo((prev) => ({
-          ...prev,
-          phone: waPhone!.startsWith('32') ? `+${waPhone}` : waPhone!,
-        }))
-      }
-
-      fetch(`/api/whatsapp/settings?tenant=${params.tenant}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.data?.whatsapp_number) {
-            setBusinessWhatsApp(data.data.whatsapp_number.replace(/[^0-9]/g, ''))
-          }
-        })
-        .catch((err) => console.error('Failed to fetch WhatsApp settings:', err))
-    })()
-  }, [params.tenant])
 
   useEffect(() => {
     setAutoPromoDiscount(0)
@@ -625,14 +589,7 @@ export default function CheckoutPageClient({
       setOrderSuccess(true)
       
       void patchWebshopBrowserSession(params.tenant, { cart: [] })
-      
-      // Geen WhatsApp bij plaatsen: klantmail gaat pas ná goedkeuring door de zaak.
-      if (whatsappPhone && businessWhatsApp) {
-        setTimeout(() => {
-          window.location.href = `https://wa.me/${businessWhatsApp}`
-        }, 2000)
-      }
-      
+
       // Scroll to top for mobile
       setTimeout(() => {
         window.scrollTo(0, 0)

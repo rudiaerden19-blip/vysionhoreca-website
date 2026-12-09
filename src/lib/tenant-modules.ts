@@ -23,7 +23,7 @@ export const TENANT_MODULE_LABELS: Record<TenantModuleId, string> = {
   voorraad: 'Voorraad & artikelen',
   'online-bestellingen': 'Online bestellingen (schermen, bestellijst)',
   instellingen: 'Instellingen (uren, levering, betaling)',
-  online: 'Online platform (klanten, promoties, WhatsApp, …)',
+  online: 'Online platform (klanten, promoties, …)',
   reservaties: 'Reservaties',
   personeel: 'Personeel & uren',
   rapporten: 'Rapporten, Z-rapport, analyse',
@@ -557,8 +557,7 @@ export function adminPathToModule(pathname: string, tenantSlug: string): AdminMo
   if (
     rest.startsWith('/online-status') ||
     rest.startsWith('/klanten') ||
-    rest.startsWith('/promoties') ||
-    rest.startsWith('/whatsapp')
+    rest.startsWith('/promoties')
   ) {
     return { kind: 'module', module: 'online'}
   }

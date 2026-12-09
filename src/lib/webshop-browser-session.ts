@@ -13,7 +13,6 @@ export type WebshopStoredCartItem = {
 
 export type WebshopBrowserSession = {
   cart: WebshopStoredCartItem[]
-  whatsapp_phone: string | null
   shop_customer_id: string | null
 }
 
@@ -68,7 +67,7 @@ export function writeWebshopCartClientBackup(tenantSlug: string, cart: WebshopSt
 }
 
 async function fetchWebshopBrowserSessionFromServer(tenantSlug: string): Promise<WebshopBrowserSession> {
-  const empty: WebshopBrowserSession = { cart: [], whatsapp_phone: null, shop_customer_id: null }
+  const empty: WebshopBrowserSession = { cart: [], shop_customer_id: null }
   try {
     const res = await fetch(
       `/api/shop/browser-session?tenant_slug=${encodeURIComponent(tenantSlug)}`,
@@ -77,13 +76,11 @@ async function fetchWebshopBrowserSessionFromServer(tenantSlug: string): Promise
     const data = (await res.json()) as {
       ok?: boolean
       cart?: WebshopStoredCartItem[]
-      whatsapp_phone?: string | null
       shop_customer_id?: string | null
     }
     if (!data.ok) return empty
     return {
       cart: Array.isArray(data.cart) ? data.cart : [],
-      whatsapp_phone: data.whatsapp_phone ?? null,
       shop_customer_id: data.shop_customer_id ?? null,
     }
   } catch {
@@ -111,7 +108,6 @@ export async function patchWebshopBrowserSession(
   tenantSlug: string,
   patch: Partial<{
     cart: WebshopStoredCartItem[]
-    whatsapp_phone: string | null
     shop_customer_id: string | null
   }>,
 ): Promise<boolean> {
@@ -133,7 +129,7 @@ export async function patchWebshopBrowserSession(
   }
 }
 
-/** Verwijder legacy webshop-keys (whatsapp/klant); mand blijft in backup tot server sync lukt. */
+/** Verwijder legacy webshop-keys; mand blijft in backup tot server sync lukt. */
 export function purgeLegacyWebshopLocalStorage(tenantSlug: string): void {
   if (typeof window === 'undefined') return
   const keys = [`whatsapp_phone_${tenantSlug}`, `customer_${tenantSlug}`]
@@ -150,14 +146,12 @@ export function purgeLegacyWebshopLocalStorage(tenantSlug: string): void {
 export async function migrateLegacyWebshopLocalStorage(tenantSlug: string): Promise<void> {
   if (typeof window === 'undefined') return
   let legacyCart: WebshopStoredCartItem[] | null = null
-  let legacyWa: string | null = null
   try {
     const rawCart = window.localStorage.getItem(legacyLocalCartKey(tenantSlug))
     if (rawCart) {
       const parsed = JSON.parse(rawCart) as unknown
       if (Array.isArray(parsed)) legacyCart = parsed as WebshopStoredCartItem[]
     }
-    legacyWa = window.localStorage.getItem(`whatsapp_phone_${tenantSlug}`)
   } catch {
     /* ignore */
   }
@@ -165,7 +159,6 @@ export async function migrateLegacyWebshopLocalStorage(tenantSlug: string): Prom
   const session = await fetchWebshopBrowserSessionFromServer(tenantSlug)
   const patch: Partial<{
     cart: WebshopStoredCartItem[]
-    whatsapp_phone: string | null
     shop_customer_id: string | null
   }> = {}
 
@@ -173,10 +166,6 @@ export async function migrateLegacyWebshopLocalStorage(tenantSlug: string): Prom
     patch.cart = legacyCart
     writeWebshopCartClientBackup(tenantSlug, legacyCart)
   }
-  if (!session.whatsapp_phone && legacyWa) {
-    patch.whatsapp_phone = legacyWa
-  }
-  // Geen legacy `customer_*` → shop_customer_id: kan zaak-/admin-id zijn geweest (geen webshop-klant).
 
   if (Object.keys(patch).length > 0) {
     await patchWebshopBrowserSession(tenantSlug, patch)

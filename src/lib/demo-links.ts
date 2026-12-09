@@ -133,7 +133,6 @@ export function demoUrlForPlatformCard(msgKey: string): string {
     case 'keukenschermen':
     case 'onlineScherm':
     case 'reservaties':
-    case 'whatsappBestellingen':
     case 'loonadministratie':
     case 'bedrijfsanalyse':
       return DEMO_KASSA_URL

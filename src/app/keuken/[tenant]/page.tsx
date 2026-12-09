@@ -395,31 +395,6 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
       await updateOrderStatus(params.tenant, order.id, 'preparing')
     } else {
       await updateOrderStatus(params.tenant, order.id, 'ready')
-
-      console.log('handleReady called, customer_phone:', order.customer_phone)
-      if (order.customer_phone) {
-        try {
-          const response = await authFetch('/api/whatsapp/send-status', {
-            method: 'POST',
-            body: JSON.stringify({
-              tenantSlug: params.tenant,
-              customerPhone: order.customer_phone,
-              orderNumber: order.order_number,
-              status: 'ready',
-            }),
-          })
-          const data = await response.json()
-          if (response.ok) {
-            console.log('WhatsApp ready notification sent successfully:', data)
-          } else {
-            console.error('WhatsApp ready notification failed:', response.status, data)
-          }
-        } catch (err) {
-          console.error('Failed to send WhatsApp ready notification:', err)
-        }
-      } else {
-        console.log('No customer_phone on order, skipping WhatsApp notification')
-      }
     }
 
     setNewOrderIds((prev) => {

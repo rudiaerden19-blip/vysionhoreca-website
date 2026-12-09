@@ -402,13 +402,6 @@ export function buildHamburgerModules(baseUrl: string, shopTenant: string): Admi
           labelKey: itemLabelKey('sm_online_promoties'),
           href: `${baseUrl}/promoties`,
         },
-        {
-          id: 'sm_online_whatsapp',
-          icon: '',
-          label: 'WhatsApp',
-          labelKey: itemLabelKey('sm_online_whatsapp'),
-          href: `${baseUrl}/whatsapp`,
-        },
       ],
     },
     {

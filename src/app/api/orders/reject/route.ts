@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyTenantOrSuperAdmin } from '@/lib/verify-tenant-access'
 import { sendCustomerRejectionEmail } from '@/lib/customer-rejection-email'
-import { tenantSlugLookupVariants } from '@/lib/tenant-slug-resolve'
 import { logger } from '@/lib/logger'
 import { trackError } from '@/lib/monitoring'
 
@@ -10,111 +9,6 @@ const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
-
-const WHATSAPP_API_VERSION = 'v24.0'
-const WHATSAPP_API_URL = `https://graph.facebook.com/${WHATSAPP_API_VERSION}`
-
-async function sendWhatsAppRejectionInBackground(params: {
-  requestId?: string
-  tenantSlug: string
-  order: {
-    customer_phone: string | null
-    order_number: number | null
-  }
-  rejectionReason: string
-}) {
-  const { requestId, tenantSlug, order, rejectionReason } = params
-  if (!order.customer_phone) {
-    logger.info('Order reject: skip WhatsApp (no customer phone)', {
-      requestId,
-      tenantSlug,
-      orderNumber: order.order_number,
-    })
-    return
-  }
-
-  logger.info('Order reject: sending WhatsApp rejection', {
-    requestId,
-    tenantSlug,
-    orderNumber: order.order_number,
-  })
-
-  let waSettings: { phone_number_id: string; access_token: string } | null = null
-  for (const v of tenantSlugLookupVariants(tenantSlug)) {
-    const { data } = await supabaseAdmin
-      .from('whatsapp_settings')
-      .select('phone_number_id, access_token')
-      .eq('tenant_slug', v)
-      .eq('is_active', true)
-      .maybeSingle()
-    if (data?.phone_number_id && data?.access_token) {
-      waSettings = data as { phone_number_id: string; access_token: string }
-      break
-    }
-  }
-
-  if (!waSettings) {
-    logger.warn('Order reject: no WhatsApp settings for tenant', { requestId, tenantSlug })
-    return
-  }
-
-  let businessName = tenantSlug
-  for (const v of tenantSlugLookupVariants(tenantSlug)) {
-    const { data: tenantData } = await supabaseAdmin
-      .from('tenants')
-      .select('name')
-      .eq('slug', v)
-      .maybeSingle()
-    if (tenantData?.name) {
-      businessName = tenantData.name
-      break
-    }
-  }
-
-  const formattedPhone = order.customer_phone
-    .replace(/\s+/g, '')
-    .replace(/^0/, '32')
-    .replace(/^\+/, '')
-
-  const message = `*Bestelling Afgewezen*
-
-Je bestelling #${order.order_number} is helaas afgewezen.
-
-Reden: ${rejectionReason}
-
-Neem contact op met ${businessName} voor meer informatie. Onze excuses voor het ongemak.`
-
-  const waResponse = await fetch(`${WHATSAPP_API_URL}/${waSettings.phone_number_id}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${waSettings.access_token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: formattedPhone,
-      type: 'text',
-      text: { body: message },
-    }),
-  })
-
-  if (waResponse.ok) {
-    logger.info('Order reject: WhatsApp rejection sent', {
-      requestId,
-      tenantSlug,
-      orderNumber: order.order_number,
-    })
-  } else {
-    const errorBody = await waResponse.text()
-    logger.warn('Order reject: WhatsApp API error', {
-      requestId,
-      tenantSlug,
-      status: waResponse.status,
-      bodyPreview: errorBody.slice(0, 500),
-    })
-  }
-}
 
 export async function POST(request: NextRequest) {
   const requestId = crypto.randomUUID()
@@ -197,25 +91,6 @@ export async function POST(request: NextRequest) {
       trackError(mailErr, { requestId, route: '/api/orders/reject', phase: 'rejection_email'})
       emailError = 'E-mail versturen mislukt'
     }
-
-    /**
-     * WhatsApp blokkeerde vroeger het HTTP-antwoord (langzame Meta-API) → spinner bleef draaien
-     * en de browser werd nooit “ok”, dus ook geen tweede stap. Nu fire-and-forget.
-     */
-    void sendWhatsAppRejectionInBackground({
-      requestId,
-      tenantSlug,
-      order: {
-        customer_phone: order.customer_phone,
-        order_number: order.order_number,
-      },
-      rejectionReason,
-    }).catch((e) =>
-      logger.warn('Order reject: WhatsApp background failed', {
-        requestId,
-        error: e instanceof Error ? e.message : String(e),
-      })
-    )
 
     return NextResponse.json({
       success: true,

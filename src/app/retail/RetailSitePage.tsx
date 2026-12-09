@@ -1232,7 +1232,7 @@ function IndustrySection() {
         
         {/* Tabs */}
         <div className="flex flex-wrap gap-3 sm:gap-6 lg:gap-8 mb-12 justify-center lg:justify-start">
-          {['ordering', 'reservations', 'kassa', 'analytics', 'payroll', 'whatsapp'].map((tab) => (
+          {['ordering', 'reservations', 'kassa', 'analytics', 'payroll'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}

@@ -1,12 +1,12 @@
-# Generated 2026-12-09T22:28:54.547Z
+# Generated 2026-12-09T22:48:45.405Z
 # Review before delete — dynamic t() can miss keys.
-# Total unused leaves: 1841
+# Total unused leaves: 1837
 
 ## adminPages (202)
-## platform (88)
-## winkelSite (67)
+## platform (85)
+## winkelSite (70)
 ## pricing (65)
-## admin (58)
+## admin (55)
 ## websiteDesign (52)
 ## shopDisplay (50)
 ## kassaApp (49)
@@ -82,7 +82,6 @@
 ## marketing (1)
 ## personeelPage (1)
 ## kassaOnAccount (1)
-## whatsappPage (1)
 ## stockPage (1)
 
 ## adminPages
@@ -375,9 +374,6 @@ platform.rapporten.title
 platform.reservaties.body
 platform.reservaties.teaser
 platform.reservaties.title
-platform.whatsappBestellingen.body
-platform.whatsappBestellingen.teaser
-platform.whatsappBestellingen.title
 
 ## winkelSite
 winkelSite.capabilities.customers.body
@@ -413,6 +409,9 @@ winkelSite.modules.support.title
 winkelSite.modules.webshop.body
 winkelSite.modules.webshop.title
 winkelSite.modulesTitle
+winkelSite.platformLoyalty.imageAlt
+winkelSite.platformLoyalty.teaser
+winkelSite.platformLoyalty.title
 winkelSite.point1
 winkelSite.point2
 winkelSite.point3
@@ -529,7 +528,6 @@ admin.categories.settings
 admin.categories.staff
 admin.categories.statistics
 admin.categories.website
-admin.categories.whatsapp
 admin.display
 admin.logout
 admin.menu.allergens
@@ -570,8 +568,6 @@ admin.menu.subscription
 admin.menu.texts
 admin.menu.timeTracking
 admin.menu.vacancies
-admin.menu.whatsappQr
-admin.menu.whatsappSettings
 admin.menu.zReport
 admin.onlineShopToggle
 
@@ -2083,9 +2079,6 @@ personeelPage.contractForm.select
 
 ## kassaOnAccount
 kassaOnAccount.thisDay
-
-## whatsappPage
-whatsappPage.orderViaWhatsApp
 
 ## stockPage
 stockPage.price

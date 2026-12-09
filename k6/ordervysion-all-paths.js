@@ -48,7 +48,6 @@ const SHOP_PATHS = [
   '/admin/team',
   '/admin/teksten',
   '/admin/marketing',
-  '/admin/whatsapp',
   '/admin/reviews',
   '/admin/promoties',
   '/admin/allergenen',

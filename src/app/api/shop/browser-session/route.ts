@@ -50,7 +50,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ok: true,
       cart: [],
-      whatsapp_phone: null,
       shop_customer_id: null,
     })
   }
@@ -76,7 +75,6 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     ok: true,
     cart: normalizeCart(row?.cart_items),
-    whatsapp_phone: row?.whatsapp_phone ?? null,
     shop_customer_id: row?.shop_customer_id ?? null,
   })
 }
@@ -90,7 +88,6 @@ export async function PATCH(request: NextRequest) {
   let body: {
     tenant_slug?: string
     cart?: unknown[]
-    whatsapp_phone?: string | null
     shop_customer_id?: string | null
   }
   try {
@@ -169,8 +166,7 @@ export async function PATCH(request: NextRequest) {
     tenant_slug,
     session_token: token,
     cart_items: 'cart' in body ? normalizeCart(body.cart) : normalizeCart(prev.cart_items),
-    whatsapp_phone:
-      'whatsapp_phone' in body ? body.whatsapp_phone?.trim() || null : prev.whatsapp_phone,
+    whatsapp_phone: prev.whatsapp_phone,
     shop_customer_id: nextShopCustomerId,
     updated_at: new Date().toISOString(),
   }
@@ -187,7 +183,6 @@ export async function PATCH(request: NextRequest) {
   const res = NextResponse.json({
     ok: true,
     cart: nextRow.cart_items,
-    whatsapp_phone: nextRow.whatsapp_phone,
     shop_customer_id: nextRow.shop_customer_id,
   })
   res.cookies.set(cName, token, {

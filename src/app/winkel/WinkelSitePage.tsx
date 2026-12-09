@@ -1066,7 +1066,7 @@ function IndustrySection() {
         
         {/* Tabs */}
         <div className="flex flex-wrap gap-3 sm:gap-6 lg:gap-8 mb-12 justify-center lg:justify-start">
-          {['ordering', 'reservations', 'kassa', 'analytics', 'payroll', 'whatsapp'].map((tab) => (
+          {['ordering', 'reservations', 'kassa', 'analytics', 'payroll'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -1367,12 +1367,6 @@ export default function WinkelSitePage() {
           'eigen-website': {
             cardHeaderImage: '/images/winkel/winkel-eigen-website-card.png',
             cardHeaderAltKey: 'winkelSite.platformEigenWebsite.imageAlt',
-          },
-          'whatsapp-bestellingen': {
-            titleKey: 'winkelSite.platformLoyalty.title',
-            teaserKey: 'winkelSite.platformLoyalty.teaser',
-            cardHeaderImage: '/images/winkel/winkel-klantenkaart-punten-card.png',
-            cardHeaderAltKey: 'winkelSite.platformLoyalty.imageAlt',
           },
           rapporten: {
             cardHeaderImage: '/images/winkel/winkel-rapporten-card.png',

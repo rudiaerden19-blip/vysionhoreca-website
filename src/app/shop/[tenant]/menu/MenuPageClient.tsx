@@ -294,27 +294,6 @@ export default function MenuPageClient({
     }
   }, [params.tenant, lite])
 
-  // Save WhatsApp phone and set language if user came from WhatsApp link
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      void migrateLegacyWebshopLocalStorage(params.tenant)
-      const urlParams = new URLSearchParams(window.location.search)
-      const waPhone = urlParams.get('wa')
-      if (waPhone) {
-        void patchWebshopBrowserSession(params.tenant, { whatsapp_phone: waPhone })
-        
-        // ALWAYS start fresh at top when coming from WhatsApp
-        window.scrollTo(0, 0)
-        
-        // Close cart if open
-        setCartOpen(false)
-        
-        // Clear URL params to prevent issues on refresh (keep clean URL)
-        const cleanUrl = window.location.pathname
-        window.history.replaceState({}, '', cleanUrl)
-      }
-    }
-  }, [params.tenant])
 
   // Scroll spy - update active category (lage prioriteit zodat tikken voorrang hebben)
   useEffect(() => {

@@ -8,7 +8,6 @@ export const KEUKENSCHERMEN_CARD_IMAGE = '/images/platform/keukenschermen-card.p
 export const RESERVATIES_CARD_IMAGE = '/images/platform/reservaties-card.png'
 export const ONLINE_SCHERM_CARD_IMAGE = '/images/platform/online-scherm-card.png'
 export const EIGEN_WEBSITE_CARD_IMAGE = '/images/platform/eigen-website-card.png'
-export const WHATSAPP_BESTELLINGEN_CARD_IMAGE = '/images/platform/whatsapp-bestellingen-card.png'
 export const LOONADMINISTRATIE_CARD_IMAGE = '/images/platform/loonadministratie-card.png'
 export const BEDRIJFSANALYSE_CARD_IMAGE = '/images/platform/bedrijfsanalyse-card.png'
 export const RAPPORTEN_CARD_IMAGE = '/images/platform/rapporten-card.png'
@@ -31,11 +30,6 @@ export const PLATFORM_PAGES: PlatformPageEntry[] = [
   { slug: 'online-scherm', msgKey: 'onlineScherm', cardHeaderImage: ONLINE_SCHERM_CARD_IMAGE },
   { slug: 'reservaties', msgKey: 'reservaties', cardHeaderImage: RESERVATIES_CARD_IMAGE },
   { slug: 'eigen-website', msgKey: 'eigenWebsite', cardHeaderImage: EIGEN_WEBSITE_CARD_IMAGE },
-  {
-    slug: 'whatsapp-bestellingen',
-    msgKey: 'whatsappBestellingen',
-    cardHeaderImage: WHATSAPP_BESTELLINGEN_CARD_IMAGE,
-  },
   { slug: 'loonadministratie', msgKey: 'loonadministratie', cardHeaderImage: LOONADMINISTRATIE_CARD_IMAGE },
   { slug: 'bedrijfsanalyse', msgKey: 'bedrijfsanalyse', cardHeaderImage: BEDRIJFSANALYSE_CARD_IMAGE },
   { slug: 'rapporten', msgKey: 'rapporten', cardHeaderImage: RAPPORTEN_CARD_IMAGE },
