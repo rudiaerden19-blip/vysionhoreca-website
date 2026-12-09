@@ -5324,11 +5324,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     [t],
   )
 
-  // ── Geluid activatie scherm (exact donor) — toon elke sessie ───────────
-  if (showSoundActivation && !soundActivated && !demoViewOnly) {
-    return <KassaSoundActivationScreen ui={ui} onActivate={activateSound} />
-  }
-
   const kassaDarkHeaderBtnShell = kassa15InchLayoutChrome
     ? 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.55rem] px-3.5 py-2'
     : 'inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap font-semibold transition-colors min-h-[2.65rem] px-4 py-2 sm:min-h-[2.85rem] sm:px-[1.2rem] sm:py-2.5'
@@ -7088,6 +7083,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     toggleKassaQuickMenu,
     toggleKassaSidebarToolsOpen,
   ])
+
+  // ── Geluid activatie scherm (exact donor) — na alle hooks ─────────────
+  if (showSoundActivation && !soundActivated && !demoViewOnly) {
+    return <KassaSoundActivationScreen ui={ui} onActivate={activateSound} />
+  }
 
   return (
     <div
