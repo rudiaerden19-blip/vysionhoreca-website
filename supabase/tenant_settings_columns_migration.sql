@@ -29,9 +29,6 @@ ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS website_url TEXT;
 
 -- Foto's
 ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS about_image TEXT;
-ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS top_seller_1 TEXT;
-ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS top_seller_2 TEXT;
-ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS top_seller_3 TEXT;
 ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS cover_image_1 TEXT;
 ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS cover_image_2 TEXT;
 ALTER TABLE tenant_settings ADD COLUMN IF NOT EXISTS cover_image_3 TEXT;

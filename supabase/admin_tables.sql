@@ -78,7 +78,6 @@ CREATE TABLE IF NOT EXISTS menu_products (
   image_url TEXT DEFAULT '',
   
   is_active BOOLEAN DEFAULT true,
-  is_popular BOOLEAN DEFAULT false,
   sort_order INTEGER DEFAULT 0,
   
   -- Allergenen (array van strings)

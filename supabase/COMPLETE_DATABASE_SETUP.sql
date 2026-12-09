@@ -72,9 +72,6 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
   
   -- Foto's
   about_image TEXT,
-  top_seller_1 TEXT,
-  top_seller_2 TEXT,
-  top_seller_3 TEXT,
   cover_image_1 TEXT,
   cover_image_2 TEXT,
   cover_image_3 TEXT,
@@ -178,7 +175,6 @@ CREATE TABLE IF NOT EXISTS menu_products (
   price DECIMAL(10,2) NOT NULL DEFAULT 0,
   image_url TEXT DEFAULT '',
   is_active BOOLEAN DEFAULT true,
-  is_popular BOOLEAN DEFAULT false,
   is_promo BOOLEAN DEFAULT false,
   promo_price DECIMAL(10,2),
   sort_order INTEGER DEFAULT 0,

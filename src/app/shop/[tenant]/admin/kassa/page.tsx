@@ -4538,7 +4538,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         price: amount,
         image_url: '',
         is_active: true,
-        is_popular: false,
         sort_order: 0,
         allergens: [],
       }
@@ -6002,13 +6001,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           clockAction: 'out' as const,
           submenuId: 'sm_personeel_inuitklokken',
           requireStaffClock: true,
-        },
-        {
-          key: 'sales',
-          labelKey: 'kassaApp.quickMenuSales',
-          kind: 'nav'as const,
-          href: `${baseUrl}/verkoop`,
-          submenuId: 'sm_rpt_verkoop',
         },
         {
           key: 'online',
