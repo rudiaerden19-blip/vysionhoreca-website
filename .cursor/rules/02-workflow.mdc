@@ -1,0 +1,18 @@
+---
+description: i18n, Supabase migraties, env-notities
+alwaysApply: true
+---
+
+# Workflow
+
+## i18n
+
+Zichtbare tekst in `messages/nl.json` → **dezelfde key** in `en`, `de`, `fr`, `es`, `it`, `ja`, `zh`, `ar`. Geen `/en` routes — taal via cookie/`LanguageContext`.
+
+## Supabase
+
+Nieuwe `public`-tabellen in migratie: expliciete `GRANT` voor `service_role` (en zo nodig `anon`/`authenticated`).
+
+## Env (geen crash zonder secrets)
+
+Zonder `.env.local`: veel routes 200, DB-flows pas met keys. Health: `GET /api/health`.
