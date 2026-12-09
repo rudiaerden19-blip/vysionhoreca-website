@@ -102,8 +102,6 @@ export function useOhGreenKassaMirror({
     const merged = mergeCartLinesForTable(parked, cartRef.current)
     const hadLines = parked.length > 0 || cartRef.current.length > 0
 
-    pendingTableOrderLinesRef.current[slotKey] = merged
-
     if (merged.length === 0) {
       if (!hadLines) return
       const timers = persistTimersRef.current
