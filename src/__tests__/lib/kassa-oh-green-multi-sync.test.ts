@@ -1,0 +1,22 @@
+import {
+  kassaOhGreenMirrorSyncEnabled,
+  OH_GREEN_MIRROR_PULL_EVENT,
+  dispatchOhGreenMirrorPull,
+} from '@/lib/kassa-oh-green-multi-sync'
+
+describe('kassa-oh-green-multi-sync', () => {
+  it('alleen Oh Green activeert mirror-sync', () => {
+    expect(kassaOhGreenMirrorSyncEnabled('oh-green')).toBe(true)
+    expect(kassaOhGreenMirrorSyncEnabled('ohgreen')).toBe(true)
+    expect(kassaOhGreenMirrorSyncEnabled('demo-frituur')).toBe(false)
+    expect(kassaOhGreenMirrorSyncEnabled('blonkys')).toBe(false)
+  })
+
+  it('dispatchOhGreenMirrorPull vuurt pull-event', () => {
+    const handler = jest.fn()
+    window.addEventListener(OH_GREEN_MIRROR_PULL_EVENT, handler)
+    dispatchOhGreenMirrorPull('oh-green')
+    expect(handler).toHaveBeenCalled()
+    window.removeEventListener(OH_GREEN_MIRROR_PULL_EVENT, handler)
+  })
+})
