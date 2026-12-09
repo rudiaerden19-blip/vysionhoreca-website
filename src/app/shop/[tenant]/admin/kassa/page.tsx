@@ -526,10 +526,11 @@ import {
 } from '@/lib/kassa-page-receipt-helpers'
 import { KassaNumpadOskLineNoteInput } from '@/components/kassa/KassaNumpadOskLineNoteInput'
 import { KassaFloorPlan, KassaReservationsView } from '@/components/kassa/KassaRegisterLazyViews'
+import { KassaRegisterCategoryStrip } from '@/components/kassa/KassaRegisterCategoryStrip'
 import {
-  KassaCategoryTileButton,
-  KassaProductTileButton,
-} from '@/components/kassa/KassaRegisterMenuTileButtons'
+  KassaRegisterMenuColumn,
+  type KassaQuickMenuAction,
+} from '@/components/kassa/KassaRegisterMenuColumn'
 
 
 function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
@@ -6314,310 +6315,70 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       )}
 
       {/* Categoriebalk: volle breedte (tot onder uitloggen), niet alleen middenkolom */}
-      {selectedCategory && categories.length > 0 && (
-        <div
-          ref={kassaCategoryStripBarRef}
-          data-testid="kassa-category-strip-bar"
-          className={`box-border flex w-full max-w-none shrink-0 items-stretch border-b ${ui.categoryStripBorder} ${ui.categoryStripBg} ${
-            kassaAppearanceDark ? 'pl-2 pr-1' : 'pr-1'
-          }`}
-        >
-              <button
-                type="button"
-                onClick={handleCategoryClear}
-                title={t('kassaApp.backToCategories')}
-                aria-label={t('kassaApp.backToCategories')}
-                className={`touch-manipulation select-none flex shrink-0 items-center justify-center min-h-[3rem] min-w-[3.75rem] px-3 pl-4 transition-colors active:brightness-95 sm:min-h-[3.25rem] sm:min-w-[4.25rem] sm:pl-5 ${ui.categoryStripHover} border-r ${ui.categoryStripBorder}`}
-              >
-                <svg
-                  className={`h-7 w-7 shrink-0 sm:h-8 sm:w-8 ${kassaAppearanceDark ? 'text-[#f0f0f0]': ui.categoryStripIcon}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <div
-                ref={kassaCategoryStripRef}
-                data-testid="kassa-category-strip"
-                role="tablist"
-                aria-label={t('kassaApp.categories')}
-                className="min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pe-4 [-webkit-overflow-scrolling:touch]"
-              >
-                <div
-                  className={`flex w-max min-w-full select-none ${
-                    kassaCompactChrome ? 'gap-2 px-2 py-2' : 'gap-1.5 px-1.5 py-1.5'
-                  }`}
-                >
-                {categories.map((cat) => {
-                  const active =
-                    cat.id !== undefined &&
-                    cat.id !== null &&
-                    selectedCategory.id !== undefined &&
-                    selectedCategory.id !== null &&
-                    String(cat.id) === String(selectedCategory.id)
-                  return (
-                    <button
-                      key={cat.id ?? cat.name}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      data-kassa-strip-category-id={cat.id != null ? String(cat.id) : undefined}
-                      onClick={() => handleCategorySelect(cat)}
-                      className={`shrink-0 touch-pan-x whitespace-nowrap leading-tight ${
-                        kassaCompactChrome
-                          ? 'px-3 py-1.5 text-sm'
-                          : 'px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm'
-                      } ${
-                        kassaPosLuxury
-                          ? posChrome === 'speels'
-                            ? blonkysFlatButtons
-                              ? blonkysSpeelsCategoryStripButtonClass(active)
-                              : kassaSpeelsCategoryStripButtonClass(active)
-                            : kassaPosButtonClass(active, posChrome)
-                          : kassaClassicDark
-                            ? `rounded-lg border-transparent ${active ? KASSA_CLASSIC_BTN_FACE_ON : KASSA_CLASSIC_BTN_FACE}`
-                          : active
-                            ? `rounded-lg border-transparent ${KASSA_LIGHT_BTN_FACE_ON}`
-                            : `rounded-lg ${KASSA_LIGHT_MENU_TILE_BORDER_CLASS} ${KASSA_LIGHT_MENU_TILE_BORDER} bg-white ${ui.categoryStripText} ${ui.categoryStripHover}`
-                      }`}
-                    >
-                      {cat.icon ? <span className="mr-0.5 text-sm sm:text-base">{cat.icon}</span> : null}
-                      {cat.name}
-                    </button>
-                  )
-                })}
-                <div className={KASSA_CATEGORY_STRIP_SCROLL_END_CLASS} aria-hidden />
-                </div>
-              </div>
-        </div>
-      )}
+      <KassaRegisterCategoryStrip
+        categories={categories}
+        selectedCategory={selectedCategory}
+        categoryStripBarRef={kassaCategoryStripBarRef}
+        categoryStripRef={kassaCategoryStripRef}
+        ui={ui}
+        kassaAppearanceDark={kassaAppearanceDark}
+        kassaCompactChrome={kassaCompactChrome}
+        kassaPosLuxury={kassaPosLuxury}
+        posChrome={posChrome}
+        blonkysFlatButtons={blonkysFlatButtons}
+        kassaClassicDark={kassaClassicDark}
+        onCategoryClear={handleCategoryClear}
+        onCategorySelect={handleCategorySelect}
+      />
 
       {/* ── Body: midden + rechts ── */}
       <div className="flex min-h-0 flex-1 overflow-hidden w-full">
 
         {/* ── Midden: categorieën / producten ── */}
-        <div
-          className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${kassaPlateBgClass}`}
-        >
-
-          <div className={`flex min-h-0 flex-1 flex-col ${kassaAppearanceDark ? 'px-3 pb-3 pt-1.5': ''}`}>
-            <div
-              className={`flex min-h-0 flex-1 flex-col overflow-hidden ${
-                kassaRecessTrayClass ? `${kassaRecessTrayClass} ${KASSA_POS_BTN_SHAPE}`: ''
-              }`}
-            >
-          {/* Grid — min-h-0 nodig: anders groeit de flex-child mee met alle tegels en wordt onderaan afgekapt zonder scroll */}
-          <div
-            ref={kassaMenuScrollRef}
-            data-testid="kassa-menu-scroll"
-            className={`relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 touch-manipulation [overflow-anchor:none] [scrollbar-gutter:stable] ${kassaLayoutMenuScrollFlatBgClass(kassaLayout)}`}
-          >
-            {menuLoading ? (
-              <div data-testid="kassa-menu-loading" className={`flex items-center justify-center min-h-[12rem] text-lg ${ui.menuEmptyMuted}`}>{t('kassaApp.loading')}</div>
-            ) : !selectedCategory ? (
-              /* Categorieën: responsief raster; rijhoogte vult viewport; gap-4 = KASSA_MENU_GRID_GAP_PX */
-              categories.length === 0 ? (
-                <div className={`flex flex-col items-center justify-center min-h-[12rem] ${ui.menuEmptyMuted}`}>
-                  <span className="text-5xl mb-3"></span>
-                  <p className="font-semibold">{t('kassaApp.noCategoriesTitle')}</p>
-                  <p className="text-sm mt-1">{t('kassaApp.noCategoriesHint')}</p>
-                </div>
-              ) : (
-                <div
-                  ref={kassaCategoryGridRef}
-                  data-testid="kassa-category-grid"
-                  data-kassa-sxga-tiles={kassaSxgaDenseTiles ? '1': '0'}
-                  data-kassa-ipad-menu-grid-cap={kassaIpadMenuGridCap ? '1' : '0'}
-                  onPointerDown={handleCategoryGridPointerDown}
-                  onPointerUp={handleCategoryGridPointerUp}
-                  onPointerCancel={handleCategoryGridPointerCancel}
-                  onClick={handleCategoryGridClick}
-                  className={`grid min-h-0 w-full grid-cols-2 pb-1 touch-manipulation select-none ${
-                    kassaSxgaDenseTiles
-                      ? 'gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5'
-                      : kassa15InchLayoutChrome
-                        ? 'gap-2 grid-cols-4'
-                        : kassaDefaultMenuGridColsClass
-                  } [&>*]:min-h-0 ${kassaSxgaDenseTiles ? 'items-start': 'items-stretch'}`}
-                  style={
-                    kassaSxgaDenseTiles
-                      ? { gridAutoRows: 'max-content' }
-                      : kassa15InchLayoutChrome
-                        ? {
-                            gridAutoRows: `${kassaMenuRowPx}px`,
-                            gridTemplateColumns: `repeat(${kassaMenuClassicGridCols}, minmax(0, 1fr))`,
-                          }
-                    : { gridAutoRows: `${kassaMenuRowPx}px`}
-                  }
-                >
-                  {categories.map((cat, catIndex) => {
-                    const tile = cat.id ? categoryTileImageByCategoryId.get(cat.id) : undefined
-                    return (
-                      <KassaCategoryTileButton
-                        key={cat.id}
-                        category={cat}
-                        imageUrl={tile?.url}
-                        tileIndex={catIndex}
-                        classicGridCols={kassaMenuClassicGridCols}
-                        sxgaDenseTileLayout={kassaSxgaDenseTiles}
-                        posLuxuryAppearance={kassaPosLuxury}
-                        classicDarkAppearance={kassaClassicDark}
-                        speelsAppearance={kassaLayout === 'speels'}
-                        classicFlatChrome={ohGreenClassicFlatTiles}
-                      />
-                    )
-                  })}
-                </div>
-              )
-            ) : (
-              /* Producten: zelfde raster als categorieën */
-              productsInSelectedCategory.length === 0 ? (
-                  <div className={`flex flex-col items-center justify-center min-h-[12rem] ${ui.menuEmptyMuted}`}>
-                    <span className="text-5xl mb-3"></span>
-                    <p className="font-semibold">{t('kassaApp.noProductsInCategory')}</p>
-                  </div>
-                ) : (
-                  <div
-                    ref={kassaProductGridRef}
-                    data-testid="kassa-product-grid"
-                    data-kassa-sxga-tiles={kassaSxgaDenseTiles ? '1': '0'}
-                    data-kassa-ipad-menu-grid-cap={kassaIpadMenuGridCap ? '1' : '0'}
-                    onPointerDown={handleProductGridPointerDown}
-                    onPointerUp={handleProductGridPointerUp}
-                    onPointerCancel={handleProductGridPointerCancel}
-                    onClick={handleProductGridClick}
-                    className={`grid min-h-0 w-full grid-cols-2 pb-1 touch-manipulation select-none ${
-                      kassaSxgaDenseTiles
-                        ? 'gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5'
-                        : kassa15InchLayoutChrome
-                          ? 'gap-2 grid-cols-4'
-                          : kassaDefaultMenuGridColsClass
-                    } [&>*]:min-h-0 ${kassaSxgaDenseTiles ? 'items-start': 'items-stretch'}`}
-                    style={
-                      kassaSxgaDenseTiles
-                        ? { gridAutoRows: 'max-content' }
-                        : kassa15InchLayoutChrome
-                          ? {
-                              gridAutoRows: `${kassaMenuRowPx}px`,
-                              gridTemplateColumns: `repeat(${kassaMenuClassicGridCols}, minmax(0, 1fr))`,
-                            }
-                      : { gridAutoRows: `${kassaMenuRowPx}px`}
-                    }
-                  >
-                    {productsInSelectedCategory.map((product, productIndex) => {
-                      const inCart = product.id
-                        ? (cartQtyByProductId.get(String(product.id)) ?? 0)
-                        : 0
-                      const hasOpts = product.id ? productIdsWithOptionsSet.has(product.id) : false
-                      return (
-                        <KassaProductTileButton
-                          key={product.id}
-                          product={product}
-                          inCart={inCart}
-                          hasOpts={hasOpts}
-                          tileIndex={productIndex}
-                          classicGridCols={kassaMenuClassicGridCols}
-                          sxgaDenseTileLayout={kassaSxgaDenseTiles}
-                          posLuxuryAppearance={kassaPosLuxury}
-                          classicDarkAppearance={kassaClassicDark}
-                          speelsAppearance={kassaLayout === 'speels'}
-                          classicFlatChrome={ohGreenClassicFlatTiles}
-                        />
-                      )
-                    })}
-                  </div>
-                )
-            )}
-          </div>
-          {kassaQuickMenuVisible ? (
-          <div
-            data-testid="kassa-quick-menu-panel"
-            className={`shrink-0 border-t px-2 py-1.5 ${
-              kassaPosLuxury
-                ? `${KASSA_POS_RULE_BLACK} ${kassaPlateBgClass}`
-                : kassaClassicDark
-                  ? 'border-zinc-600'
-                  : 'border-gray-300'
-            }`}
-          >
-            <div className="grid w-full gap-1 sm:gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr))]">
-              {kassaQuickMenuActions.map((action) => {
-                const enabled = isKassaQuickMenuActionEnabled(action)
-                if (!enabled) return null
-                const label = t(action.labelKey)
-                if (action.kind === 'clock') {
-                  return (
-                    <button
-                      key={action.key}
-                      type="button"
-                      disabled={!enabled}
-                      aria-disabled={!enabled}
-                      className={kassaQuickMenuPanelBtnClass(enabled)}
-                      onClick={() => {
-                        if (!enabled) return
-                        openStaffClockModal(action.clockAction)
-                      }}
-                    >
-                      {label}
-                    </button>
-                  )
-                }
-                if (action.kind === 'onAccount') {
-                  return (
-                    <button
-                      key={action.key}
-                      type="button"
-                      className={kassaQuickMenuPanelBtnClass(true)}
-                      onPointerDown={() => prefetchKassaNameTabs(tenant)}
-                      onClick={() => {
-                        playClick()
-                        setShowNameAccountModal(true)
-                      }}
-                    >
-                      {label}
-                    </button>
-                  )
-                }
-                if (action.kind === 'drawer') {
-                  return (
-                    <button
-                      key={action.key}
-                      type="button"
-                      data-testid="kassa-quick-menu-open-drawer"
-                      className={kassaQuickMenuPanelBtnClass(true)}
-                      onClick={() => {
-                        playClick()
-                        void openCashDrawer(printAgentSendContext)
-                      }}
-                    >
-                      {label}
-                    </button>
-                  )
-                }
-                if (!action.href) return null
-                return (
-                  <Link
-                    key={action.key}
-                    href={action.href}
-                    prefetch={false}
-                    className={kassaQuickMenuPanelBtnClass(true)}
-                    onClick={() => {
-                      playClick()
-                    }}
-                  >
-                    {label}
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-          ) : null}
-            </div>
-          </div>
-        </div>
+        <KassaRegisterMenuColumn
+          tenant={tenant}
+          kassaPlateBgClass={kassaPlateBgClass}
+          kassaAppearanceDark={kassaAppearanceDark}
+          kassaRecessTrayClass={kassaRecessTrayClass}
+          kassaLayout={kassaLayout}
+          kassaMenuScrollRef={kassaMenuScrollRef}
+          ui={ui}
+          menuLoading={menuLoading}
+          selectedCategory={selectedCategory}
+          categories={categories}
+          kassaSxgaDenseTiles={kassaSxgaDenseTiles}
+          kassaIpadMenuGridCap={kassaIpadMenuGridCap}
+          handleCategoryGridPointerDown={handleCategoryGridPointerDown}
+          handleCategoryGridPointerUp={handleCategoryGridPointerUp}
+          handleCategoryGridPointerCancel={handleCategoryGridPointerCancel}
+          handleCategoryGridClick={handleCategoryGridClick}
+          kassa15InchLayoutChrome={kassa15InchLayoutChrome}
+          kassaDefaultMenuGridColsClass={kassaDefaultMenuGridColsClass}
+          kassaMenuRowPx={kassaMenuRowPx}
+          kassaMenuClassicGridCols={kassaMenuClassicGridCols}
+          kassaCategoryGridRef={kassaCategoryGridRef}
+          categoryTileImageByCategoryId={categoryTileImageByCategoryId}
+          kassaPosLuxury={kassaPosLuxury}
+          kassaClassicDark={kassaClassicDark}
+          ohGreenClassicFlatTiles={ohGreenClassicFlatTiles}
+          productsInSelectedCategory={productsInSelectedCategory}
+          kassaProductGridRef={kassaProductGridRef}
+          handleProductGridPointerDown={handleProductGridPointerDown}
+          handleProductGridPointerUp={handleProductGridPointerUp}
+          handleProductGridPointerCancel={handleProductGridPointerCancel}
+          handleProductGridClick={handleProductGridClick}
+          cartQtyByProductId={cartQtyByProductId}
+          productIdsWithOptionsSet={productIdsWithOptionsSet}
+          kassaQuickMenuVisible={kassaQuickMenuVisible}
+          kassaQuickMenuActions={kassaQuickMenuActions}
+          isKassaQuickMenuActionEnabled={
+            isKassaQuickMenuActionEnabled as (action: KassaQuickMenuAction) => boolean
+          }
+          kassaQuickMenuPanelBtnClass={kassaQuickMenuPanelBtnClass}
+          openStaffClockModal={openStaffClockModal}
+          setShowNameAccountModal={setShowNameAccountModal}
+          printAgentSendContext={printAgentSendContext}
+        />
 
         {/* ── Rechts: numpad / cart ── */}
         <div
