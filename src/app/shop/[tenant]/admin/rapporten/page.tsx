@@ -118,7 +118,7 @@ function fmtDayShort(d: Date) {
   return d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short'}).replace(/\s+$/, '')
 }
 
-/** JSONB kan als object of als string binnenkomen — anders crasht .forEach op populaire producten. */
+/** JSONB kan als object of als string binnenkomen — anders crasht .forEach op productregels. */
 const RAPPORT_ORDER_COLS =
   'id,order_number,status,payment_status,payment_method,order_type,total,subtotal,tax,discount_amount,created_at,customer_name,customer_email'
 

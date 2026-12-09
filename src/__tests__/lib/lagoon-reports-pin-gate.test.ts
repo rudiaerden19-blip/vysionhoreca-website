@@ -29,7 +29,6 @@ describe('lagoon-reports-pin-gate', () => {
   it('herkent rapport-module paden', () => {
     expect(isReportsAdminRestPath('/rapporten')).toBe(true)
     expect(isReportsAdminRestPath('/z-rapport')).toBe(true)
-    expect(isReportsAdminRestPath('/verkoop')).toBe(true)
     expect(isReportsAdminRestPath('/kassa')).toBe(false)
   })
 })

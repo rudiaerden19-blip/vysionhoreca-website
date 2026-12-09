@@ -12,8 +12,6 @@ export interface MenuProduct {
   price: number
   image_url: string
   is_active: boolean
-  /** Genegeerd — kolom `is_popular` uit DB; kassa mag veld nog meegeven. */
-  is_popular?: boolean
   is_promo?: boolean
   promo_price?: number
   sort_order: number

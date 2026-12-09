@@ -16,10 +16,9 @@ function normalizeMenuProductRow(data: unknown): MenuProduct | null {
   if (data == null) return null
   const row = Array.isArray(data) ? data[0] : data
   if (row == null || typeof row !== 'object') return null
-  const d = row as MenuProduct & { is_popular?: unknown }
-  const { is_popular: _removedPopular, ...rest } = d
+  const d = row as MenuProduct
   return {
-    ...rest,
+    ...d,
     kassa_image_zoom: clampKassaProductImageZoom((d as { kassa_image_zoom?: unknown }).kassa_image_zoom),
     image_display_mode: normalizeProductImageDisplayMode(
       (d as { image_display_mode?: unknown }).image_display_mode,

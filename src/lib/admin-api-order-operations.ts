@@ -39,7 +39,7 @@ const ANALYTICS_ORDER_STATUS_EXCLUDE =
 
 /**
  * Haalt alle orders voor tenant binnen [startUTC, endUTC] op (stabiele sortering voor range-paginatie).
- * Gebruikt voor maandrapport, Z-herberekening, verkoopstats — voorkomt stilzwijgend afsnijden na 1000 orders.
+ * Gebruikt voor maandrapport en Z-herberekening — voorkomt stilzwijgend afsnijden na 1000 orders.
  */
 export async function fetchAllOrdersInCreatedAtRange(
   client: SupabaseClient,

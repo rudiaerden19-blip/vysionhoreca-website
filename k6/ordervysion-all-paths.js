@@ -63,7 +63,6 @@ const SHOP_PATHS = [
   '/admin/voorraad',
   '/admin/cadeaubonnen',
   '/admin/vacatures',
-  '/admin/verkoop',
   '/admin/klanten',
   '/admin/klanten/beloningen',
   '/admin/kosten/ingredienten',

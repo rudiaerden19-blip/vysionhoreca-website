@@ -55,7 +55,6 @@ export function isReportsAdminRestPath(rest: string): boolean {
     path.startsWith('/kasboek') ||
     path.startsWith('/z-rapport') ||
     path.startsWith('/analyse') ||
-    path.startsWith('/verkoop') ||
     path.startsWith('/boekhouding')
   )
 }
