@@ -4,7 +4,7 @@ import { isMissingPostTrialModulesColumnError } from '@/lib/supabase-post-trial-
 
 /**
  * Module-toggles voor menu en route-guards (service role).
- * Publiek leesbaar per tenant-slug — nodig voor admin, keuken en display zonder RLS-gaten op `subscriptions`.
+ * Publiek leesbaar per tenant-slug.
  */
 export async function GET(request: NextRequest) {
   const tenantSlug = new URL(request.url).searchParams.get('tenant')?.trim()
@@ -41,18 +41,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: tErr.message }, { status: 500 })
   }
 
-  const { data: sub, error: sErr } = await supabase
-    .from('subscriptions')
-    .select('status, trial_ends_at, plan')
-    .eq('tenant_slug', tenantSlug)
-    .maybeSingle()
-
-  if (sErr) {
-    return NextResponse.json({ error: sErr.message }, { status: 500 })
-  }
-
   return NextResponse.json({
     tenant: row,
-    subscription: sub,
   })
 }

@@ -27,7 +27,8 @@ export function getSuperadminTenantProductLines(opts: {
   tenantSlug: string
   enabledModulesRaw: unknown
   postTrialModulesConfirmed?: boolean | null
-  subscription: {
+  tenantPlan?: string | null
+  subscription?: {
     status?: string | null
     trial_ends_at?: string | null
     plan?: string | null
@@ -37,12 +38,12 @@ export function getSuperadminTenantProductLines(opts: {
   const access = resolveTenantModules({
     tenantSlug: opts.tenantSlug,
     enabledModulesJson,
-    subscription: opts.subscription,
+    subscription: null,
     tenantRow: {
       post_trial_modules_confirmed: opts.postTrialModulesConfirmed,
-      subscription_status: opts.subscription?.status ?? null,
-      trial_ends_at: opts.subscription?.trial_ends_at ?? null,
-      plan: opts.subscription?.plan ?? null,
+      subscription_status: 'active',
+      trial_ends_at: null,
+      plan: opts.tenantPlan ?? opts.subscription?.plan ?? 'pro',
     },
   })
 

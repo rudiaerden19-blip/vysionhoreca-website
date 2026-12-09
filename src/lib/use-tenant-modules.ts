@@ -22,20 +22,11 @@ type RawModuleFlagRow = {
   post_trial_modules_confirmed?: boolean | null
 } | null
 
-type RawModuleFlagSub = {
-  status?: string | null
-  trial_ends_at?: string | null
-  plan?: string | null
-} | null
-
 /**
- * Haalt de twee Supabase-queries op die `useTenantModuleFlags`nodig heeft, met een
- * 60-seconden cache per tenant-slug. Voor admin-modulewissels binnen 60s = 0 round-trips.
- * Bij plan/blokkade-wijziging in superadmin: invalidateModuleFlags(slug).
+ * Haalt tenant-rij op voor `useTenantModuleFlags`, met een 60-seconden cache per slug.
+ * Bij modulewijziging in superadmin: invalidateModuleFlags(slug).
  */
-async function fetchRawModuleFlags(
-  slug: string
-): Promise<{ row: RawModuleFlagRow; sub: RawModuleFlagSub }> {
+async function fetchRawModuleFlags(slug: string): Promise<{ row: RawModuleFlagRow }> {
   return cache.getOrFetch(
     cacheKey('tenant_module_flags', slug),
     async () => {
@@ -44,31 +35,22 @@ async function fetchRawModuleFlags(
         if (res.ok) {
           const json = (await res.json()) as {
             tenant?: RawModuleFlagRow
-            subscription?: RawModuleFlagSub
           }
           return {
             row: json.tenant ?? null,
-            sub: json.subscription ?? null,
           }
         }
       } catch {
         /* fallback */
       }
 
-      const [tRes, sRes] = await Promise.all([
-        supabase
-          .from('tenants')
-          .select(
-            'plan, enabled_modules, subscription_status, trial_ends_at, feature_group_orders, feature_label_printing, post_trial_modules_confirmed'
-          )
-          .eq('slug', slug)
-          .maybeSingle(),
-        supabase
-          .from('subscriptions')
-          .select('status, trial_ends_at, plan')
-          .eq('tenant_slug', slug)
-          .maybeSingle(),
-      ])
+      const tRes = await supabase
+        .from('tenants')
+        .select(
+          'plan, enabled_modules, subscription_status, trial_ends_at, feature_group_orders, feature_label_printing, post_trial_modules_confirmed'
+        )
+        .eq('slug', slug)
+        .maybeSingle()
 
       let row = tRes.data as RawModuleFlagRow
       if (tRes.error && isMissingPostTrialModulesColumnError(tRes.error)) {
@@ -84,7 +66,7 @@ async function fetchRawModuleFlags(
         }
       }
 
-      return { row, sub: sRes.data as RawModuleFlagSub }
+      return { row }
     },
     CACHE_TTL.TENANT_MODULE_FLAGS
   )
@@ -146,28 +128,21 @@ const DEFAULT_FLAGS: TenantModuleFlagsResult = {
 function buildTenantModuleFlagsResult(
   slug: string,
   rawRow: RawModuleFlagRow,
-  rawSub: RawModuleFlagSub,
 ): TenantModuleFlagsResult {
   let row = rawRow
-  let sub = rawSub
-  if (isAdminTenant(slug)) {
-    if (row) {
-      row = {
-        ...row,
-        plan: 'pro',
-        subscription_status: 'active',
-        trial_ends_at: null,
-      }
-    }
-    if (sub) {
-      sub = { ...sub, plan: 'pro', status: 'active', trial_ends_at: null }
+  if (isAdminTenant(slug) && row) {
+    row = {
+      ...row,
+      plan: 'pro',
+      subscription_status: 'active',
+      trial_ends_at: null,
     }
   }
   const enabled = parseEnabledModulesJson(row?.enabled_modules)
   const moduleAccess = resolveTenantModules({
     tenantSlug: slug,
     enabledModulesJson: enabled,
-    subscription: sub,
+    subscription: null,
     tenantRow: row,
   })
   return {
@@ -176,15 +151,13 @@ function buildTenantModuleFlagsResult(
     featureGroupOrders: !!(row as { feature_group_orders?: boolean })?.feature_group_orders,
     featureLabelPrinting: !!(row as { feature_label_printing?: boolean })?.feature_label_printing,
     loading: false,
-    needsPostTrialModulePicker: customerNeedsPostTrialModulePicker(slug, sub, row),
+    needsPostTrialModulePicker: customerNeedsPostTrialModulePicker(slug, null, row),
   }
 }
 
 function initialTenantModuleFlags(slug: string): TenantModuleFlagsResult {
-  const cached = cache.peek<{ row: RawModuleFlagRow; sub: RawModuleFlagSub }>(
-    cacheKey('tenant_module_flags', slug),
-  )
-  if (cached) return buildTenantModuleFlagsResult(slug, cached.row, cached.sub)
+  const cached = cache.peek<{ row: RawModuleFlagRow }>(cacheKey('tenant_module_flags', slug))
+  if (cached) return buildTenantModuleFlagsResult(slug, cached.row)
   return {
     ...DEFAULT_FLAGS,
     moduleAccess: resolveTenantModules({
@@ -233,9 +206,9 @@ export function useTenantModuleFlags(tenantSlug: string | undefined): TenantModu
     const gen = ++loadGenRef.current
 
     async function load() {
-      const { row: rawRow, sub: rawSub } = await fetchRawModuleFlags(slug)
+      const { row: rawRow } = await fetchRawModuleFlags(slug)
       if (gen !== loadGenRef.current) return
-      const next = buildTenantModuleFlagsResult(slug, rawRow, rawSub)
+      const next = buildTenantModuleFlagsResult(slug, rawRow)
       setResult((prev) => (tenantModuleFlagsEqual(prev, next) ? prev : next))
     }
 

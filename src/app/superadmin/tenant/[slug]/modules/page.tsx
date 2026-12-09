@@ -525,7 +525,7 @@ export default function SuperadminTenantModulesPage() {
                   <span className="text-xs font-semibold text-emerald-400">Aan · vast</span>
                 </li>
                 <li className="flex items-center justify-between gap-4 rounded-xl border border-slate-600/60 bg-slate-800/50 px-4 py-3">
-                  <span> Abonnement / facturatie (/abonnement)</span>
+                  <span> Account (profiel &amp; zaak)</span>
                   <span className="text-xs font-semibold text-emerald-400">Aan · vast</span>
                 </li>
               </ul>

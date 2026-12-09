@@ -11,7 +11,6 @@ import {
   isAdminTenant,
   isDemoTenant,
   isInternalPlatformTenant,
-  donorAdminDisplaySubscription,
 } from '@/lib/protected-tenants'
 import { clearSuperadminSessionCookies, mirrorSuperadminSessionFromCookieToLocalStorage } from '@/lib/superadmin-cookies'
 import { useAdminConfirm } from '@/hooks/useAdminConfirm'
@@ -28,23 +27,11 @@ interface Tenant {
   is_blocked?: boolean
 }
 
-interface Subscription {
-  id: string
-  tenant_slug: string
-  plan: string
-  status: string
-  trial_ends_at: string
-  subscription_ends_at: string
-  price_monthly: number
-}
-
 interface PlatformStats {
   totalTenants: number
   activeTenants: number
-  trialTenants: number
   totalOrders: number
   totalRevenue: number
-  monthlyRecurring: number
 }
 
 export default function SuperAdminDashboard() {
@@ -58,14 +45,11 @@ export default function SuperAdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [adminName, setAdminName] = useState('')
   const [tenants, setTenants] = useState<Tenant[]>([])
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [stats, setStats] = useState<PlatformStats>({
     totalTenants: 0,
     activeTenants: 0,
-    trialTenants: 0,
     totalOrders: 0,
     totalRevenue: 0,
-    monthlyRecurring: 0,
   })
   const [searchQuery, setSearchQuery] = useState('')
   const [showNewTenantModal, setShowNewTenantModal] = useState(false)
@@ -77,11 +61,15 @@ export default function SuperAdminDashboard() {
     phone: '',
   })
   const [saving, setSaving] = useState(false)
-  const [showExpiringOnly, setShowExpiringOnly] = useState(false)
   const [tenantCoreBySlug, setTenantCoreBySlug] = useState<
     Record<
       string,
-      { enabled_modules: unknown; post_trial_modules_confirmed?: boolean | null }
+      {
+        enabled_modules: unknown
+        post_trial_modules_confirmed?: boolean | null
+        plan?: string | null
+        is_blocked?: boolean
+      }
     >
   >({})
 
@@ -117,48 +105,39 @@ export default function SuperAdminDashboard() {
       .select('*')
       .order('created_at', { ascending: false })
 
-    if (tenantsData) {
-      const { data: blockedData } = await supabase
-        .from('tenants')
-        .select('slug, is_blocked')
-        .eq('is_blocked', true)
-      const blockedSlugs = new Set((blockedData || []).map((r: { slug: string }) => r.slug))
-      setTenants(
-        tenantsData.map((t: Tenant) => ({ ...t, is_blocked: blockedSlugs.has(t.tenant_slug) }))
-      )
-    }
-
-    // Load subscriptions
-    const { data: subsData } = await supabase
-      .from('subscriptions')
-      .select('*')
-
-    if (subsData) {
-      setSubscriptions(subsData)
-    }
-
     let coreRes = await supabase
       .from('tenants')
-      .select('slug, enabled_modules, post_trial_modules_confirmed')
+      .select('slug, enabled_modules, post_trial_modules_confirmed, plan, is_blocked')
     if (coreRes.error && isMissingPostTrialModulesColumnError(coreRes.error)) {
-      coreRes = await supabase.from('tenants').select('slug, enabled_modules')
+      coreRes = await supabase
+        .from('tenants')
+        .select('slug, enabled_modules, plan, is_blocked')
     }
+
+    const coreMap: typeof tenantCoreBySlug = {}
     if (coreRes.data) {
-      const map: Record<
-        string,
-        { enabled_modules: unknown; post_trial_modules_confirmed?: boolean | null }
-      > = {}
       for (const row of coreRes.data) {
         const slug = String((row as { slug: string }).slug)
-        map[slug] = {
+        coreMap[slug] = {
           enabled_modules: (row as { enabled_modules: unknown }).enabled_modules,
           post_trial_modules_confirmed:
             'post_trial_modules_confirmed' in row
               ? (row as { post_trial_modules_confirmed?: boolean | null }).post_trial_modules_confirmed
               : true,
+          plan: (row as { plan?: string | null }).plan ?? 'pro',
+          is_blocked: !!(row as { is_blocked?: boolean }).is_blocked,
         }
       }
-      setTenantCoreBySlug(map)
+      setTenantCoreBySlug(coreMap)
+    }
+
+    if (tenantsData) {
+      setTenants(
+        tenantsData.map((t: Tenant) => ({
+          ...t,
+          is_blocked: coreMap[t.tenant_slug]?.is_blocked ?? false,
+        }))
+      )
     }
 
     // Load orders for stats
@@ -172,19 +151,15 @@ export default function SuperAdminDashboard() {
     // Calculate stats — eigen demos/MAIN/admin nooit als klantzaak
     const customerTenants =
       tenantsData?.filter((t) => !isInternalPlatformTenant(t.tenant_slug)) || []
-    const customerSubs =
-      subsData?.filter((s) => !isInternalPlatformTenant(s.tenant_slug)) || []
-    const activeSubs = customerSubs.filter((s) => s.status === 'active')
-    const trialSubs = customerSubs.filter((s) => s.status === 'trial')
-    const monthlyRecurring = activeSubs.reduce((sum, s) => sum + (s.price_monthly || 0), 0)
+    const activeCustomers = customerTenants.filter(
+      (t) => !(coreMap[t.tenant_slug]?.is_blocked ?? false)
+    )
 
     setStats({
       totalTenants: customerTenants.length,
-      activeTenants: activeSubs.length,
-      trialTenants: trialSubs.length,
+      activeTenants: activeCustomers.length,
       totalOrders,
       totalRevenue,
-      monthlyRecurring,
     })
 
     setLoading(false)
@@ -293,79 +268,6 @@ export default function SuperAdminDashboard() {
     await loadData()
   }
 
-  const handleTogglePaymentStatus = async (tenant: Tenant, sub: Subscription | undefined) => {
-    const newStatus = sub?.status === 'active'? 'expired': 'active'
-    const now = new Date()
-    const nextMonth = new Date(now)
-    nextMonth.setMonth(nextMonth.getMonth() + 1)
-
-    if (sub?.id) {
-      // Update bestaand abonnement
-      await supabase
-        .from('subscriptions')
-        .update({ 
-          status: newStatus,
-          subscription_started_at: newStatus === 'active'? now.toISOString() : null,
-          next_payment_at: newStatus === 'active'? nextMonth.toISOString() : null,
-        })
-        .eq('id', sub.id)
-    } else {
-      // Maak nieuw abonnement aan
-      await supabase
-        .from('subscriptions')
-        .insert({
-          tenant_slug: tenant.tenant_slug,
-          plan: 'starter',
-          status: newStatus,
-          price_monthly: 59,
-          subscription_started_at: newStatus === 'active'? now.toISOString() : null,
-          next_payment_at: newStatus === 'active'? nextMonth.toISOString() : null,
-        })
-    }
-
-    await loadData()
-  }
-
-  const handleCleanupExpired = async () => {
-    const expiredTrials = tenants.filter((t) => {
-      if (isAdminTenant(t.tenant_slug)) return false
-      const sub = getSubscription(t.tenant_slug)
-      if (sub?.status === 'trial' && sub.trial_ends_at) {
-        return new Date(sub.trial_ends_at) < new Date()
-      }
-      return false
-    })
-
-    if (expiredTrials.length === 0) {
-      alert('Geen verlopen trials gevonden')
-      return
-    }
-
-    if (!(await ask(`Weet je zeker dat je ${expiredTrials.length} verlopen trial(s) wilt verwijderen? Dit kan niet ongedaan worden!`))) {
-      return
-    }
-
-    for (const tenant of expiredTrials) {
-      await handleDeleteTenant(tenant)
-    }
-
-    await loadData()
-  }
-
-  const getSubscription = (tenantSlug: string) => {
-    return subscriptions.find(s => s.tenant_slug === tenantSlug)
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-green-100 text-green-700'
-      case 'trial': return 'bg-blue-100 text-blue-700'
-      case 'expired': return 'bg-red-100 text-red-700'
-      case 'cancelled': return 'bg-gray-100 text-gray-700'
-      default: return 'bg-gray-100 text-gray-700'
-    }
-  }
-
   const getPlanColor = (plan: string) => {
     switch (plan) {
       case 'pro': return 'bg-purple-100 text-purple-700'
@@ -375,51 +277,18 @@ export default function SuperAdminDashboard() {
     }
   }
 
-  // Check of abonnement binnenkort vervalt (binnen 7 dagen) of niet actief is
-  const isExpiringSoon = (sub: Subscription | undefined) => {
-    if (!sub) return true // Geen abonnement = moet betalen
-    if (sub.status === 'active') return false // Actief = betaald
-    if (sub.status === 'trial' && sub.trial_ends_at) {
-      const daysLeft = Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-      return daysLeft <= 7
-    }
-    if (sub.status === 'expired' || sub.status === 'cancelled') return true
-    return false
-  }
-
-  const isPaid = (sub: Subscription | undefined) => {
-    return sub?.status === 'active'
-  }
-
-  // Tel aantal dat binnenkort vervalt
-  const expiringCount = tenants.filter((t) => {
-    if (isAdminTenant(t.tenant_slug)) return false
-    const sub = getSubscription(t.tenant_slug)
-    return isExpiringSoon(sub)
-  }).length
-
   const filteredTenants = tenants
-    .filter(t => 
-      t.business_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.tenant_slug?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.email?.toLowerCase().includes(searchQuery.toLowerCase())
+    .filter(
+      (t) =>
+        t.business_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.tenant_slug?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.email?.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    .filter((t) => {
-      if (!showExpiringOnly) return true
-      if (isAdminTenant(t.tenant_slug)) return false
-      const sub = getSubscription(t.tenant_slug)
-      return isExpiringSoon(sub)
-    })
     .sort((a, b) => {
-      // Sorteer: niet-betalende tenants eerst
-      const subA = donorAdminDisplaySubscription(a.tenant_slug, getSubscription(a.tenant_slug))
-      const subB = donorAdminDisplaySubscription(b.tenant_slug, getSubscription(b.tenant_slug))
-      const paidA = isPaid(subA)
-      const paidB = isPaid(subB)
-      
-      if (!paidA && paidB) return -1 // a komt eerst (niet betaald)
-      if (paidA && !paidB) return 1  // b komt eerst (niet betaald)
-      return 0 // behoud originele volgorde
+      const blockedA = a.is_blocked ? 1 : 0
+      const blockedB = b.is_blocked ? 1 : 0
+      if (blockedB !== blockedA) return blockedB - blockedA
+      return 0
     })
 
   if (loading) {
@@ -456,21 +325,6 @@ export default function SuperAdminDashboard() {
             >
                Nieuwe Tenant
             </button>
-            <button
-              onClick={() => setShowExpiringOnly(!showExpiringOnly)}
-              className={`px-4 py-2 rounded-xl transition-colors flex items-center gap-2 ${
-                showExpiringOnly 
-                  ? 'bg-red-500 text-white' 
-                  : 'bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30'
-              }`}
-            >
-               Vervalt Binnenkort
-              {expiringCount > 0 && (
-                <span className="bg-white/20 px-2 py-0.5 rounded-full text-sm font-bold">
-                  {expiringCount}
-                </span>
-              )}
-            </button>
             <Link
               href="/superadmin/analytics"
               className="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-xl transition-colors"
@@ -496,12 +350,6 @@ export default function SuperAdminDashboard() {
               Kassa profiel studio
             </Link>
             <button
-              onClick={handleCleanupExpired}
-              className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-xl transition-colors border border-red-500/30"
-            >
-               Opschonen
-            </button>
-            <button
               onClick={handleLogout}
               className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl transition-colors"
             >
@@ -513,7 +361,7 @@ export default function SuperAdminDashboard() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -539,8 +387,8 @@ export default function SuperAdminDashboard() {
             transition={{ delay: 0.2 }}
             className="bg-slate-800 rounded-2xl p-6 border border-slate-700"
           >
-            <p className="text-slate-400 text-sm">Trial</p>
-            <p className="text-3xl font-bold text-blue-400 mt-1">{stats.trialTenants}</p>
+            <p className="text-slate-400 text-sm">Totaal Orders</p>
+            <p className="text-3xl font-bold text-white mt-1">{stats.totalOrders}</p>
           </motion.div>
 
           <motion.div
@@ -549,28 +397,8 @@ export default function SuperAdminDashboard() {
             transition={{ delay: 0.3 }}
             className="bg-slate-800 rounded-2xl p-6 border border-slate-700"
           >
-            <p className="text-slate-400 text-sm">Totaal Orders</p>
-            <p className="text-3xl font-bold text-white mt-1">{stats.totalOrders}</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="bg-slate-800 rounded-2xl p-6 border border-slate-700"
-          >
             <p className="text-slate-400 text-sm">Platform Omzet</p>
             <p className="text-3xl font-bold text-white mt-1">€{stats.totalRevenue.toFixed(0)}</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl p-6"
-          >
-            <p className="text-white/80 text-sm">MRR</p>
-            <p className="text-3xl font-bold text-white mt-1">€{stats.monthlyRecurring.toFixed(0)}</p>
           </motion.div>
         </div>
 
@@ -613,27 +441,26 @@ export default function SuperAdminDashboard() {
                   <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Slug</th>
                   <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Plan</th>
                   <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Software</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Status</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Betaald</th>
+                  <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Toegang</th>
                   <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Aangemaakt</th>
                   <th className="px-6 py-4 text-left text-sm font-medium text-slate-300">Acties</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-700">
                 {filteredTenants.map((tenant) => {
-                  const sub = donorAdminDisplaySubscription(
-                    tenant.tenant_slug,
-                    getSubscription(tenant.tenant_slug)
-                  )
+                  const core = tenantCoreBySlug[tenant.tenant_slug]
+                  const plan = isAdminTenant(tenant.tenant_slug)
+                    ? 'pro'
+                    : (core?.plan || 'pro').toLowerCase()
                   return (
                     <tr key={tenant.id} className={`transition-colors ${tenant.is_blocked ? 'opacity-50': ''} ${
                       isDemoTenant(tenant.tenant_slug)
                         ? 'bg-blue-500/10 hover:bg-blue-500/20 border-l-4 border-blue-500'
                         : isAdminTenant(tenant.tenant_slug)
                           ? 'bg-purple-500/10 hover:bg-purple-500/20 border-l-4 border-purple-500'
-                          : isPaid(sub) 
-                            ? 'bg-green-500/10 hover:bg-green-500/20 border-l-4 border-green-500' 
-                            : 'bg-red-500/10 hover:bg-red-500/20 border-l-4 border-red-500'
+                          : tenant.is_blocked
+                            ? 'bg-red-500/10 hover:bg-red-500/20 border-l-4 border-red-500'
+                            : 'bg-green-500/10 hover:bg-green-500/20 border-l-4 border-green-500'
                     }`}>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
@@ -660,48 +487,40 @@ export default function SuperAdminDashboard() {
                         </code>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPlanColor(sub?.plan || 'none')}`}>
-                          {sub?.plan || 'Geen'}
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPlanColor(plan)}`}>
+                          {plan === 'pro' || plan === 'premium' ? 'Pro' : plan}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <SuperadminProductLineBadges
                           tenantSlug={tenant.tenant_slug}
-                          enabledModulesRaw={tenantCoreBySlug[tenant.tenant_slug]?.enabled_modules ?? null}
-                          postTrialModulesConfirmed={
-                            tenantCoreBySlug[tenant.tenant_slug]?.post_trial_modules_confirmed
-                          }
-                          subscription={sub ?? null}
+                          enabledModulesRaw={core?.enabled_modules ?? null}
+                          postTrialModulesConfirmed={core?.post_trial_modules_confirmed}
+                          tenantPlan={plan}
                         />
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(sub?.status || 'none')}`}>
-                          {sub?.status || 'Geen abonnement'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          {isInternalPlatformTenant(tenant.tenant_slug) ? (
-                            <span className={`px-3 py-1 rounded-lg text-xs font-medium ${isDemoTenant(tenant.tenant_slug) ? 'bg-blue-500 text-white': 'bg-purple-500 text-white'}`}>
-                              {isDemoTenant(tenant.tenant_slug) ? 'Demo': 'Admin'}
-                            </span>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() =>
-                                  handleTogglePaymentStatus(tenant, getSubscription(tenant.tenant_slug))
-                                }
-                                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all hover:scale-105 ${
-                                  sub?.status === 'active'
-                                    ? 'bg-green-500 hover:bg-green-600 text-white'
-                                    : 'bg-red-500 hover:bg-red-600 text-white'
-                                }`}
-                              >
-                                {sub?.status === 'active'? 'Betaald': 'Niet betaald'}
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        {isInternalPlatformTenant(tenant.tenant_slug) ? (
+                          <span
+                            className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                              isDemoTenant(tenant.tenant_slug)
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-purple-500 text-white'
+                            }`}
+                          >
+                            {isDemoTenant(tenant.tenant_slug) ? 'Demo' : 'Admin'}
+                          </span>
+                        ) : (
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-medium ${
+                              tenant.is_blocked
+                                ? 'bg-red-500/20 text-red-300'
+                                : 'bg-green-500/20 text-green-300'
+                            }`}
+                          >
+                            {tenant.is_blocked ? 'Geblokkeerd' : 'Actief'}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-slate-400 text-sm">
                         {tenant.created_at ? new Date(tenant.created_at).toLocaleDateString('nl-BE') : '-'}

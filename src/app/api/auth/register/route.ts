@@ -241,26 +241,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ========================================
-    // 4. CREATE SUBSCRIPTION
-    // ========================================
-    const { error: subscriptionError } = await supabase
-      .from('subscriptions')
-      .insert({
-        tenant_slug: tenantSlug,
-        plan: billing.subscription.plan,
-        status: billing.subscription.status,
-        price_monthly: billing.subscription.price_monthly,
-        trial_started_at: billing.subscription.trial_started_at,
-        trial_ends_at: billing.subscription.trial_ends_at,
-      })
-
-    if (subscriptionError) {
-      logger.warn('Error creating subscription', { requestId, error: subscriptionError.message, tenantSlug })
-      // Don't fail - this is secondary
-    }
-
-    // ========================================
-    // 5. SEND VERIFICATION EMAIL
+    // 4. SEND VERIFICATION EMAIL
     // ========================================
     try {
       const verificationToken = crypto.randomBytes(32).toString('hex')

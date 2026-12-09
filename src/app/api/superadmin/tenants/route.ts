@@ -8,7 +8,7 @@
  *
  * Auth: x-superadmin-id + x-superadmin-email headers, geverifieerd via super_admins tabel.
  *
- * Rationale: deze tabellen (business_profiles, tenants, super_admins, subscriptions)
+ * Rationale: deze tabellen (business_profiles, tenants, super_admins)
  * zijn te gevoelig om via de generieke /api/admin/db proxy te muteren. We willen
  * één gecontroleerde plek met cascade-logic voor tenant-deletion.
  */
@@ -20,7 +20,6 @@ import { verifySuperAdminAccess } from '@/lib/verify-tenant-access'
 import { recordAudit, auditRequestMeta } from '@/lib/audit-log'
 import { logger } from '@/lib/logger'
 import { ensureDeliverySettingsForTenant, ensureEmptyFloorPlanTablesForTenant, ensureReservationSettingsForTenant } from '@/lib/tenant-defaults'
-import { MONTHLY_PRICE_WITH_HARDWARE } from '@/lib/pricing-hardware'
 import { DEFAULT_ENABLED_ALLERGEN_IDS } from '@/lib/allergens-defaults'
 import {
   isProtectedTenant,
@@ -52,26 +51,6 @@ const BlockSchema = z.object({
   slug: z.string().min(1),
   isBlocked: z.boolean(),
   tenantSettingsId: z.string().min(1),
-})
-
-const SaveSubscriptionSchema = z.object({
-  action: z.literal('save_subscription'),
-  slug: z.string().min(1),
-  subscriptionId: z.string().optional(),
-  data: z.record(z.any()),
-  tenantPlan: z.string().optional(),
-})
-
-const ActivateSubscriptionSchema = z.object({
-  action: z.literal('activate_subscription'),
-  slug: z.string().min(1),
-  subscriptionId: z.string().optional(),
-})
-
-const CancelSubscriptionSchema = z.object({
-  action: z.literal('cancel_subscription'),
-  subscriptionId: z.string().min(1),
-  slug: z.string().min(1),
 })
 
 const UpdateModulesSchema = z.object({
@@ -133,9 +112,6 @@ const BodySchema = z.discriminatedUnion('action', [
   CreateSchema,
   DeleteSchema,
   BlockSchema,
-  SaveSubscriptionSchema,
-  ActivateSubscriptionSchema,
-  CancelSubscriptionSchema,
   UpdateModulesSchema,
   UpdateZReportArticlesSchema,
   UpdateZReportOwnerCloseSchema,
@@ -180,7 +156,6 @@ const CASCADE_DELETE_TABLES = [
   'business_targets',
   'tenant_kasboek_manual_lines',
   'z_reports',
-  'subscriptions',
   'guest_profiles',
   'tenant_order_sequences',
   'pin_settings',
@@ -234,7 +209,7 @@ export async function POST(req: NextRequest) {
         slug,
         email: body.tenant.email || '',
         phone: body.tenant.phone || '',
-        plan: 'starter',
+        plan: 'pro',
         subscription_status: 'active',
         trial_ends_at: null as string | null,
         enabled_modules: null as null,
@@ -304,17 +279,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'tenant_settings: '+ settingsError.message }, { status: 400 })
       }
 
-      // 4. subscriptions
-      await supabase.from('subscriptions').insert({
-        tenant_slug: slug,
-        plan: 'starter',
-        status: 'active',
-        price_monthly: 59,
-        trial_started_at: null,
-        trial_ends_at: null,
-      })
-
-      // 5. delivery_settings defaults
+      // 4. delivery_settings defaults
       await ensureDeliverySettingsForTenant(supabase, slug)
       await ensureEmptyFloorPlanTablesForTenant(supabase, slug)
       await ensureReservationSettingsForTenant(supabase, slug)
@@ -412,95 +377,6 @@ export async function POST(req: NextRequest) {
       })
 
       return NextResponse.json({ ok: true }, { status: 200 })
-    }
-
-    // ── SAVE SUBSCRIPTION ──────────────────────────────────────────────
-    if (body.action === 'save_subscription') {
-      const data = { ...body.data, tenant_slug: body.slug }
-      // Forbid client-set id / created_at
-      delete (data as any).id
-      delete (data as any).created_at
-      if (body.subscriptionId) {
-        const { error } = await supabase.from('subscriptions').update(data).eq('id', body.subscriptionId)
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      } else {
-        const { error } = await supabase.from('subscriptions').insert(data)
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      }
-      const tenantPlan = body.tenantPlan || body.data.plan
-      const subStatus =
-        typeof body.data.status === 'string' && body.data.status.trim()
-          ? body.data.status.trim().toLowerCase()
-          : 'active'
-      if (tenantPlan) {
-        await supabase
-          .from('tenants')
-          .update({ plan: tenantPlan, subscription_status: subStatus })
-          .eq('slug', body.slug.trim().toLowerCase())
-      }
-      await recordAudit(supabase, {
-        tenantSlug: body.slug,
-        actorType: 'superadmin',
-        actorId, actorEmail,
-        action: 'save_subscription',
-        resourceType: 'subscriptions',
-        resourceId: body.subscriptionId || null,
-        before: null,
-        after: data,
-        ip: meta.ip, userAgent: meta.userAgent, requestId,
-      })
-      return NextResponse.json({ ok: true })
-    }
-
-    // ── ACTIVATE SUBSCRIPTION ──────────────────────────────────────────
-    if (body.action === 'activate_subscription') {
-      const now = new Date()
-      const nextMonth = new Date(now)
-      nextMonth.setMonth(nextMonth.getMonth() + 1)
-      const updates = {
-        status: 'active',
-        subscription_started_at: now.toISOString(),
-        next_payment_at: nextMonth.toISOString(),
-      }
-      if (body.subscriptionId) {
-        const { error } = await supabase.from('subscriptions').update(updates).eq('id', body.subscriptionId)
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      } else {
-        const { error } = await supabase.from('subscriptions').insert({
-          tenant_slug: body.slug,
-          plan: 'pro',
-          price_monthly: MONTHLY_PRICE_WITH_HARDWARE,
-          ...updates,
-        })
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      }
-      await recordAudit(supabase, {
-        tenantSlug: body.slug,
-        actorType: 'superadmin', actorId, actorEmail,
-        action: 'activate_subscription',
-        resourceType: 'subscriptions',
-        resourceId: body.subscriptionId || null,
-        before: null, after: updates,
-        ip: meta.ip, userAgent: meta.userAgent, requestId,
-      })
-      return NextResponse.json({ ok: true })
-    }
-
-    // ── CANCEL SUBSCRIPTION ────────────────────────────────────────────
-    if (body.action === 'cancel_subscription') {
-      const updates = { status: 'cancelled', cancelled_at: new Date().toISOString() }
-      const { error } = await supabase.from('subscriptions').update(updates).eq('id', body.subscriptionId)
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-      await recordAudit(supabase, {
-        tenantSlug: body.slug,
-        actorType: 'superadmin', actorId, actorEmail,
-        action: 'cancel_subscription',
-        resourceType: 'subscriptions',
-        resourceId: body.subscriptionId,
-        before: null, after: updates,
-        ip: meta.ip, userAgent: meta.userAgent, requestId,
-      })
-      return NextResponse.json({ ok: true })
     }
 
     // ── UPDATE MODULES ─────────────────────────────────────────────────

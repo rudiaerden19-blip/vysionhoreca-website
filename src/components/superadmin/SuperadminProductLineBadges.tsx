@@ -6,22 +6,18 @@ export function SuperadminProductLineBadges({
   tenantSlug,
   enabledModulesRaw,
   postTrialModulesConfirmed,
-  subscription,
+  tenantPlan,
 }: {
   tenantSlug: string
   enabledModulesRaw: unknown
   postTrialModulesConfirmed?: boolean | null
-  subscription: {
-    status?: string | null
-    trial_ends_at?: string | null
-    plan?: string | null
-  } | null
+  tenantPlan?: string | null
 }) {
   const lines = getSuperadminTenantProductLines({
     tenantSlug,
     enabledModulesRaw,
     postTrialModulesConfirmed,
-    subscription,
+    tenantPlan,
   })
 
   return (
