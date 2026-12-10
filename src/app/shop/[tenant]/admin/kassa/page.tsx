@@ -1324,7 +1324,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const [kassaZoneTab, setKassaZoneTab] = useState<'sales' |  'inside' |  'terrace'| null>(null)
   /** The Lagoon: zone- en bestelknoppen schuiven over de mand. Standaard dicht, mand begint bovenaan. */
   const [lagoonSidebarToolsOpen, setLagoonSidebarToolsOpen] = useState(false)
-  /** 15″ breedbeeld: zelfde slide als The Lagoon — meer mandruimte, standaard dicht. */
+  /** Alleen waar uitschuif-paneel nog actief is (niet op 15″ layout-chrome). */
   const [kassaWide15SidebarToolsOpen, setKassaWide15SidebarToolsOpen] = useState(false)
   const [pickerBrowseZone, setPickerBrowseZone] = useState<FloorPlanZone>(FLOOR_PLAN_ZONE_INSIDE)
   const [dineInFloorZone, setDineInFloorZone] = useState<FloorPlanZone>(FLOOR_PLAN_ZONE_INSIDE)
@@ -5865,8 +5865,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       }`
     : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain'
 
-  const kassaSidebarToolsSlidePanel =
-    isTheLagoonTenant(tenant) || kassa15InchLayoutChrome || kassaIpad10Chrome
+  /**
+   * Lagoon: ongewijzigd (altijd uitschuif + pijltjes). Overige tenants op 15″: 6 knoppen vast zichtbaar.
+   */
+  const kassaSidebarToolsSlidePanel = isTheLagoonTenant(tenant)
+    ? true
+    : kassa15InchLayoutChrome
+      ? false
+      : kassaIpad10Chrome
   const kassaSidebarToolsOpen = isTheLagoonTenant(tenant)
     ? lagoonSidebarToolsOpen
     : kassaWide15SidebarToolsOpen
