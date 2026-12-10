@@ -1,15 +1,13 @@
-import { isOhGreenKassaTenant } from '@/lib/kassa-oh-green-discount'
-
-/** Oh Green: twee kassa's — gespiegelde tafelmand (andere tenants: uit). */
+/** Oh Green tafelsync = zelfde pad als andere tenants (adminDb + realtime). Geen aparte mirror-API. */
 export const OH_GREEN_MIRROR_POLL_MS = 1_500
 export const OH_GREEN_MIRROR_PERSIST_DEBOUNCE_MS = 350
 export const OH_GREEN_MIRROR_PULL_EVENT = 'vysion-oh-green-mirror-pull'
 
 export function kassaOhGreenMirrorSyncEnabled(
-  slug: string | null | undefined,
-  businessName?: string | null,
+  _slug?: string | null,
+  _businessName?: string | null,
 ): boolean {
-  return isOhGreenKassaTenant(slug, businessName)
+  return false
 }
 
 export function dispatchOhGreenMirrorPull(tenantSlug: string): void {

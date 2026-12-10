@@ -5,9 +5,9 @@ import {
 } from '@/lib/kassa-oh-green-multi-sync'
 
 describe('kassa-oh-green-multi-sync', () => {
-  it('alleen Oh Green activeert mirror-sync', () => {
-    expect(kassaOhGreenMirrorSyncEnabled('oh-green')).toBe(true)
-    expect(kassaOhGreenMirrorSyncEnabled('ohgreen')).toBe(true)
+  it('mirror-sync uit — Oh Green gebruikt standaard adminDb/realtime', () => {
+    expect(kassaOhGreenMirrorSyncEnabled('oh-green')).toBe(false)
+    expect(kassaOhGreenMirrorSyncEnabled('ohgreen')).toBe(false)
     expect(kassaOhGreenMirrorSyncEnabled('demo-frituur')).toBe(false)
     expect(kassaOhGreenMirrorSyncEnabled('blonkys')).toBe(false)
   })
