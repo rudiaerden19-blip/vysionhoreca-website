@@ -1,4 +1,5 @@
 import {
+  kassaOhGreenDualKassaTableSyncEnabled,
   kassaOhGreenMirrorSyncEnabled,
   OH_GREEN_MIRROR_PULL_EVENT,
   dispatchOhGreenMirrorPull,
@@ -10,6 +11,11 @@ describe('kassa-oh-green-multi-sync', () => {
     expect(kassaOhGreenMirrorSyncEnabled('ohgreen')).toBe(false)
     expect(kassaOhGreenMirrorSyncEnabled('demo-frituur')).toBe(false)
     expect(kassaOhGreenMirrorSyncEnabled('blonkys')).toBe(false)
+  })
+
+  it('dual-kassa table sync alleen Oh Green', () => {
+    expect(kassaOhGreenDualKassaTableSyncEnabled('ohgreen')).toBe(true)
+    expect(kassaOhGreenDualKassaTableSyncEnabled('blonkys')).toBe(false)
   })
 
   it('dispatchOhGreenMirrorPull vuurt pull-event', () => {

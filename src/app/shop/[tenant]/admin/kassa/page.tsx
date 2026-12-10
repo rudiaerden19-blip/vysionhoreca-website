@@ -169,6 +169,7 @@ import {
 } from '@/lib/kassa-oh-green-discount'
 import {
   dispatchOhGreenMirrorPull,
+  kassaOhGreenDualKassaTableSyncEnabled,
   kassaOhGreenMirrorSyncEnabled,
 } from '@/lib/kassa-oh-green-multi-sync'
 import {
@@ -1409,6 +1410,10 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       tenantDefaultHost: tenantInfo?.kassa_lan_print_host ?? null,
     }
   }, [kassaLanPrintEnabled, kassaCloudPrintEnabled, tenant, tenantInfo?.kassa_lan_print_host])
+  const ohGreenDualKassaSync = useMemo(
+    () => kassaOhGreenDualKassaTableSyncEnabled(tenant, tenantInfo?.business_name),
+    [tenant, tenantInfo?.business_name],
+  )
   const ohGreenMirrorSync = useMemo(
     () => kassaOhGreenMirrorSyncEnabled(tenant, tenantInfo?.business_name),
     [tenant, tenantInfo?.business_name],
@@ -1557,6 +1562,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   /** Slots met lopende Supabase-persist — merge mag die kort lokaal houden. */
   const openOrderPersistInflightRef = useRef<Set<string>>(new Set())
   const ohGreenMirrorPersistInflightRef = useRef<Set<string>>(new Set())
+  const persistOpenTableDraftRef = useRef(
+    async (_zone: FloorPlanZone, _tbl: string, _items: CartItem[]) => {},
+  )
 
   const syncFloorPlanStatusesFromOpenOrders = useCallback(
     (ordersMap: Record<string, CartItem[]>) => {
@@ -1604,7 +1612,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines as CartItem[], products)
     }
     const pendingCommitted = pendingTableOrderLinesRef.current
-    const pendingLocal = ohGreenMirrorSync
+    const ohGreenOpenTablePullMerge = ohGreenMirrorSync || ohGreenDualKassaSync
+    const pendingLocal = ohGreenOpenTablePullMerge
       ? (() => {
           const slots = ohGreenMirrorPendingWriteSlotKeys(
             persistTimersRef.current,
@@ -1632,7 +1641,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       )
       mergedSnapshot = merged
       tableOrdersRef.current = merged
-      if (ohGreenMirrorSync) {
+      if (ohGreenOpenTablePullMerge) {
         for (const [slotKey, lines] of Object.entries(hydratedFromServer)) {
           if (Array.isArray(lines) && lines.length > 0) {
             delete pendingTableOrderLinesRef.current[slotKey]
@@ -1666,6 +1675,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     syncFloorPlanStatusesFromOpenOrders,
     products,
     ohGreenMirrorSync,
+    ohGreenDualKassaSync,
     orderType,
     tableNumber,
     dineInFloorZone,
@@ -1681,7 +1691,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   }, [tenant, ohGreenMirrorSync, applyOpenOrdersFromServerRows])
 
   useOhGreenKassaMirror({
-    enabled: ohGreenMirrorSync,
+    enabled: ohGreenDualKassaSync,
     tenant,
     orderType,
     tableNumber,
@@ -1690,8 +1700,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     tableOrders,
     tableOrdersRef,
     persistTimersRef,
-    mirrorPersistInflightRef: ohGreenMirrorPersistInflightRef,
     pendingTableOrderLinesRef,
+    persistOpenTableDraft: (zone, tbl, items) =>
+      persistOpenTableDraftRef.current(zone, tbl, items),
     pullFromServer: pullOpenTableOrdersFromServer,
   })
 
@@ -2256,13 +2267,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       })
       .finally(() => {
         openOrderPersistInflightRef.current.delete(slotKey)
-        if (!ohGreenMirrorSync) {
+        if (!ohGreenMirrorSync && !ohGreenDualKassaSync) {
           delete pendingTableOrderLinesRef.current[slotKey]
         }
       })
     openOrderPersistChainRef.current[slotKey] = next
     return next
   }
+  persistOpenTableDraftRef.current = persistOpenOrderRowToSupabase
 
   const beginTableSlotClearSuppress = (slotKey: string): number => {
     tableClearSeqRef.current += 1
@@ -2397,7 +2409,16 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       )
       commitCartRoundToTable(oldZone, oldTbl, snap)
     } else if (switchAction === 'keep_cart_mark_table_occupied') {
-      updateTableStatus(newTbl, tableHasOpenOrder(zone, newTbl, cart), zone)
+      if (isOhGreenKassaTenant(tenant, tenantInfo?.business_name)) {
+        const snap = snapshotCartItemsForAsyncPrint(
+          cartRef.current.length > 0 ? cartRef.current : cart,
+        )
+        if (snap.length > 0) {
+          commitCartRoundToTable(zone, newTbl, snap)
+        }
+      } else {
+        updateTableStatus(newTbl, tableHasOpenOrder(zone, newTbl, cart), zone)
+      }
     } else if (switchAction === 'reveal_table_lines_in_sidebar') {
       setTableOrderLinesInSidebar(true)
     }
