@@ -67,6 +67,12 @@ export type VysionPrintAgentOrderData = {
   tax: number
   total: number
   paymentMethod?: string
+  isOnlineOrder?: boolean
+  requestedDateTime?: string
+  customerName?: string
+  customerPhone?: string
+  customerAddress?: string
+  customerNotes?: string
   /** Naam/instructie groot onder ordertype (numpad / productoptie). */
   receiptHeadingNames?: string[]
   /** Meerdere BTW-tarieven (categorie-BTW); anders valt agent terug op businessInfo.vatRate. */

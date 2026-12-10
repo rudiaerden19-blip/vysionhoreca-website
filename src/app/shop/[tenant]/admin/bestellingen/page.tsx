@@ -21,7 +21,11 @@ import {
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import { businessDayForOrder } from '@/lib/tenant-business-day'
 import { appIntlLocaleTag, formatKlantschermWaitingClock } from '@/lib/format-kassa-header-date'
-import { formatOrderScheduleDetail } from '@/lib/format-order-schedule'
+import {
+  formatOrderPlacedDateTime,
+  formatOrderRequestedDateTimeForReceipt,
+  formatOrderScheduleDetailWithTime,
+} from '@/lib/format-order-schedule'
 import { supabase } from '@/lib/supabase'
 import { adminDb } from '@/lib/admin-db-client'
 import { authFetch, getAuthHeaders } from '@/lib/auth-headers'
@@ -122,12 +126,13 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
   const selectedScheduleLabel = useMemo(
     () =>
       selectedOrder
-        ? formatOrderScheduleDetail(
+        ? formatOrderScheduleDetailWithTime(
             {
               scheduled_date: (selectedOrder as any).scheduled_date,
               scheduled_time: (selectedOrder as any).scheduled_time,
+              created_at: selectedOrder.created_at,
             },
-            locale
+            locale,
           )
         : null,
     [selectedOrder, locale]
@@ -677,6 +682,14 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
         ? it.options.map((o: any) => ({ name: String(o.name || ''), price: Number(o.price || 0) }))
         : [],
     }))
+    const requestedDateTime = formatOrderRequestedDateTimeForReceipt(
+      {
+        scheduled_date: (order as { scheduled_date?: string }).scheduled_date,
+        scheduled_time: (order as { scheduled_time?: string }).scheduled_time,
+        created_at: order.created_at,
+      },
+      locale,
+    )
     const printResult = await sendToVysionPrintAgent({
       winkelnaam: tenantSettings?.business_name || 'Zaak',
       bonInhoud: '',
@@ -691,7 +704,6 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
         tax: btwBedrag,
         total: order.total || 0,
         paymentMethod: order.payment_method,
-        // Extra (rich) velden:
         ...(order.customer_name ? { customerName: order.customer_name } : {}),
         ...(order.customer_phone ? { customerPhone: order.customer_phone } : {}),
         ...(order.customer_address || order.delivery_address
@@ -699,7 +711,8 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
           : {}),
         ...(order.customer_notes ? { customerNotes: order.customer_notes } : {}),
         isOnlineOrder: true,
-      } as any,
+        ...(requestedDateTime ? { requestedDateTime } : {}),
+      },
       businessInfo: {
         name: tenantSettings?.business_name,
         address: tenantSettings?.address ?? undefined,
@@ -762,8 +775,9 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
           <span class="order-num">#${order.order_number || order.id?.slice(0, 8)}</span>
         </div>
         <div class="center small">
-          ${new Date(order.created_at || '').toLocaleString('nl-BE')}<br>
-          ${order.order_type === 'pickup' || order.order_type === 'PICKUP'? 'AFHALEN': 'LEVERING'}
+          ${formatOrderPlacedDateTime(order.created_at, 'nl')}<br>
+          ${order.order_type === 'pickup' || order.order_type === 'PICKUP'? 'AFHALEN': 'LEVERING'}<br>
+          ${requestedDateTime ? `<strong>Gewenst: ${requestedDateTime}</strong>`: ''}
         </div>
         
         <div class="divider"></div>
@@ -997,7 +1011,7 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <p className="text-3xl font-black">#{order.order_number || order.id?.slice(0, 4)}</p>
-                    <p className="text-lg opacity-80">{formatTime(order.created_at)}</p>
+                    <p className="text-lg opacity-80">{formatOrderPlacedDateTime(order.created_at, locale)}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-bold">€{order.total?.toFixed(2)}</p>
@@ -1352,12 +1366,13 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
                           ? t('ordersPage.orderType.delivery')
                           : t('ordersPage.orderType.pickup')}
                         {(() => {
-                          const sl = formatOrderScheduleDetail(
+                          const sl = formatOrderScheduleDetailWithTime(
                             {
                               scheduled_date: (order as any).scheduled_date,
                               scheduled_time: (order as any).scheduled_time,
+                              created_at: order.created_at,
                             },
-                            locale
+                            locale,
                           )
                           return sl ? `· ${sl}`: ''
                         })()}
@@ -1400,12 +1415,23 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
                         </span>
                       )}
                     </div>
-                    <p className="text-gray-500 mt-1">{formatTime(order.created_at)}</p>
-                    {((order as any).scheduled_date || (order as any).scheduled_time) && (
-                      <p className="mt-1 text-sm font-semibold text-accent bg-teal-50 px-2 py-1 rounded-lg inline-block">
-                         {(order as any).scheduled_date ? new Date((order as any).scheduled_date).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric'}) : ''}{(order as any).scheduled_time ? `om ${(order as any).scheduled_time}`: ''}
-                      </p>
-                    )}
+                    <p className="text-gray-500 mt-1">{formatOrderPlacedDateTime(order.created_at, locale)}</p>
+                    {(() => {
+                      const schedLabel = formatOrderScheduleDetailWithTime(
+                        {
+                          scheduled_date: (order as any).scheduled_date,
+                          scheduled_time: (order as any).scheduled_time,
+                          created_at: order.created_at,
+                        },
+                        locale,
+                      )
+                      if (!schedLabel) return null
+                      return (
+                        <p className="mt-1 text-sm font-semibold text-accent bg-teal-50 px-2 py-1 rounded-lg inline-block">
+                          {schedLabel}
+                        </p>
+                      )
+                    })()}
                   </div>
                   <p className="text-2xl font-bold text-blue-600">€{order.total?.toFixed(2) || '0.00'}</p>
                 </div>
@@ -1585,7 +1611,7 @@ export default function BestellingenPage({ params }: { params: { tenant: string 
                   <h2 className="text-2xl font-bold text-gray-900">
                     {t('ordersPage.order')} #{selectedOrder.order_number || selectedOrder.id?.slice(0, 8)}
                   </h2>
-                  <p className="text-gray-500">{new Date(selectedOrder.created_at || '').toLocaleString('nl-BE')}</p>
+                  <p className="text-gray-500">{formatOrderPlacedDateTime(selectedOrder.created_at, locale)}</p>
                 </div>
                 <button 
                   onClick={() => setSelectedOrder(null)}

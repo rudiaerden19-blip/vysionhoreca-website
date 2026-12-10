@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { getTenantSettings, updateOrderStatus, isWebshopOrder } from '@/lib/admin-api'
 import { authFetch } from '@/lib/auth-headers'
-import { formatOrderScheduleDetail } from '@/lib/format-order-schedule'
+import { formatOrderScheduleDetailWithTime } from '@/lib/format-order-schedule'
 import { useLanguage } from '@/i18n'
 import Link from 'next/link'
 import { useTenantModuleFlags } from '@/lib/use-tenant-modules'
@@ -822,7 +822,14 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
                     </p>
                     <p className={`text-sm mt-2 ${ui.muted}`}>
                       {(() => {
-                        const sched = formatOrderScheduleDetail(selectedOrder, locale)
+                        const sched = formatOrderScheduleDetailWithTime(
+                          {
+                            scheduled_date: selectedOrder.scheduled_date,
+                            scheduled_time: selectedOrder.scheduled_time,
+                            created_at: selectedOrder.created_at,
+                          },
+                          locale,
+                        )
                         if (!isWebshopOrder(selectedOrder)) {
                           return `${orderTypeLabelShort(selectedOrder)} · ${getTimeSince(selectedOrder.created_at)}`
                         }
@@ -861,7 +868,14 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
 
               <div className="p-6">
                 {(() => {
-                  const schedStr = formatOrderScheduleDetail(selectedOrder, locale)
+                  const schedStr = formatOrderScheduleDetailWithTime(
+                    {
+                      scheduled_date: selectedOrder.scheduled_date,
+                      scheduled_time: selectedOrder.scheduled_time,
+                      created_at: selectedOrder.created_at,
+                    },
+                    locale,
+                  )
                   if (!schedStr) return null
                   return (
                     <div className={`mb-4 p-4 text-center ${ui.recessTray}`}>

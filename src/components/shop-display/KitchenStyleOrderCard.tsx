@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { isWebshopOrder } from '@/lib/admin-api'
-import { formatOrderScheduleDetail } from '@/lib/format-order-schedule'
+import { formatOrderScheduleDetailWithTime } from '@/lib/format-order-schedule'
 import { adminDineInSeatAuditLine } from '@/lib/admin-order-display'
 import {
   orderItemDisplayName,
@@ -115,8 +115,12 @@ export function KitchenStyleOrderCard({
   const headText = dark ? 'text-lg font-bold tabular-nums text-white' : 'text-lg font-bold tabular-nums'
 
   const schedLine = isWebshopOrder(order)
-    ? formatOrderScheduleDetail(
-        { scheduled_date: order.scheduled_date, scheduled_time: order.scheduled_time },
+    ? formatOrderScheduleDetailWithTime(
+        {
+          scheduled_date: order.scheduled_date,
+          scheduled_time: order.scheduled_time,
+          created_at: order.created_at,
+        },
         locale,
       )
     : null
@@ -156,15 +160,16 @@ export function KitchenStyleOrderCard({
               {dineInSeat}
             </div>
           )}
-          {(order.scheduled_date || order.scheduled_time) && (
+          {(order.scheduled_date || order.scheduled_time || order.created_at) && (
             <div className={`px-3 py-2 text-sm font-medium ${substrip}`}>
-              {order.scheduled_date
-                ? new Date(order.scheduled_date).toLocaleDateString('nl-BE', {
-                    day: '2-digit',
-                    month: '2-digit',
-                  })
-                : ''}
-              {order.scheduled_time ? ` om ${order.scheduled_time}` : ''}
+              {formatOrderScheduleDetailWithTime(
+                {
+                  scheduled_date: order.scheduled_date,
+                  scheduled_time: order.scheduled_time,
+                  created_at: order.created_at,
+                },
+                locale,
+              ) ?? ''}
             </div>
           )}
         </>

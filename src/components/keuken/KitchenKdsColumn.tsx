@@ -1,7 +1,7 @@
 'use client'
 
 import { isWebshopOrder } from '@/lib/admin-api'
-import { formatOrderScheduleDetail } from '@/lib/format-order-schedule'
+import { formatOrderScheduleDetailWithTime } from '@/lib/format-order-schedule'
 import { adminDineInSeatAuditLine } from '@/lib/admin-order-display'
 import {
   orderItemDisplayName,
@@ -175,8 +175,12 @@ export function KitchenKdsColumn({
   const elapsed = formatElapsed(order.created_at, now)
   const dineInSeat = adminDineInSeatAuditLine(order, t)
   const schedLine = isWebshopOrder(order)
-    ? formatOrderScheduleDetail(
-        { scheduled_date: order.scheduled_date, scheduled_time: order.scheduled_time },
+    ? formatOrderScheduleDetailWithTime(
+        {
+          scheduled_date: order.scheduled_date,
+          scheduled_time: order.scheduled_time,
+          created_at: order.created_at,
+        },
         locale,
       )
     : null

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { getTenantSettings, updateOrderStatus, TenantSettings, approveWebshopOrder, completeWebshopOrder, isWebshopOrder, shopMustHideUnpaidOnlineWebshopOrder } from '@/lib/admin-api'
 import { isWebshopChannelNewOrder } from '@/lib/admin-api-order-helpers'
-import { formatOrderScheduleDetail } from '@/lib/format-order-schedule'
+import { formatOrderScheduleDetailWithTime } from '@/lib/format-order-schedule'
 import { useLanguage } from '@/i18n'
 import Link from 'next/link'
 import { useTenantModuleFlags } from '@/lib/use-tenant-modules'
@@ -816,9 +816,13 @@ export default function ShopDisplayPage({ params }: { params: { tenant: string }
   const selectedScheduleDetail = useMemo(
     () =>
       selectedOrder
-        ? formatOrderScheduleDetail(
-            { scheduled_date: selectedOrder.scheduled_date, scheduled_time: selectedOrder.scheduled_time },
-            locale
+        ? formatOrderScheduleDetailWithTime(
+            {
+              scheduled_date: selectedOrder.scheduled_date,
+              scheduled_time: selectedOrder.scheduled_time,
+              created_at: selectedOrder.created_at,
+            },
+            locale,
           )
         : null,
     [selectedOrder, locale]

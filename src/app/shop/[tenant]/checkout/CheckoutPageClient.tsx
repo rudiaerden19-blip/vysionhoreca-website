@@ -349,6 +349,7 @@ export default function CheckoutPageClient({
     if (orderType === 'delivery' && (!customerInfo.address || !customerInfo.postal_code || !customerInfo.city)) return false
     if (cart.length === 0) return false
     if (!scheduledDate) return false
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test((scheduledTime || '').trim())) return false
     if (isDateInExceptionalClosing(scheduledDate, exceptionalClosings)) return false
     // Blokkeer als minimale bestelling niet bereikt bij bezorging
     if (orderType === 'delivery' && deliverySettings?.min_order_amount && subtotal < deliverySettings.min_order_amount) return false
@@ -365,6 +366,8 @@ export default function CheckoutPageClient({
   const getSubmitError = () => {
     if (cart.length === 0) return t('checkoutPage.cartEmpty')
     if (!scheduledDate) return t('checkoutPage.selectDateRequired')
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test((scheduledTime || '').trim()))
+      return t('checkoutPage.selectTimeRequired')
     if (isDateInExceptionalClosing(scheduledDate, exceptionalClosings))
       return t('checkoutPage.dateInClosingPeriod')
     if (!customerInfo.name) return t('checkoutPage.fillName')
