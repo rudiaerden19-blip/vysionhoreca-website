@@ -14,6 +14,8 @@ import type { KassaViewportProfileId } from '@/lib/kassa-viewport-profile-id'
 import { isKassaViewportProfileId } from '@/lib/kassa-viewport-profile-id'
 
 const SESSION_KEY = 'vysion:kassa-viewport-profile-context:v1'
+/** Kiosk: expliciete ?kvp= op deze pc (overleeft browser-herstart). Geen auto-write. */
+const DEVICE_KVP_STORAGE_KEY = 'vysion:kassa-device-kvp:v1'
 
 const PASSTHROUGH_QUERY_KEYS = [
   'kvp',
@@ -84,6 +86,27 @@ export function readKassaViewportProfileContextSession(): KassaViewportProfileCo
 
 export function stickyKassaViewportProfileId(): KassaViewportProfileId | null {
   return readKassaViewportProfileContextSession()?.kvp ?? null
+}
+
+export function readPinnedKassaDeviceViewportProfileId(): KassaViewportProfileId | null {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    const raw = localStorage.getItem(DEVICE_KVP_STORAGE_KEY)
+    if (isKassaViewportProfileId(raw)) return raw
+  } catch {
+    /* private mode */
+  }
+  return null
+}
+
+/** Alleen bij expliciete ?kvp= in de URL — 21″-pc kan zo op default blijven. */
+export function pinKassaDeviceViewportProfileFromUrl(profileId: KassaViewportProfileId): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(DEVICE_KVP_STORAGE_KEY, profileId)
+  } catch {
+    /* quota */
+  }
 }
 
 /** POS-interne links: kvp + lab-preview parameters meenemen (zelfde tab/sessie). */

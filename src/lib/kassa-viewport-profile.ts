@@ -29,6 +29,18 @@ export function isWide1024XgaCssViewport(wCss: number, hCss: number): boolean {
 }
 
 /**
+ * 15″ paneel op native 1920×1080 (apart profiel `wide15_fhd`).
+ * Niet hetzelfde als 21″ `default` op dezelfde logische pixels.
+ */
+export function isWide15FhdCssViewport(wCss: number, hCss: number): boolean {
+  if (!(wCss > 0 && hCss > 0) || wCss <= hCss) return false
+  if (isSxga17CssViewport(wCss, hCss)) return false
+  if (isWide1024XgaCssViewport(wCss, hCss)) return false
+  const r = wCss / hCss
+  return wCss >= 1780 && wCss <= 1940 && hCss >= 960 && hCss <= 1120 && r >= 1.7 && r <= 1.85
+}
+
+/**
  * 15–16″ landschap: 1366×768, 1440×900, 15″ Mac (1440×932 / 1710×1107).
  * Geen 17″ 4∶3 en geen volle 1920×1080 / 21″.
  */

@@ -40,14 +40,14 @@ describe('resolveKassaViewportProfileIdFromWindow', () => {
     )
   })
 
-  it('1920×1080 blijft default zonder geforceerd profiel (21″)', () => {
+  it('1920×1080 → wide15_fhd (apart van oud 21″ default op dezelfde px)', () => {
     expectProfile(
       { wide15: false, sxgaDense: false, ipadClient: false, cssW: 1920, cssH: 1080 },
-      'default',
+      'wide15_fhd',
     )
   })
 
-  it('wide15_fhd alleen via forcedProfileId — geen viewport-heuristiek', () => {
+  it('21″ forceren via forcedProfileId default', () => {
     expectProfile(
       {
         wide15: false,
@@ -55,9 +55,9 @@ describe('resolveKassaViewportProfileIdFromWindow', () => {
         ipadClient: false,
         cssW: 1920,
         cssH: 1080,
-        forcedProfileId: 'wide15_fhd',
+        forcedProfileId: 'default',
       },
-      'wide15_fhd',
+      'default',
     )
   })
 })

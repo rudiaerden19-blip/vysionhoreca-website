@@ -7,6 +7,7 @@ describe('readKassaViewportProfileIdFromWindow', () => {
 
   beforeEach(() => {
     sessionStorage.clear()
+    localStorage.clear()
     window.history.replaceState({}, '', 'http://localhost/shop/x/admin/kassa')
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 })
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1080 })
@@ -34,7 +35,7 @@ describe('readKassaViewportProfileIdFromWindow', () => {
     expect(readKassaViewportProfileIdFromWindow()).toBe('sxga')
   })
 
-  it('productie-kiosk: geen sticky default — 1280×1024 → sxga', () => {
+  it('productie-kiosk: oude sessie default forceert geen sxga weg — 1280×1024 → sxga', () => {
     persistKassaViewportProfileContext(
       'default',
       new URLSearchParams('kvp=default'),
@@ -42,5 +43,9 @@ describe('readKassaViewportProfileIdFromWindow', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 })
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1024 })
     expect(readKassaViewportProfileIdFromWindow()).toBe('sxga')
+  })
+
+  it('FHD viewport → wide15_fhd zonder url-kvp', () => {
+    expect(readKassaViewportProfileIdFromWindow()).toBe('wide15_fhd')
   })
 })

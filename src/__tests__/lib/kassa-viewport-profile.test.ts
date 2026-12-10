@@ -7,6 +7,7 @@ import {
   kassaDefaultMenuGridTailwindCols,
   resolveKassaViewportProfile,
   isWide1024XgaCssViewport,
+  isWide15FhdCssViewport,
 } from '@/lib/kassa-viewport-profile'
 import { resolveKassaViewportProfileIdFromWindow } from '@/lib/kassa-viewport-profile-id'
 
@@ -94,6 +95,8 @@ describe('kassa-viewport-profile', () => {
 
   it('laat 21–22″ en volle HD met rust', () => {
     expect(resolveKassaViewportProfile({ cssW: 1920, cssH: 1080 })).toBe('default')
+    expect(isWide15FhdCssViewport(1920, 1080)).toBe(true)
+    expect(isWide15CssViewport(1920, 1080)).toBe(false)
     expect(resolveKassaViewportProfile({ cssW: 1680, cssH: 1050 })).toBe('default')
     expect(resolveKassaViewportProfile({ cssW: 1920, cssH: 1200 })).toBe('default')
     expect(isWide15CssViewport(1920, 1080)).toBe(false)

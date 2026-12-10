@@ -13,14 +13,49 @@ import {
 import {
   mergedKassaPosSearchParams,
   persistKassaViewportProfileContext,
+  pinKassaDeviceViewportProfileFromUrl,
+  readPinnedKassaDeviceViewportProfileId,
   stickyKassaViewportProfileId,
 } from '@/lib/kassa-viewport-profile-context'
 import {
   isSxga17CssViewport,
   isWide1024XgaCssViewport,
+  isWide15CssViewport,
+  isWide15FhdCssViewport,
   readKassaIpadClientFromWindow,
   readKassaViewportProfileFromWindow,
 } from '@/lib/kassa-viewport-profile'
+
+function readKassaCssViewportSize(): { cssW: number; cssH: number } {
+  const vv = typeof window !== 'undefined' ? window.visualViewport : undefined
+  const wSrc = vv?.width != null && vv.width > 0 ? vv.width : window.innerWidth
+  const hSrc = vv?.height != null && vv.height > 0 ? vv.height : window.innerHeight
+  return {
+    cssW: Math.max(1, Math.floor(wSrc)),
+    cssH: Math.max(1, Math.floor(hSrc)),
+  }
+}
+
+/** Voorkomt dat een oude sessie-pin 21″ op SXGA-hardware forceert. */
+function pinnedViewportProfileMatchesDevice(
+  profileId: KassaViewportProfileId,
+  cssW: number,
+  cssH: number,
+): boolean {
+  switch (profileId) {
+    case 'wide15_fhd':
+    case 'default':
+      return isWide15FhdCssViewport(cssW, cssH)
+    case 'wide1024':
+      return isWide1024XgaCssViewport(cssW, cssH)
+    case 'wide15':
+      return isWide15CssViewport(cssW, cssH)
+    case 'sxga':
+      return isSxga17CssViewport(cssW, cssH)
+    default:
+      return true
+  }
+}
 
 export const KASSA_VIEWPORT_PROFILE_IDS = [
   'wide15',
@@ -113,6 +148,7 @@ export function resolveKassaViewportProfileIdFromWindow(input: {
   if (isWide1024XgaCssViewport(input.cssW, input.cssH)) return 'wide1024'
   if (input.wide15) return 'wide15'
   if (input.sxgaDense) return 'sxga'
+  if (isWide15FhdCssViewport(input.cssW, input.cssH)) return 'wide15_fhd'
   return 'default'
 }
 
@@ -122,10 +158,27 @@ export function readKassaViewportProfileIdFromWindow(): KassaViewportProfileId {
     const sp = new URLSearchParams(window.location.search)
     const merged = mergedKassaPosSearchParams()
 
-    const forcedUrl = sp.get('kvp')
-    if (isKassaViewportProfileId(forcedUrl)) {
-      persistKassaViewportProfileContext(forcedUrl, merged)
-      return forcedUrl
+    const { cssW, cssH } = readKassaCssViewportSize()
+
+    const urlKvp = sp.get('kvp')
+    if (isKassaViewportProfileId(urlKvp)) {
+      pinKassaDeviceViewportProfileFromUrl(urlKvp)
+      persistKassaViewportProfileContext(urlKvp, merged)
+      return urlKvp
+    }
+
+    const labPreviewEarly =
+      isKassaLayoutPreviewSearchParams(sp) || isKassaLayoutPreviewSearchParams(merged)
+    const mergedKvp = merged.get('kvp')
+    if (labPreviewEarly && isKassaViewportProfileId(mergedKvp)) {
+      persistKassaViewportProfileContext(mergedKvp, merged)
+      return mergedKvp
+    }
+
+    const pinnedKvp = readPinnedKassaDeviceViewportProfileId()
+    if (pinnedKvp && pinnedViewportProfileMatchesDevice(pinnedKvp, cssW, cssH)) {
+      persistKassaViewportProfileContext(pinnedKvp, merged)
+      return pinnedKvp
     }
 
     const previewChrome =
@@ -147,21 +200,11 @@ export function readKassaViewportProfileIdFromWindow(): KassaViewportProfileId {
       return 'sxga'
     }
 
-    const labPreview =
-      isKassaLayoutPreviewSearchParams(sp) || isKassaLayoutPreviewSearchParams(merged)
+    const labPreview = labPreviewEarly
     const sticky = stickyKassaViewportProfileId()
     if (sticky && labPreview) return sticky
 
     const flags = readKassaChromeFlagsForProfileId()
-    const vv = window.visualViewport
-    const cssW = Math.max(
-      1,
-      Math.floor(vv?.width != null && vv.width > 0 ? vv.width : window.innerWidth),
-    )
-    const cssH = Math.max(
-      1,
-      Math.floor(vv?.height != null && vv.height > 0 ? vv.height : window.innerHeight),
-    )
     const resolved = resolveKassaViewportProfileIdFromWindow({
       ...flags,
       cssW,
@@ -174,7 +217,7 @@ export function readKassaViewportProfileIdFromWindow(): KassaViewportProfileId {
   }
 }
 
-/** 15″ landschap-profielen — los van 17″/21″/iPad. Geen automatische koppeling aan 1920×1080 default. */
+/** 15″ landschap-profielen — los van 17″/iPad (FHD = wide15_fhd). */
 export function isKassa15InchViewportProfileId(profileId: KassaViewportProfileId): boolean {
   return profileId === 'wide15' || profileId === 'wide1024' || profileId === 'wide15_fhd'
 }
