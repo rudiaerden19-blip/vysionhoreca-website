@@ -1,4 +1,7 @@
-import { mergeCartLinesForTable } from '@/lib/kassa-table-cart-merge'
+import {
+  mergeCartLinesForTable,
+  parkedTableLinesMinusCartRound,
+} from '@/lib/kassa-table-cart-merge'
 import type { KassaCartItem } from '@/lib/kassa-cart-types'
 
 function line(id: string, qty: number, cartKey?: string): KassaCartItem {
@@ -44,5 +47,26 @@ describe('mergeCartLinesForTable', () => {
     const merged = mergeCartLinesForTable([a], [b])
     expect(merged).toHaveLength(2)
     expect(merged.find((l) => l.lineNote === 'Ahmed')?.quantity).toBe(1)
+  })
+})
+
+describe('parkedTableLinesMinusCartRound', () => {
+  it('splitst DB-mand van lopende kar op cartKey', () => {
+    const parked = [line('spa', 1)]
+    const cart = [line('spa', 1)]
+    expect(parkedTableLinesMinusCartRound(parked, cart)).toHaveLength(0)
+    expect(mergeCartLinesForTable(parkedTableLinesMinusCartRound(parked, cart), cart)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ cartKey: 'spa', quantity: 1 })]),
+    )
+  })
+
+  it('houdt oudere tafelhoeveelheid los van karronde', () => {
+    const parked = [line('spa', 2)]
+    const cart = [line('spa', 1)]
+    const split = parkedTableLinesMinusCartRound(parked, cart)
+    expect(split).toHaveLength(1)
+    expect(split[0].quantity).toBe(1)
+    const bill = mergeCartLinesForTable(split, cart)
+    expect(bill.find((l) => l.cartKey === 'spa')?.quantity).toBe(2)
   })
 })

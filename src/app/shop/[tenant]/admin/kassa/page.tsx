@@ -278,7 +278,10 @@ import type {
   KassaLastOrderReceipt,
 } from '@/lib/kassa-cart-types'
 import { kassaReceiptTableNumber } from '@/lib/kassa-cart-types'
-import { mergeCartLinesForTable } from '@/lib/kassa-table-cart-merge'
+import {
+  mergeCartLinesForTable,
+  parkedTableLinesMinusCartRound,
+} from '@/lib/kassa-table-cart-merge'
 import {
   buildKassaCartLineKey,
   kassaCartLineOrderNotes,
@@ -1642,9 +1645,19 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       tableClearSuppressGenRef.current,
       tableClearAckGenRef.current,
     )
+    const activeSlot = ohGreenMirrorActiveTableSlotKey(orderType, tableNumber, dineInFloorZone)
     const hydratedFromServer: Record<string, CartItem[]> = {}
     for (const [slot, lines] of Object.entries(fromServer)) {
-      hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(lines as CartItem[], products)
+      let slotLines = lines as CartItem[]
+      if (
+        ohGreenDualKassaSync &&
+        activeSlot &&
+        slot === activeSlot &&
+        cartRef.current.length > 0
+      ) {
+        slotLines = parkedTableLinesMinusCartRound(slotLines, cartRef.current)
+      }
+      hydratedFromServer[slot] = hydrateKassaCartItemsFromCatalog(slotLines, products)
     }
     const pendingCommitted = pendingTableOrderLinesRef.current
     const ohGreenOpenTablePullMerge = ohGreenMirrorSync || ohGreenDualKassaSync
@@ -1659,7 +1672,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
           ...openOrderPersistInflightRef.current,
           ...Object.keys(pendingCommitted),
         ])
-    const activeSlot = ohGreenMirrorActiveTableSlotKey(orderType, tableNumber, dineInFloorZone)
     let mergedSnapshot: Record<string, CartItem[]> | null = null
     setTableOrders((prev) => {
       const merged = mergeOpenTableOrdersServerWithPendingLocal(
@@ -1741,16 +1753,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   useOhGreenKassaMirror({
     enabled: ohGreenDualKassaSync,
     tenant,
-    orderType,
-    tableNumber,
-    dineInFloorZone,
-    cart,
-    tableOrders,
-    tableOrdersRef,
-    persistTimersRef,
-    pendingTableOrderLinesRef,
-    persistOpenTableDraft: (zone, tbl, items) =>
-      persistOpenTableDraftRef.current(zone, tbl, items),
     pullFromServer: pullOpenTableOrdersFromServer,
   })
 
