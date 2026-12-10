@@ -28,6 +28,14 @@ export const KASSA_LAYOUT_LAB_FRAMES: KassaLayoutLabFrame[] = [
     vp: 'wide15',
     ipadClient: false,
   },
+  {
+    id: '15-fhd',
+    label: '15″ Full HD 1920×1080',
+    cssW: 1920,
+    cssH: 1080,
+    vp: 'default',
+    ipadClient: false,
+  },
   { id: '17', label: '17″ vierkant SXGA', cssW: 1280, cssH: 1024, vp: 'sxga17', ipadClient: false },
   { id: 'ipad-mini', label: 'iPad mini (landschap)', cssW: 1024, cssH: 768, vp: 'default', ipadClient: true },
   { id: 'ipad-10', label: 'iPad 10.2″ (landschap)', cssW: 1080, cssH: 810, vp: 'default', ipadClient: true },
@@ -129,6 +137,7 @@ export function kassaLayoutLabProfileIdForFrame(
 ): import('@/lib/kassa-viewport-profile-id').KassaViewportProfileId {
   if (frame.id === '15') return 'wide15'
   if (frame.id === '15-xga') return 'wide1024'
+  if (frame.id === '15-fhd') return 'wide15_fhd'
   if (frame.id === '17') return 'sxga'
   if (frame.id === '21') return 'default'
   if (frame.id === 'ipad-pro-13') return 'ipad_129'

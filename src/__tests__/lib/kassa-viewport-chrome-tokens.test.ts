@@ -12,6 +12,7 @@ import {
   KASSA_SIDEBAR_WIDTH_SXGA_COMPACT_PX,
   KASSA_SIDEBAR_WIDTH_WIDE15_PX,
   KASSA_SIDEBAR_WIDTH_WIDE1024_PX,
+  KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX,
   KASSA_SIDEBAR_WIDTH_DEFAULT_LG_PX,
   KASSA_SIDEBAR_WIDTH_IPAD_10_PX,
   getKassaViewportChromeTokens,
@@ -70,7 +71,14 @@ describe('kassa-viewport-chrome-tokens', () => {
     expect(getKassaViewportChromeTokens('wide15').sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_PX)
   })
 
-  it('zes platformprofielen met vaste defaults', () => {
+  it('wide15_fhd (15″ 1920×1080) eigen profiel — niet default 21″', () => {
+    const fhd = getKassaViewportChromeTokens('wide15_fhd')
+    expect(fhd.sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX)
+    expect(fhd.menuClassicGridCols).toBe(5)
+    expect(getKassaViewportChromeTokens('default').menuClassicGridCols).toBe(6)
+  })
+
+  it('zeven platformprofielen met vaste defaults', () => {
     const ipad = getKassaViewportChromeTokens('ipad_10')
     expect(ipad.menuClassicGridCols).toBe(4)
     expect(ipad.profile).toBe('ipad_10')
@@ -78,8 +86,8 @@ describe('kassa-viewport-chrome-tokens', () => {
     expect(ipad.oskRightInsetPx).toBe(KASSA_SIDEBAR_WIDTH_IPAD_10_PX + 4)
   })
 
-  it('regressie-frames bevatten 21, 15 en 17', () => {
-    expect(KASSA_LAYOUT_REGRESSION_FRAME_IDS).toEqual(['15', '17', '21'])
+  it('regressie-frames bevatten 21, 15, 15-fhd en 17', () => {
+    expect(KASSA_LAYOUT_REGRESSION_FRAME_IDS).toEqual(['15', '15-fhd', '17', '21'])
   })
 
   it('17″ chrome-labels groter dan 11px baseline (lab = sxga profiel)', () => {

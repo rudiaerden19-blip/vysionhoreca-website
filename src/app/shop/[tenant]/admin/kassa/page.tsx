@@ -467,7 +467,10 @@ import {
   KASSA_SXGA_SIDEBAR_ZONE_LABEL,
   kassaViewportChromeCssVars,
 } from '@/lib/kassa-viewport-chrome-tokens'
-import { readKassaViewportProfileIdFromWindow } from '@/lib/kassa-viewport-profile-id'
+import {
+  isKassa15InchViewportProfileId,
+  readKassaViewportProfileIdFromWindow,
+} from '@/lib/kassa-viewport-profile-id'
 import type { KassaViewportProfileId } from '@/lib/kassa-viewport-profile-id'
 import {
   fetchKassaViewportProfileSettingsMap,
@@ -676,7 +679,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   /** Lab + zaak: chrome uit profiel-id, niet uit losse viewport-flags. */
   const kassaWide15Chrome = kassaViewportProfileId === 'wide15'
   const kassaWide1024Chrome = kassaViewportProfileId === 'wide1024'
-  const kassa15InchLayoutChrome = kassaWide15Chrome || kassaWide1024Chrome
+  const kassaWide15FhdChrome = kassaViewportProfileId === 'wide15_fhd'
+  const kassa15InchLayoutChrome = isKassa15InchViewportProfileId(kassaViewportProfileId)
   const kassaSxgaDenseTiles = kassaViewportProfileId === 'sxga'
   const kassaIpadMenuGridCap = kassaIpadTabletLayoutActive(kassaViewportProfileId)
   const kassaTabletViewportChrome = isKassaTabletViewportProfile(kassaViewportProfileId)
@@ -5506,12 +5510,13 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     : kassa15InchLayoutChrome
       ? false
       : kassaCompactChrome && kassaSidebarFooterTier === 'dense'
-  const kassaWide15CartLineShell = kassaWide15Chrome
+  const kassaWide15CartChrome = kassaWide15Chrome || kassaWide15FhdChrome
+  const kassaWide15CartLineShell = kassaWide15CartChrome
     ? 'min-h-[4.25rem] gap-2.5 !p-2.5'
     : kassaWide1024Chrome
       ? 'min-h-0 gap-1.5 !p-2'
       : ''
-  const kassaWide15CartQtyExtra = kassaWide15Chrome
+  const kassaWide15CartQtyExtra = kassaWide15CartChrome
     ? 'h-9 w-9 min-h-9 min-w-9 text-base'
     : ''
   const kassaWide1024CartThumbClass = kassaWide1024Chrome

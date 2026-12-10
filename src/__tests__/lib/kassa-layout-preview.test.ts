@@ -1,6 +1,7 @@
 import {
   buildKassaLayoutPreviewKassaUrl,
   KASSA_LAYOUT_LAB_FRAMES,
+  kassaLayoutLabProfileIdForFrame,
   resolveKassaLayoutPreviewChrome,
   resolveKassaLayoutPreviewViewportPixels,
 } from '@/lib/kassa-layout-preview'
@@ -10,8 +11,15 @@ describe('kassa-layout-preview', () => {
     const ids = KASSA_LAYOUT_LAB_FRAMES.map((f) => f.id)
     expect(ids).toContain('21')
     expect(ids).toContain('15')
+    expect(ids).toContain('15-fhd')
     expect(ids).toContain('17')
     expect(ids.some((id) => id.includes('ipad'))).toBe(true)
+  })
+
+  it('lab frame 15-fhd → profiel wide15_fhd', () => {
+    const frame = KASSA_LAYOUT_LAB_FRAMES.find((f) => f.id === '15-fhd')
+    expect(frame?.cssW).toBe(1920)
+    expect(kassaLayoutLabProfileIdForFrame(frame!)).toBe('wide15_fhd')
   })
 
   it('preview chrome uit query', () => {

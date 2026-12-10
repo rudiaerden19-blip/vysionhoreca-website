@@ -275,7 +275,7 @@ export default function KassaProfielStudioPage() {
             Desktop
           </p>
           {KASSA_VIEWPORT_PROFILE_IDS.filter((id) =>
-            ['wide15', 'wide1024', 'sxga', 'default'].includes(id),
+            ['wide15', 'wide1024', 'wide15_fhd', 'sxga', 'default'].includes(id),
           ).map((id) => (
             <button
               key={id}

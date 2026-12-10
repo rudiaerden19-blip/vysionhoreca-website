@@ -25,6 +25,7 @@ import {
 export const KASSA_VIEWPORT_PROFILE_IDS = [
   'wide15',
   'wide1024',
+  'wide15_fhd',
   'sxga',
   'default',
   'ipad_129',
@@ -48,6 +49,11 @@ export const KASSA_VIEWPORT_PROFILE_REGISTRY: Record<
 > = {
   wide15: { id: 'wide15', labelNl: '15 inch breedbeeld (1366×768)', labFrameId: '15' },
   wide1024: { id: 'wide1024', labelNl: '15 inch XGA (1024×768)', labFrameId: '15-xga' },
+  wide15_fhd: {
+    id: 'wide15_fhd',
+    labelNl: '15 inch Full HD (1920×1080)',
+    labFrameId: '15-fhd',
+  },
   sxga: { id: 'sxga', labelNl: '17 inch vierkant (SXGA)', labFrameId: '17' },
   default: { id: 'default', labelNl: '21 inch Full HD', labFrameId: '21' },
   ipad_129: { id: 'ipad_129', labelNl: 'iPad 12,9 inch', labFrameId: 'ipad-pro-13' },
@@ -168,15 +174,15 @@ export function readKassaViewportProfileIdFromWindow(): KassaViewportProfileId {
   }
 }
 
-/** 15″ landschap-profielen (1366×768 en 1024×768) — los van 17″/21″/iPad. */
+/** 15″ landschap-profielen — los van 17″/21″/iPad. Geen automatische koppeling aan 1920×1080 default. */
 export function isKassa15InchViewportProfileId(profileId: KassaViewportProfileId): boolean {
-  return profileId === 'wide15' || profileId === 'wide1024'
+  return profileId === 'wide15' || profileId === 'wide1024' || profileId === 'wide15_fhd'
 }
 
 export function readKassa15InchViewportFromDocument(): boolean {
   if (typeof document === 'undefined') return false
   const id = document.querySelector('[data-kassa-profile-id]')?.getAttribute('data-kassa-profile-id')
-  return id === 'wide15' || id === 'wide1024'
+  return id === 'wide15' || id === 'wide1024' || id === 'wide15_fhd'
 }
 
 /** Alleen 15″ XGA 1024×768 (`wide1024`) — layout/OSK-taken die wide15 niet mogen raken. */
