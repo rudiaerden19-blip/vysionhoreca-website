@@ -1605,11 +1605,17 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     }
     const pendingCommitted = pendingTableOrderLinesRef.current
     const pendingLocal = ohGreenMirrorSync
-      ? ohGreenMirrorPendingWriteSlotKeys(
-          persistTimersRef.current,
-          ohGreenMirrorPersistInflightRef.current,
-          openOrderPersistInflightRef.current,
-        )
+      ? (() => {
+          const slots = ohGreenMirrorPendingWriteSlotKeys(
+            persistTimersRef.current,
+            ohGreenMirrorPersistInflightRef.current,
+            openOrderPersistInflightRef.current,
+          )
+          for (const [slotKey, lines] of Object.entries(pendingCommitted)) {
+            if ((lines?.length ?? 0) > 0) slots.add(slotKey)
+          }
+          return slots
+        })()
       : new Set<string>([
           ...Object.keys(persistTimersRef.current),
           ...openOrderPersistInflightRef.current,
@@ -1622,10 +1628,17 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         prev,
         hydratedFromServer,
         pendingLocal,
-        ohGreenMirrorSync ? undefined : pendingCommitted,
+        pendingCommitted,
       )
       mergedSnapshot = merged
       tableOrdersRef.current = merged
+      if (ohGreenMirrorSync) {
+        for (const [slotKey, lines] of Object.entries(hydratedFromServer)) {
+          if (Array.isArray(lines) && lines.length > 0) {
+            delete pendingTableOrderLinesRef.current[slotKey]
+          }
+        }
+      }
       queueMicrotask(() => {
         syncFloorPlanStatusesFromOpenOrders(merged)
         for (const [slotKey, lines] of Object.entries(merged)) {
@@ -2243,7 +2256,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       })
       .finally(() => {
         openOrderPersistInflightRef.current.delete(slotKey)
-        delete pendingTableOrderLinesRef.current[slotKey]
+        if (!ohGreenMirrorSync) {
+          delete pendingTableOrderLinesRef.current[slotKey]
+        }
       })
     openOrderPersistChainRef.current[slotKey] = next
     return next
@@ -2348,10 +2363,12 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     flushSync(() => {
       setCart([])
       setTableOrders(next)
-      setTableOrderLinesInSidebar(false)
+      setTableOrderLinesInSidebar(ohGreenMirrorSync ? true : false)
     })
     queueMicrotask(() => syncFloorPlanStatusesFromOpenOrders(next))
-    void persistOpenOrderRowToSupabase(zone, tbl, merged)
+    void persistOpenOrderRowToSupabase(zone, tbl, merged).then(() => {
+      if (ohGreenMirrorSync) dispatchOhGreenMirrorPull(tenant)
+    })
   }
 
   /**

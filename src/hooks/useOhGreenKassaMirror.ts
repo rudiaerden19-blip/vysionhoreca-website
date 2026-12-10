@@ -104,6 +104,8 @@ export function useOhGreenKassaMirror({
 
     if (merged.length === 0) {
       if (!hadLines) return
+      const pendingParked = pendingTableOrderLinesRef.current[slotKey]
+      if (pendingParked && pendingParked.length > 0) return
       const timers = persistTimersRef.current
       const prevTimer = timers[slotKey]
       if (prevTimer) clearTimeout(prevTimer)

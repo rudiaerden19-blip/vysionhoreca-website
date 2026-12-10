@@ -37,4 +37,14 @@ describe('kassa-open-table-orders-merge', () => {
     )
     expect(merged['inside:1']).toHaveLength(1)
   })
+
+  it('committed snapshot wint van lege server zolang slot pending is', () => {
+    const merged = mergeOpenTableOrdersServerWithPendingLocal(
+      { 'inside:2': [item] },
+      {},
+      new Set(['inside:2']),
+      { 'inside:2': [item] },
+    )
+    expect(merged['inside:2']).toHaveLength(1)
+  })
 })
