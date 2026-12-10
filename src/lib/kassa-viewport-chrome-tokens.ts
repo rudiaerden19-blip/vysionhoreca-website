@@ -77,8 +77,8 @@ export const KASSA_SXGA_INLINE_BTN_LABEL =
 export const KASSA_SIDEBAR_WIDTH_WIDE15_PX = 400
 /** 15″ 1024×768 XGA — smallere mand dan 15″ 1366, ruimte voor 4 menu-kolommen (apart profiel). */
 export const KASSA_SIDEBAR_WIDTH_WIDE1024_PX = 300
-/** 15″ paneel op 1920×1080 — apart profiel (`wide15_fhd`), niet wide15 1366×768. */
-export const KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX = 392
+/** 15″ hardware 1920×1080 — alleen profiel `wide15_fhd` (tune in profiel-studio). */
+export const KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX = 420
 /** iPad 10.2″ landschap — smallere tegels, bredere mand (nov 2026). */
 export const KASSA_SIDEBAR_WIDTH_IPAD_10_PX = 360
 /** 21″ / grote desktop (lg breakpoint in kassa). */
@@ -129,8 +129,8 @@ const WIDE15_FHD: KassaViewportChromeTokens = {
     resolveKassaOskNumpadKeyWidth('wide15_fhd'),
   ),
   menuGridHorizontalPadPx: 32,
-  menuClassicGridCols: 5,
-  menuTileHeightBoost: 1.05,
+  menuClassicGridCols: 6,
+  menuTileHeightBoost: 1,
   menuGridGapPx: KASSA_MENU_GRID_GAP_PX_DEFAULT,
   menuVisibleRows: KASSA_MENU_VISIBLE_ROWS_DEFAULT,
   kdsColumnWidthPx: 300,

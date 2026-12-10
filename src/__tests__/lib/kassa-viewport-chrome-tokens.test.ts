@@ -74,8 +74,8 @@ describe('kassa-viewport-chrome-tokens', () => {
   it('wide15_fhd (15″ 1920×1080) eigen profiel — niet default 21″', () => {
     const fhd = getKassaViewportChromeTokens('wide15_fhd')
     expect(fhd.sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX)
-    expect(fhd.menuClassicGridCols).toBe(5)
-    expect(getKassaViewportChromeTokens('default').menuClassicGridCols).toBe(6)
+    expect(fhd.menuClassicGridCols).toBe(6)
+    expect(fhd.sidebarWidthPx).toBeGreaterThan(getKassaViewportChromeTokens('wide15').sidebarWidthPx)
   })
 
   it('zeven platformprofielen met vaste defaults', () => {
