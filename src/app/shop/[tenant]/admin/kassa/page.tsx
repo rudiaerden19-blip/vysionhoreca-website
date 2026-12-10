@@ -1614,17 +1614,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     const pendingCommitted = pendingTableOrderLinesRef.current
     const ohGreenOpenTablePullMerge = ohGreenMirrorSync || ohGreenDualKassaSync
     const pendingLocal = ohGreenOpenTablePullMerge
-      ? (() => {
-          const slots = ohGreenMirrorPendingWriteSlotKeys(
-            persistTimersRef.current,
-            ohGreenMirrorPersistInflightRef.current,
-            openOrderPersistInflightRef.current,
-          )
-          for (const [slotKey, lines] of Object.entries(pendingCommitted)) {
-            if ((lines?.length ?? 0) > 0) slots.add(slotKey)
-          }
-          return slots
-        })()
+      ? ohGreenMirrorPendingWriteSlotKeys(
+          persistTimersRef.current,
+          ohGreenMirrorPersistInflightRef.current,
+          openOrderPersistInflightRef.current,
+        )
       : new Set<string>([
           ...Object.keys(persistTimersRef.current),
           ...openOrderPersistInflightRef.current,
@@ -1645,6 +1639,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         for (const [slotKey, lines] of Object.entries(hydratedFromServer)) {
           if (Array.isArray(lines) && lines.length > 0) {
             delete pendingTableOrderLinesRef.current[slotKey]
+          }
+        }
+        for (const key of Object.keys(pendingTableOrderLinesRef.current)) {
+          if (!pendingLocal.has(key)) {
+            delete pendingTableOrderLinesRef.current[key]
           }
         }
       }
@@ -1689,6 +1688,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       applyOpenOrdersFromServerRows(rows)
     })()
   }, [tenant, ohGreenMirrorSync, applyOpenOrdersFromServerRows])
+
+  useEffect(() => {
+    if (!ohGreenDualKassaSync || !showTablePicker) return
+    pullOpenTableOrdersFromServer()
+  }, [ohGreenDualKassaSync, showTablePicker, pullOpenTableOrdersFromServer])
 
   useOhGreenKassaMirror({
     enabled: ohGreenDualKassaSync,
@@ -3327,7 +3331,12 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     })
   }, [cart.length])
 
-  const pickerTables = kassaTablesByZone[pickerBrowseZone]
+  const pickerTables = useMemo(() => {
+    const raw = kassaTablesByZone[pickerBrowseZone]
+    if (!ohGreenDualKassaSync) return raw
+    const openNums = displayNumbersWithOpenOrdersInZone(tableOrders, pickerBrowseZone)
+    return reconcileFloorPlanTablesWithOpenOrders(raw, openNums)
+  }, [kassaTablesByZone, pickerBrowseZone, tableOrders, ohGreenDualKassaSync])
   const pickerStools = kassaStoolsByZone[pickerBrowseZone]
 
   const onFloorPlanTablesPersisted = useCallback((zone: FloorPlanZone, tables: FloorPlanTable[]) => {
