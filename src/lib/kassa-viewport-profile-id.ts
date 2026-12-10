@@ -44,8 +44,10 @@ function pinnedViewportProfileMatchesDevice(
 ): boolean {
   switch (profileId) {
     case 'wide15_fhd':
-    case 'default':
       return isWide15FhdCssViewport(cssW, cssH)
+    case 'default':
+      /** 15″ FHD: oude `default`-pin mag wide15_fhd-auto niet meer blokkeren; 21″ alleen via ?kvp=default. */
+      return !isWide15FhdCssViewport(cssW, cssH)
     case 'wide1024':
       return isWide1024XgaCssViewport(cssW, cssH)
     case 'wide15':

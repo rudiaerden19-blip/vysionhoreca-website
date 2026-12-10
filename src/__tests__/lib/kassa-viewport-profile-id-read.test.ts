@@ -48,4 +48,18 @@ describe('readKassaViewportProfileIdFromWindow', () => {
   it('FHD viewport → wide15_fhd zonder url-kvp', () => {
     expect(readKassaViewportProfileIdFromWindow()).toBe('wide15_fhd')
   })
+
+  it('FHD: device-pin default blokkeert wide15_fhd niet meer', () => {
+    localStorage.setItem('vysion:kassa-device-kvp:v1', 'default')
+    expect(readKassaViewportProfileIdFromWindow()).toBe('wide15_fhd')
+  })
+
+  it('FHD: expliciete ?kvp=default blijft 21″-profiel', () => {
+    window.history.replaceState(
+      {},
+      '',
+      'http://localhost/shop/x/admin/kassa?kvp=default',
+    )
+    expect(readKassaViewportProfileIdFromWindow()).toBe('default')
+  })
 })

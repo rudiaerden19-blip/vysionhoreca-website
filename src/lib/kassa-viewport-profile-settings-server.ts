@@ -2,6 +2,7 @@ import { getServerSupabaseClient } from '@/lib/supabase-server'
 import type { KassaViewportProfileId } from '@/lib/kassa-viewport-profile-id'
 import { KASSA_PLATFORM_TENANT_SLUG, KASSA_VIEWPORT_PROFILE_IDS } from '@/lib/kassa-viewport-profile-id'
 import {
+  reconcileWide15FhdStudioPatch,
   sanitizeKassaViewportProfileSettingsPatch,
   type KassaViewportProfileSettingsMap,
   type KassaViewportProfileSettingsRow,
@@ -36,7 +37,10 @@ export async function loadKassaViewportProfileSettingsMap(): Promise<{
   for (const row of data as DbRow[]) {
     const pid = row.profile_id as KassaViewportProfileId
     if (!(KASSA_VIEWPORT_PROFILE_IDS as readonly string[]).includes(pid)) continue
-    map[pid] = sanitizeKassaViewportProfileSettingsPatch(row.settings)
+    map[pid] = reconcileWide15FhdStudioPatch(
+      pid,
+      sanitizeKassaViewportProfileSettingsPatch(row.settings),
+    )
     if (row.updated_at && row.updated_at > maxUpdated) maxUpdated = row.updated_at
   }
   return { map, version: maxUpdated || '0' }
