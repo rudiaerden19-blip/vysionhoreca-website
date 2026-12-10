@@ -19,10 +19,11 @@ import {
   writeKassaLayoutLabTenantSlug,
 } from '@/lib/kassa-layout-lab-tenant'
 
-const SCREEN_IDS = ['15', '15-xga', '17', '21', 'ipad-pro-13', 'ipad-10'] as const
+const SCREEN_IDS = ['15', '15-fhd', '15-xga', '17', '21', 'ipad-pro-13', 'ipad-10'] as const
 
 const LABELS: Record<(typeof SCREEN_IDS)[number], string> = {
   '15': '15″ breedbeeld — 1366×768',
+  '15-fhd': '15″ Full HD — 1920×1080 (profiel wide15_fhd)',
   '15-xga': '15″ XGA — 1024×768 (ander profiel)',
   '17': '17 inch vierkant',
   '21': '21 inch',
@@ -153,7 +154,7 @@ export default function SuperadminKassaLayoutLabPage() {
             ← Superadmin
           </Link>
           <span className="text-sm font-bold">
-            15″ · 15″ 1024×768 · 17″ · 21″ · iPad 12,9″ · iPad 10″
+            15″ 1366 · 15″ FHD · 15″ XGA · 17″ · 21″ · iPad
           </span>
           <label className="flex items-center gap-1.5 text-xs text-zinc-400">
             <span className="sr-only">Preview-zaak</span>
@@ -229,6 +230,8 @@ export default function SuperadminKassaLayoutLabPage() {
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     id === '15'
                       ? 'border-teal-400 bg-teal-500/25 text-teal-50'
+                      : id === '15-fhd'
+                        ? 'border-cyan-500/80 bg-cyan-950/40 text-cyan-50 hover:border-cyan-400'
                       : id === '15-xga'
                         ? 'border-zinc-600 bg-zinc-900 text-zinc-400 hover:border-zinc-400'
                         : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:border-zinc-400'

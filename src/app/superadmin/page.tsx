@@ -344,6 +344,12 @@ export default function SuperAdminDashboard() {
               15″ 1366×768
             </Link>
             <Link
+              href="/superadmin/kassa-layout-lab#lab-frame-15-fhd"
+              className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-xl transition-colors"
+            >
+              15″ FHD 1920×1080
+            </Link>
+            <Link
               href="/superadmin/kassa-profiel-studio"
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors"
             >
