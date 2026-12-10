@@ -137,6 +137,6 @@ describe('retail kassa bon print (website → agent)', () => {
       path.join(process.cwd(), 'src/app/shop/[tenant]/admin/kassa/page.tsx'),
       'utf8',
     )
-    expect(horecaPage).toMatch(/const paidCopies = 2/)
+    expect(horecaPage).toMatch(/kassaPaidReceiptCopyCount/)
   })
 })

@@ -70,6 +70,6 @@ describe('retail print agent — sacred contract', () => {
     expect(horeca).not.toMatch(/retailDrawer/)
     expect(horeca).not.toMatch(/retailIntegratedDrawer/)
     expect(horeca).not.toMatch(/retail-kassa-receipt/)
-    expect(horeca).toMatch(/const paidCopies = 2/)
+    expect(horeca).toMatch(/kassaPaidReceiptCopyCount/)
   })
 })

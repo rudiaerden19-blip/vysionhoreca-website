@@ -22,7 +22,7 @@ describe('print agent — horeca vs retail isolatie', () => {
     expect(page).not.toMatch(/retail-kassa-receipt/)
     expect(page).not.toMatch(/retail-kassa\/receipt-layout/)
     expect(page).not.toMatch(/printRetailKassaReceipt/)
-    expect(page).toMatch(/const paidCopies = 2/)
+    expect(page).toMatch(/kassaPaidReceiptCopyCount/)
     expect(page).toMatch(/sendToVysionPrintAgent\(/)
     expect(page).toMatch(/copies: isVatInvoice \? 1 : isDraft \? draftCopies : paidCopies/)
   })

@@ -26,6 +26,14 @@ export function kassaOhGreenCheckoutServiceChoiceRequired(
   return isOhGreenKassaTenant(slug, businessName)
 }
 
+/** Oh Green: 1 fysieke kassabon (twee kassa’s, één printer). Overige horeca: 2 kopieën. */
+export function kassaPaidReceiptCopyCount(
+  slug: string | null | undefined,
+  businessName?: string | null,
+): 1 | 2 {
+  return isOhGreenKassaTenant(slug, businessName) ? 1 : 2
+}
+
 /** 20% van het brutobedrag, afgerond op de cent. Payable = brut − korting. */
 export function kassaTicketDiscountFromGross(
   gross: number,

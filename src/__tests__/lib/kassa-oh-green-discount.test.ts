@@ -2,6 +2,7 @@ import {
   allocateGrossCents,
   isOhGreenKassaTenant,
   kassaOhGreenCheckoutServiceChoiceRequired,
+  kassaPaidReceiptCopyCount,
   kassaCartLinesPricedToGross,
   kassaLineGrossEuro,
   kassaTicketDiscountFromGross,
@@ -21,6 +22,13 @@ describe('kassaOhGreenCheckoutServiceChoiceRequired', () => {
   it('popup bij Afrekenen alleen Oh Green', () => {
     expect(kassaOhGreenCheckoutServiceChoiceRequired('ohgreen')).toBe(true)
     expect(kassaOhGreenCheckoutServiceChoiceRequired('blonkys')).toBe(false)
+  })
+})
+
+describe('kassaPaidReceiptCopyCount', () => {
+  it('Oh Green 1 kopie, overige horeca 2', () => {
+    expect(kassaPaidReceiptCopyCount('ohgreen')).toBe(1)
+    expect(kassaPaidReceiptCopyCount('blonkys-restaurant')).toBe(2)
   })
 })
 

@@ -166,6 +166,7 @@ import {
   kassaCartLinesPricedToGross,
   kassaLineGrossEuro,
   kassaOhGreenCheckoutServiceChoiceRequired,
+  kassaPaidReceiptCopyCount,
   kassaTicketDiscountFromGross,
 } from '@/lib/kassa-oh-green-discount'
 import {
@@ -4626,7 +4627,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       !isVatInvoice &&
       ['CASH', 'cash', 'CONTANT', 'contant'].includes(String(order.paymentMethod || ''))
 
-    const paidCopies = 2
+    const paidCopies = kassaPaidReceiptCopyCount(tenant, tenantInfo?.business_name)
     const draftCopies = opts?.draftCopies === 2 ? 2 : 1
     /** Alleen voorlopige kassabon — betaalde bon + buddy-keuken blijven ongewijzigd. */
     const skipBuddyAfterKassaSlip =
@@ -4640,7 +4641,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     const printResult = await sendToVysionPrintAgent({
       winkelnaam: tenantInfo?.business_name || t('kassaApp.defaultBusinessName'),
       bonInhoud: bonLines.join('\n'),
-      /** Draft: 1 = gele Bon / toog-delta; 2 = zaaknaam in header. Betaald (afrekenen): altijd 2. */
+      /** Draft: 1 = gele Bon / toog-delta; 2 = zaaknaam in header. Betaald: Oh Green 1, overige horeca 2. */
       copies: isVatInvoice ? 1 : isDraft ? draftCopies : paidCopies,
       openDrawer: isCash,
       receiptMode,
