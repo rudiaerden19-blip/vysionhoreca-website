@@ -18,6 +18,14 @@ export function isOhGreenKassaTenant(
   return name.includes('ohgreen')
 }
 
+/** Oh Green: bij Afrekenen altijd ter plaatse vs afhalen (tafelmand en gewone mand). */
+export function kassaOhGreenCheckoutServiceChoiceRequired(
+  slug: string | null | undefined,
+  businessName?: string | null,
+): boolean {
+  return isOhGreenKassaTenant(slug, businessName)
+}
+
 /** 20% van het brutobedrag, afgerond op de cent. Payable = brut − korting. */
 export function kassaTicketDiscountFromGross(
   gross: number,

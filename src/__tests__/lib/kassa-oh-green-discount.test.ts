@@ -1,6 +1,7 @@
 import {
   allocateGrossCents,
   isOhGreenKassaTenant,
+  kassaOhGreenCheckoutServiceChoiceRequired,
   kassaCartLinesPricedToGross,
   kassaLineGrossEuro,
   kassaTicketDiscountFromGross,
@@ -13,6 +14,13 @@ describe('isOhGreenKassaTenant', () => {
     expect(isOhGreenKassaTenant('andere', ' BISTRO OH  GREEN')).toBe(true)
     expect(isOhGreenKassaTenant('blonkys-restaurant')).toBe(false)
     expect(isOhGreenKassaTenant('demo-frituur', 'Frituur')).toBe(false)
+  })
+})
+
+describe('kassaOhGreenCheckoutServiceChoiceRequired', () => {
+  it('popup bij Afrekenen alleen Oh Green', () => {
+    expect(kassaOhGreenCheckoutServiceChoiceRequired('ohgreen')).toBe(true)
+    expect(kassaOhGreenCheckoutServiceChoiceRequired('blonkys')).toBe(false)
   })
 })
 

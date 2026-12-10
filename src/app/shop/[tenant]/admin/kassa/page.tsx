@@ -165,6 +165,7 @@ import {
   isOhGreenKassaTenant,
   kassaCartLinesPricedToGross,
   kassaLineGrossEuro,
+  kassaOhGreenCheckoutServiceChoiceRequired,
   kassaTicketDiscountFromGross,
 } from '@/lib/kassa-oh-green-discount'
 import {
@@ -1514,6 +1515,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (lagoonNameGateRef.current()) return
     setTicketDiscountOn(false)
     scheduleKassaTapSound(playCheckout)
+    if (kassaOhGreenCheckoutServiceChoiceRequired(tenant, tenantInfo?.business_name)) {
+      setCheckoutVatModalVariant('oh_green')
+      setShowCheckoutVatModal(true)
+      return
+    }
     if (checkoutVatMode === 'dine_in') {
       commitOrderType('DINE_IN')
       openPaymentFlow()
@@ -1525,11 +1531,20 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       return
     }
     if (checkoutVatMode === 'choose' && checkoutVatRates.dineIn !== checkoutVatRates.offPremise) {
+      setCheckoutVatModalVariant('standard')
       setShowCheckoutVatModal(true)
       return
     }
     openPaymentFlow()
-  }, [checkoutVatMode, checkoutVatRates, playCheckout, openPaymentFlow, commitOrderType])
+  }, [
+    checkoutVatMode,
+    checkoutVatRates,
+    playCheckout,
+    openPaymentFlow,
+    commitOrderType,
+    tenant,
+    tenantInfo?.business_name,
+  ])
   const resolveCartLineVat = useCallback(
     (line: CartItem) =>
       resolveVatPercentForCartLine(
@@ -2464,6 +2479,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const [terminalPayMethod, setTerminalPayMethod] = useState<'CARD' | 'BANCONTACT'>('CARD')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showCheckoutVatModal, setShowCheckoutVatModal] = useState(false)
+  const [checkoutVatModalVariant, setCheckoutVatModalVariant] = useState<'standard' | 'oh_green'>(
+    'standard',
+  )
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   const [showSplitModal, setShowSplitModal] = useState(false)
   /** Blokkeer een tweede afrekenen tot de mand leeg is of de bon mislukt. */
@@ -8026,6 +8044,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
 
       <KassaCheckoutVatModal
         open={showCheckoutVatModal}
+        variant={checkoutVatModalVariant}
         dineInPct={checkoutVatRates.dineIn}
         takeawayPct={checkoutVatRates.offPremise}
         appearance={kassaAppearanceDark ? 'dark' : 'light'}
