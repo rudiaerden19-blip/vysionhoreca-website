@@ -10,18 +10,22 @@ import {
   fetchTenantOrdersForOmzetOverview,
   getOpeningHours,
   getTenantSettings,
-  isActiveTenantOrderStatus,
-  orderCountsTowardRevenueAndZReport,
-  shopMustHideUnpaidOnlineWebshopOrder,
   type Order,
 } from '@/lib/admin-api'
-import { getDateBoundsForBelgium, getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import {
-  aggregateRevenueByFiscalDay,
-  fetchRangeUtcForFiscalDays,
+  readOmzetDashboardCache,
+  writeOmzetDashboardCache,
+  type OmzetDashboardRecentOrder,
+} from '@/lib/omzet-dashboard-cache'
+import {
+  buildOmzetDashboardFromOrders,
   getCurrentFiscalReportDate,
-  getDashboardFiscalPeriodStats,
+} from '@/lib/omzet-dashboard-stats'
+import type { DashboardStats } from '@/lib/omzet-dashboard-types'
+import {
+  fetchRangeUtcForFiscalDays,
   listFiscalDaysEndingAt,
+  OMZET_DASHBOARD_QUICK_FISCAL_DAYS,
   OMZET_DASHBOARD_STATS_FISCAL_DAYS,
 } from '@/lib/revenue-fiscal-stats'
 import { OmzetPaymentsPanel } from '@/components/omzet/OmzetPaymentsPanel'
@@ -37,27 +41,15 @@ import {
 } from '@/lib/tenant-dashboard-background'
 import Image from 'next/image'
 
-interface DashboardStats {
-  todayOrders: number
-  todayRevenue: number
-  yesterdayOrders: number
-  yesterdayRevenue: number
-  weekOrders: number
-  weekRevenue: number
-  monthOrders: number
-  monthRevenue: number
-  pendingOrders: number
-  averageRating: number
-  totalReviews: number
-}
-
-interface RecentOrder {
-  id: string
-  order_number: string
-  customer_name: string
-  total: number
-  status: string
-  created_at: string
+function StatSkeleton({ onPhoto }: { onPhoto: boolean }) {
+  return (
+    <div
+      className={`h-9 w-28 max-w-full rounded-lg animate-pulse ${
+        onPhoto ? 'bg-white/30' : 'bg-gray-200'
+      }`}
+      aria-hidden
+    />
+  )
 }
 
 export default function AdminDashboard({ params }: { params: { tenant: string } }) {
@@ -83,21 +75,10 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       }
     } catch { /* ignore */ }
   }, [params.tenant, router])
-  const [stats, setStats] = useState<DashboardStats>({
-    todayOrders: 0,
-    todayRevenue: 0,
-    yesterdayOrders: 0,
-    yesterdayRevenue: 0,
-    weekOrders: 0,
-    weekRevenue: 0,
-    monthOrders: 0,
-    monthRevenue: 0,
-    pendingOrders: 0,
-    averageRating: 0,
-    totalReviews: 0,
-  })
-  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [recentOrders, setRecentOrders] = useState<OmzetDashboardRecentOrder[]>([])
   const [statsLoading, setStatsLoading] = useState(true)
+  const [monthStatsReady, setMonthStatsReady] = useState(false)
 
   // Haal de business name op
   useEffect(() => {
@@ -127,7 +108,16 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
   }, [params.tenant, modulesLoading, moduleAccess])
 
   async function loadDashboardData(access: typeof moduleAccess) {
-    setStatsLoading(true)
+    const cached = readOmzetDashboardCache(params.tenant)
+    if (cached) {
+      setStats(cached.stats)
+      setRecentOrders(cached.recentOrders)
+      setMonthStatsReady(true)
+      setStatsLoading(false)
+    } else if (!cached) {
+      setStatsLoading(true)
+      setMonthStatsReady(false)
+    }
 
     if (!supabase) {
       console.warn('Supabase not configured - showing empty dashboard')
@@ -136,9 +126,6 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     }
 
     const today = new Date()
-    const brusselsToday = getBelgiumDateString(today)
-    const { startUTC: pendingSinceUtc } = getDateBoundsForBelgium(brusselsToday)
-
     const loadOrders = tenantShouldLoadOrderDashboardData(access)
     const loadReviews = tenantShouldLoadWebsiteReviews(access)
 
@@ -151,104 +138,99 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       return data ?? null
     })()
 
-    let todayOrdersCount = 0
-    let todayRevenue = 0
-    let yesterdayOrdersCount = 0
-    let yesterdayRevenue = 0
-    let weekOrdersCount = 0
-    let weekRevenue = 0
-    let pendingOrders = 0
-    let recentOrdersData: RecentOrder[] = []
-
-    let monthOrdersCount = 0
-    let monthRevenue = 0
-    let totalReviews = 0
-    let averageRating = 0
-
     if (loadOrders) {
       const hours = await getOpeningHours(params.tenant)
       const fiscalToday = getCurrentFiscalReportDate(today, hours)
-      const windowDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
-      const { startUTC, endUTC } = fetchRangeUtcForFiscalDays(windowDays, hours)
+      const quickDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_QUICK_FISCAL_DAYS)
+      const fullDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
+      const quickRange = fetchRangeUtcForFiscalDays(quickDays, hours)
+      const fullRange = fetchRangeUtcForFiscalDays(fullDays, hours)
+      const needsExtendedMonthFetch =
+        quickRange.startUTC !== fullRange.startUTC || quickRange.endUTC !== fullRange.endUTC
 
-      const [allOrdersList, reviews] = await Promise.all([
-        fetchTenantOrdersForOmzetOverview(params.tenant, startUTC, endUTC),
+      const [quickOrdersList, reviews] = await Promise.all([
+        fetchTenantOrdersForOmzetOverview(
+          params.tenant,
+          quickRange.startUTC,
+          quickRange.endUTC,
+        ),
         reviewsPromise,
       ])
 
-      const orders = allOrdersList as unknown as Order[]
-      const fiscalStats = getDashboardFiscalPeriodStats(orders, today, hours)
-      todayOrdersCount = fiscalStats.todayOrders
-      todayRevenue = fiscalStats.todayRevenue
-      yesterdayOrdersCount = fiscalStats.yesterdayOrders
-      yesterdayRevenue = fiscalStats.yesterdayRevenue
-      weekOrdersCount = fiscalStats.weekOrders
-      weekRevenue = fiscalStats.weekRevenue
-
-      const monthPrefix = fiscalToday.slice(0, 7)
-      const byDay = aggregateRevenueByFiscalDay(
-        orders,
-        orderCountsTowardRevenueAndZReport,
+      const quickOrders = quickOrdersList as unknown as Order[]
+      const quickBuilt = buildOmzetDashboardFromOrders(
+        quickOrders,
         hours,
+        today,
+        fiscalToday,
+        reviews,
+        !needsExtendedMonthFetch,
       )
-      for (const [ymd, totals] of byDay) {
-        if (!ymd.startsWith(monthPrefix)) continue
-        monthOrdersCount += totals.orders
-        monthRevenue += totals.revenue
+
+      setStats((prev) => ({
+        ...quickBuilt.stats,
+        monthOrders: needsExtendedMonthFetch ? (prev?.monthOrders ?? quickBuilt.stats.monthOrders) : quickBuilt.stats.monthOrders,
+        monthRevenue: needsExtendedMonthFetch
+          ? (prev?.monthRevenue ?? quickBuilt.stats.monthRevenue)
+          : quickBuilt.stats.monthRevenue,
+      }))
+      setRecentOrders(quickBuilt.recentOrders)
+      setStatsLoading(false)
+      setMonthStatsReady(!needsExtendedMonthFetch)
+
+      if (needsExtendedMonthFetch) {
+        const fullOrdersList = await fetchTenantOrdersForOmzetOverview(
+          params.tenant,
+          fullRange.startUTC,
+          fullRange.endUTC,
+        )
+        const fullOrders = fullOrdersList as unknown as Order[]
+        const fullBuilt = buildOmzetDashboardFromOrders(
+          fullOrders,
+          hours,
+          today,
+          fiscalToday,
+          reviews,
+          true,
+        )
+        setStats(fullBuilt.stats)
+        setRecentOrders(fullBuilt.recentOrders)
+        setMonthStatsReady(true)
+        writeOmzetDashboardCache(params.tenant, {
+          fiscalDay: fiscalToday,
+          stats: fullBuilt.stats,
+          recentOrders: fullBuilt.recentOrders,
+        })
+      } else {
+        writeOmzetDashboardCache(params.tenant, {
+          fiscalDay: fiscalToday,
+          stats: quickBuilt.stats,
+          recentOrders: quickBuilt.recentOrders,
+        })
       }
-      monthRevenue = Math.round(monthRevenue * 100) / 100
-
-      pendingOrders = orders.filter((o) => {
-        if (!isActiveTenantOrderStatus(o.status)) return false
-        if (shopMustHideUnpaidOnlineWebshopOrder(o)) return false
-        if (!o.created_at) return false
-        return new Date(o.created_at) >= new Date(pendingSinceUtc)
-      }).length
-
-      recentOrdersData = orders
-        .filter((o) => !shopMustHideUnpaidOnlineWebshopOrder(o))
-        .slice(-5)
-        .reverse()
-        .map((o) => ({
-          id: o.id!,
-          order_number:
-            o.order_number != null ? String(o.order_number) : `#${(o.id || '').slice(-4)}`,
-          customer_name: o.customer_name || 'Onbekend',
-          total: o.total || 0,
-          status: o.status || 'new',
-          created_at: o.created_at || '',
-        }))
-
-      totalReviews = reviews?.length || 0
-      averageRating =
-        totalReviews > 0
-          ? reviews!.reduce((sum, r) => sum + r.rating, 0) / totalReviews
-          : 0
     } else {
       const reviews = await reviewsPromise
-      totalReviews = reviews?.length || 0
-      averageRating =
-        totalReviews > 0
-          ? reviews!.reduce((sum, r) => sum + r.rating, 0) / totalReviews
-          : 0
+      const emptyStats: DashboardStats = {
+        todayOrders: 0,
+        todayRevenue: 0,
+        yesterdayOrders: 0,
+        yesterdayRevenue: 0,
+        weekOrders: 0,
+        weekRevenue: 0,
+        monthOrders: 0,
+        monthRevenue: 0,
+        pendingOrders: 0,
+        averageRating:
+          reviews && reviews.length > 0
+            ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
+            : 0,
+        totalReviews: reviews?.length || 0,
+      }
+      setStats(emptyStats)
+      setRecentOrders([])
+      setMonthStatsReady(true)
+      setStatsLoading(false)
     }
-
-    setStats({
-      todayOrders: todayOrdersCount,
-      todayRevenue,
-      yesterdayOrders: yesterdayOrdersCount,
-      yesterdayRevenue,
-      weekOrders: weekOrdersCount,
-      weekRevenue,
-      monthOrders: monthOrdersCount,
-      monthRevenue,
-      pendingOrders,
-      averageRating: Math.round(averageRating * 10) / 10,
-      totalReviews,
-    })
-
-    setRecentOrders(recentOrdersData)
-    setStatsLoading(false)
   }
 
   const statusColors: Record<string, { bg: string; text: string; labelKey: string }> = {
@@ -287,8 +269,14 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     }
   }
 
-  const ordersChange = getPercentageChange(stats.todayOrders, stats.yesterdayOrders)
-  const revenueChange = getPercentageChange(stats.todayRevenue, stats.yesterdayRevenue)
+  const statsReady = stats !== null
+  const showPrimarySkeleton = !statsReady && statsLoading
+  const ordersChange = statsReady
+    ? getPercentageChange(stats.todayOrders, stats.yesterdayOrders)
+    : null
+  const revenueChange = statsReady
+    ? getPercentageChange(stats.todayRevenue, stats.yesterdayRevenue)
+    : null
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
@@ -331,9 +319,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
   const statusBadgeOnPhoto = hasDashboardBg
     ? 'text-xs px-2 py-1 rounded-full bg-black/35 text-white ring-1 ring-white/30'
     : ''
-  const statNumberClass = statsLoading
-    ? `text-3xl font-bold ${photoFg} opacity-45 animate-pulse`
-    : `text-3xl font-bold ${photoFg}`
+  const statNumberClass = `text-3xl font-bold ${photoFg}`
 
   return (
     <div
@@ -384,20 +370,28 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.ordersToday')}</span>
           </div>
-          <p className={statNumberClass}>{stats.todayOrders}</p>
-          <p
-            className={`text-sm mt-1 ${
-              hasDashboardBg
-                ? ordersChange.positive
-                  ? 'text-emerald-200'
-                  : 'text-red-200'
-                : ordersChange.positive
-                  ? 'text-green-500'
-                  : 'text-red-500'
-            }`}
-          >
-            {ordersChange.value} {t('adminDashboard.stats.vsYesterday')}
-          </p>
+          {showPrimarySkeleton ? (
+            <StatSkeleton onPhoto={hasDashboardBg} />
+          ) : (
+            <p className={statNumberClass}>{stats!.todayOrders}</p>
+          )}
+          {ordersChange ? (
+            <p
+              className={`text-sm mt-1 ${
+                hasDashboardBg
+                  ? ordersChange.positive
+                    ? 'text-emerald-200'
+                    : 'text-red-200'
+                  : ordersChange.positive
+                    ? 'text-green-500'
+                    : 'text-red-500'
+              }`}
+            >
+              {ordersChange.value} {t('adminDashboard.stats.vsYesterday')}
+            </p>
+          ) : (
+            <p className={`text-sm mt-1 min-h-[1.25rem] ${photoFgMuted}`} />
+          )}
         </motion.div>
 
         <motion.div
@@ -409,20 +403,28 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.revenueToday')}</span>
           </div>
-          <p className={statNumberClass}>€{stats.todayRevenue.toFixed(2)}</p>
-          <p
-            className={`text-sm mt-1 ${
-              hasDashboardBg
-                ? revenueChange.positive
-                  ? 'text-emerald-200'
-                  : 'text-red-200'
-                : revenueChange.positive
-                  ? 'text-green-500'
-                  : 'text-red-500'
-            }`}
-          >
-            {revenueChange.value} {t('adminDashboard.stats.vsYesterday')}
-          </p>
+          {showPrimarySkeleton ? (
+            <StatSkeleton onPhoto={hasDashboardBg} />
+          ) : (
+            <p className={statNumberClass}>€{stats!.todayRevenue.toFixed(2)}</p>
+          )}
+          {revenueChange ? (
+            <p
+              className={`text-sm mt-1 ${
+                hasDashboardBg
+                  ? revenueChange.positive
+                    ? 'text-emerald-200'
+                    : 'text-red-200'
+                  : revenueChange.positive
+                    ? 'text-green-500'
+                    : 'text-red-500'
+              }`}
+            >
+              {revenueChange.value} {t('adminDashboard.stats.vsYesterday')}
+            </p>
+          ) : (
+            <p className={`text-sm mt-1 min-h-[1.25rem] ${photoFgMuted}`} />
+          )}
         </motion.div>
 
         <motion.div
@@ -434,20 +436,30 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.pendingOrders')}</span>
           </div>
-          <p className={statNumberClass}>{stats.pendingOrders}</p>
-          <p
-            className={`text-sm mt-1 ${
-              hasDashboardBg
-                ? stats.pendingOrders > 0
-                  ? 'text-sky-200'
-                  : 'text-emerald-200'
-                : stats.pendingOrders > 0
-                  ? 'text-gray-900'
-                  : 'text-green-500'
-            }`}
-          >
-            {stats.pendingOrders > 0 ? t('adminDashboard.stats.actionRequired') : t('adminDashboard.stats.allProcessed')}
-          </p>
+          {showPrimarySkeleton ? (
+            <StatSkeleton onPhoto={hasDashboardBg} />
+          ) : (
+            <p className={statNumberClass}>{stats!.pendingOrders}</p>
+          )}
+          {!showPrimarySkeleton && stats ? (
+            <p
+              className={`text-sm mt-1 ${
+                hasDashboardBg
+                  ? stats.pendingOrders > 0
+                    ? 'text-sky-200'
+                    : 'text-emerald-200'
+                  : stats.pendingOrders > 0
+                    ? 'text-gray-900'
+                    : 'text-green-500'
+              }`}
+            >
+              {stats.pendingOrders > 0
+                ? t('adminDashboard.stats.actionRequired')
+                : t('adminDashboard.stats.allProcessed')}
+            </p>
+          ) : (
+            <p className={`text-sm mt-1 min-h-[1.25rem] ${photoFgMuted}`} />
+          )}
         </motion.div>
 
         <motion.div
@@ -459,8 +471,18 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.rating')}</span>
           </div>
-          <p className={`text-3xl font-bold ${photoFg}`}>{stats.averageRating || '-'}</p>
-          <p className={`${statLabelClass} mt-1`}>{stats.totalReviews} {t('adminDashboard.stats.reviews')}</p>
+          {showPrimarySkeleton ? (
+            <StatSkeleton onPhoto={hasDashboardBg} />
+          ) : (
+            <p className={`text-3xl font-bold ${photoFg}`}>{stats!.averageRating || '-'}</p>
+          )}
+          {!showPrimarySkeleton && stats ? (
+            <p className={`${statLabelClass} mt-1`}>
+              {stats.totalReviews} {t('adminDashboard.stats.reviews')}
+            </p>
+          ) : (
+            <p className={`${statLabelClass} mt-1 min-h-[1.25rem]`} />
+          )}
         </motion.div>
       </div>
 
@@ -482,7 +504,18 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
               </Link>
             )}
           </div>
-          {recentOrders.length === 0 ? (
+          {showPrimarySkeleton ? (
+            <div className="space-y-4" aria-busy>
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className={`h-16 rounded-xl animate-pulse ${
+                    hasDashboardBg ? 'bg-white/20' : 'bg-gray-100'
+                  }`}
+                />
+              ))}
+            </div>
+          ) : recentOrders.length === 0 ? (
             <div className={`text-center py-8 ${hasDashboardBg ? 'text-white/80': 'text-gray-400'}`}>
               <p className="text-4xl mb-2"></p>
               <p>{t('adminDashboard.recentOrders.noOrders')}</p>
@@ -547,17 +580,32 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="grid md:grid-cols-3 gap-6">
             <div>
               <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalOrders')}</p>
-              <p className="text-3xl font-bold">{stats.weekOrders}</p>
+              {showPrimarySkeleton ? (
+                <div className="mt-1 h-9 w-24 rounded-lg bg-white/25 animate-pulse" aria-hidden />
+              ) : (
+                <p className="text-3xl font-bold">{stats!.weekOrders}</p>
+              )}
             </div>
             <div>
               <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.totalRevenue')}</p>
-              <p className="text-3xl font-bold">€{stats.weekRevenue.toFixed(2)}</p>
+              {showPrimarySkeleton ? (
+                <div className="mt-1 h-9 w-28 rounded-lg bg-white/25 animate-pulse" aria-hidden />
+              ) : (
+                <p className="text-3xl font-bold">€{stats!.weekRevenue.toFixed(2)}</p>
+              )}
             </div>
             <div>
               <p className="text-white/70 text-sm">{t('adminDashboard.thisWeek.avgOrder')}</p>
-              <p className="text-3xl font-bold">
-                €{stats.weekOrders > 0 ? (stats.weekRevenue / stats.weekOrders).toFixed(2) : '0.00'}
-              </p>
+              {showPrimarySkeleton ? (
+                <div className="mt-1 h-9 w-24 rounded-lg bg-white/25 animate-pulse" aria-hidden />
+              ) : (
+                <p className="text-3xl font-bold">
+                  €
+                  {stats!.weekOrders > 0
+                    ? (stats!.weekRevenue / stats!.weekOrders).toFixed(2)
+                    : '0.00'}
+                </p>
+              )}
             </div>
           </div>
         </motion.div>
@@ -571,11 +619,19 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="grid grid-cols-2 gap-6">
             <div>
               <p className={statLabelClass}>Bestellingen</p>
-              <p className={`text-3xl font-bold ${photoFg}`}>{stats.monthOrders}</p>
+              {!monthStatsReady || showPrimarySkeleton ? (
+                <StatSkeleton onPhoto={hasDashboardBg} />
+              ) : (
+                <p className={`text-3xl font-bold ${photoFg}`}>{stats!.monthOrders}</p>
+              )}
             </div>
             <div>
               <p className={statLabelClass}>Omzet</p>
-              <p className={`text-3xl font-bold ${photoFg}`}>€{stats.monthRevenue.toFixed(2)}</p>
+              {!monthStatsReady || showPrimarySkeleton ? (
+                <StatSkeleton onPhoto={hasDashboardBg} />
+              ) : (
+                <p className={`text-3xl font-bold ${photoFg}`}>€{stats!.monthRevenue.toFixed(2)}</p>
+              )}
             </div>
           </div>
         </motion.div>

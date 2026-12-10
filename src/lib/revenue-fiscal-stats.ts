@@ -22,6 +22,9 @@ export { getCurrentBusinessDay as getCurrentFiscalReportDate }
 /** Omzet-dashboard: vandaag / week / deze maand (werkdagen) — kleiner venster = sneller laden. */
 export const OMZET_DASHBOARD_STATS_FISCAL_DAYS = 35
 
+/** Eerste paint: vandaag, gisteren, week (7 werkdagen + marge). */
+export const OMZET_DASHBOARD_QUICK_FISCAL_DAYS = 9
+
 export type FiscalDayTotals = { orders: number; revenue: number }
 
 function round2(n: number): number {
