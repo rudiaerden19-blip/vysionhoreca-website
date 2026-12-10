@@ -172,6 +172,7 @@ import {
   dispatchOhGreenMirrorPull,
   kassaOhGreenDualKassaTableSyncEnabled,
   kassaOhGreenMirrorSyncEnabled,
+  OH_GREEN_MIRROR_POLL_MS,
 } from '@/lib/kassa-oh-green-multi-sync'
 import {
   fetchOhGreenMirrorOpenTableOrders,
@@ -1419,6 +1420,11 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     () => kassaOhGreenMirrorSyncEnabled(tenant, tenantInfo?.business_name),
     [tenant, tenantInfo?.business_name],
   )
+  /** Oh Green: signaal na DB-save (zelfde pc + hook); tweede kassa vooral via poll/realtime hieronder. */
+  const notifyOpenTableOrdersSync = useCallback(() => {
+    if (!ohGreenMirrorSync && !ohGreenDualKassaSync) return
+    dispatchOhGreenMirrorPull(tenant)
+  }, [tenant, ohGreenMirrorSync, ohGreenDualKassaSync])
   const [lanPrintHostDraft, setLanPrintHostDraft] = useState('')
   const [lanPrintHostSavedFlash, setLanPrintHostSavedFlash] = useState(false)
   const [lanPrintSetupPanelOpen, setLanPrintSetupPanelOpen] = useState(false)
@@ -1708,6 +1714,15 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (!ohGreenDualKassaSync || !showTablePicker) return
     pullOpenTableOrdersFromServer()
   }, [ohGreenDualKassaSync, showTablePicker, pullOpenTableOrdersFromServer])
+
+  /** Tweede fysieke kassa: backup als realtime/WebSocket hapert (max ~1,5s vertraging). */
+  useEffect(() => {
+    if (!ohGreenDualKassaSync) return
+    const id = window.setInterval(() => {
+      pullOpenTableOrdersFromServer()
+    }, OH_GREEN_MIRROR_POLL_MS)
+    return () => window.clearInterval(id)
+  }, [ohGreenDualKassaSync, pullOpenTableOrdersFromServer])
 
   useOhGreenKassaMirror({
     enabled: ohGreenDualKassaSync,
@@ -2026,9 +2041,25 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       .on('postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `tenant_slug=eq.${tenant}`},
         (payload) => {
-          const change = payload as unknown as { new?: OpenTableOrderRow; old?: OpenTableOrderRow }
+          const change = payload as unknown as {
+            eventType?: string
+            new?: OpenTableOrderRow
+            old?: OpenTableOrderRow
+          }
+          if (change.eventType === 'DELETE') {
+            const old = change.old
+            if (old && isDineInOpenTableDraftRow(old)) {
+              pullOpenTableOrdersFromServer()
+            }
+            return
+          }
           const row = change.new?.status || change.new?.order_type ? change.new : change.old
-          if (row && (row.status || row.order_type) && !isDineInOpenTableDraftRow(row)) return
+          if (row && (row.status || row.order_type) && !isDineInOpenTableDraftRow(row)) {
+            if (change.old && isDineInOpenTableDraftRow(change.old)) {
+              pullOpenTableOrdersFromServer()
+            }
+            return
+          }
           pullOpenTableOrdersFromServer()
         }
       )
@@ -2278,7 +2309,9 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
       })
       .then(() => {
         openOrderPersistInflightRef.current.add(slotKey)
-        return persistOpenOrderRowToSupabaseImpl(zone, tblNr, items)
+        return persistOpenOrderRowToSupabaseImpl(zone, tblNr, items).then(() => {
+          notifyOpenTableOrdersSync()
+        })
       })
       .catch((err) => {
         console.warn('[kassa] open order persist:', err)
@@ -2398,7 +2431,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     })
     queueMicrotask(() => syncFloorPlanStatusesFromOpenOrders(next))
     void persistOpenOrderRowToSupabase(zone, tbl, merged).then(() => {
-      if (ohGreenMirrorSync) dispatchOhGreenMirrorPull(tenant)
+      notifyOpenTableOrdersSync()
     })
   }
 
@@ -3887,7 +3920,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     try {
       await persistOpenOrderRowToSupabase(zone, tblNr, [])
       ackTableSlotClearSuppress(slotKey, suppressGen)
-      if (ohGreenMirrorSync) dispatchOhGreenMirrorPull(tenant)
+      notifyOpenTableOrdersSync()
       return true
     } catch (err) {
       console.error('[kassa] clearTableAfterPayment persist failed', err)
