@@ -24,6 +24,7 @@ import {
   buildSubToggleStateFromDb,
   dedupeHamburgerItems,
   mergeHamburgerRowsByTenantModule,
+  isSubmenuForcedOn,
 } from '@/lib/admin-hamburger-modules'
 import { mirrorSuperadminSessionFromCookieToLocalStorage } from '@/lib/superadmin-cookies'
 import { useLanguage } from '@/i18n'
@@ -528,13 +529,19 @@ export default function SuperadminTenantModulesPage() {
                   <span> Account (profiel &amp; zaak)</span>
                   <span className="text-xs font-semibold text-emerald-400">Aan · vast</span>
                 </li>
+                <li className="flex items-center justify-between gap-4 rounded-xl border border-slate-600/60 bg-slate-800/50 px-4 py-3">
+                  <span> Omzet (rapporten-overzicht)</span>
+                  <span className="text-xs font-semibold text-emerald-400">Aan · vast</span>
+                </li>
               </ul>
             </div>
 
             {TENANT_MODULE_IDS.map((id) => {
               const mod = hamburgerByKey[id]
               const parentOn = id === 'account'? true : !!moduleToggles[id]
-              const nestedItems = dedupeHamburgerItems(mod?.items ?? [])
+              const nestedItems = dedupeHamburgerItems(mod?.items ?? []).filter(
+                (it) => !isSubmenuForcedOn(it.id),
+              )
 
               return (
                 <div key={id} className="rounded-2xl border border-slate-600 bg-slate-800/50 p-4 sm:p-5">
@@ -561,8 +568,8 @@ export default function SuperadminTenantModulesPage() {
                             {it.labelKey ? t(it.labelKey) : it.label}
                           </span>
                           <ModuleSlider
-                            checked={!!subToggles[it.id]}
-                            disabled={false}
+                            checked={isSubmenuForcedOn(it.id) ? true : !!subToggles[it.id]}
+                            disabled={isSubmenuForcedOn(it.id)}
                             onChange={(next) =>
                               setSubToggles((s) => ({
                                 ...s,

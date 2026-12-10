@@ -22,7 +22,8 @@ import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { jetonOverviewSubmenuVisible } from '@/lib/kassa-jeton-overview'
 
 /** Geen submenu’s meer geforceerd — alles via Modules-pagina. */
-export const SUBMENU_IDS_ALWAYS_ON = new Set<string>()
+/** Omzet-overzicht — niet per tenant uitzetten in superadmin. */
+export const SUBMENU_IDS_ALWAYS_ON = new Set<string>(['sm_rpt_overzicht'])
 
 /** GKS Z-rapport — alleen bij actieve kassa-POS, niet online-only. */
 export const SUBMENU_IDS_REQUIRE_KASSA_POS = new Set(['sm_rpt_z'])
@@ -684,7 +685,8 @@ export function buildSubToggleStateFromDb(
   for (const m of hmods) {
     for (const it of m.items) {
       if (subs[it.id] !== undefined) continue
-      if (typeof p?.[it.id] === 'boolean') subs[it.id] = p[it.id]
+      if (isSubmenuForcedOn(it.id)) subs[it.id] = true
+      else if (typeof p?.[it.id] === 'boolean') subs[it.id] = p[it.id]
       else if (it.id === 'sm_rpt_jetons' && isTheLagoonTenant(tenantSlug)) subs[it.id] = true
       else if (explicit) subs[it.id] = false
       else subs[it.id] = !!moduleToggles[m.key]
@@ -708,7 +710,7 @@ export function buildEnabledModulesSavePayload(
     for (const it of m.items) {
       if (seen.has(it.id)) continue
       seen.add(it.id)
-      payload[it.id] = !!subToggles[it.id]
+      payload[it.id] = isSubmenuForcedOn(it.id) ? true : !!subToggles[it.id]
     }
   }
   return payload
@@ -792,6 +794,9 @@ export function isAdminSubmenuEnabled(
   moduleAccess: Record<TenantModuleId, boolean>,
   enabledJson: Record<string, boolean> | null
 ): boolean {
+  if (isSubmenuForcedOn(subId)) {
+    return isKassaPosSubmenuVisibleForTenant(subId, moduleAccess, enabledJson)
+  }
   if (isOnlineShopCatalogSubmenu(subId) && isVysionOrderTenant(moduleAccess, enabledJson)) {
     return true
   }
@@ -921,7 +926,9 @@ function moduleRowVisibleInMenu(
   if (enabledModulesJson && hasExplicitEnabledModules(enabledModulesJson)) {
     return (
       enabledModulesJson[m.key] === true ||
-      m.items.some((item) => enabledModulesJson[item.id] === true)
+      m.items.some(
+        (item) => isSubmenuForcedOn(item.id) || enabledModulesJson[item.id] === true,
+      )
     )
   }
   if (m.key === 'website') {
@@ -952,6 +959,7 @@ export function filterHamburgerModulesForAccess(
     .map((m) => ({
       ...m,
       items: m.items.filter((item) => {
+        if (isSubmenuForcedOn(item.id)) return true
         if (!isKassaPosSubmenuVisibleForTenant(item.id, effectiveAccess, enabledModulesJson)) {
           return false
         }

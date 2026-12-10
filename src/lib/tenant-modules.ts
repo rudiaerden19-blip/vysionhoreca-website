@@ -321,18 +321,11 @@ export function kasboekSubmenuVisible(
   )
 }
 
-/** Omzet-dashboard — niet de oude gecombineerde Rapportages-pagina (X/Z). */
+/** Omzet-dashboard — vast aan (zie SUBMENU_IDS_ALWAYS_ON). */
 export function overzichtOmzetSubmenuVisible(
-  enabledJson: Record<string, boolean> | null | undefined,
+  _enabledJson: Record<string, boolean> | null | undefined,
 ): boolean {
-  if (!enabledJson) return false
-  if (enabledJson.sm_rpt_overzicht === false) return false
-  if (enabledJson.sm_rpt_overzicht === true) return true
-  return (
-    enabledJson.rapporten === true ||
-    enabledJson.sm_rpt_z === true ||
-    enabledJson.sm_rpt_kasboek === true
-  )
+  return true
 }
 
 /** Schuif `kassa`in Modules (zelfde vlak als pincode/producten …). */

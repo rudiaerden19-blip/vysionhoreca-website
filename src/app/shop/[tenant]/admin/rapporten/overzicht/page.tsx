@@ -22,6 +22,7 @@ import {
   getCurrentFiscalReportDate,
   getDashboardFiscalPeriodStats,
   listFiscalDaysEndingAt,
+  OMZET_DASHBOARD_STATS_FISCAL_DAYS,
 } from '@/lib/revenue-fiscal-stats'
 import { OmzetPaymentsPanel } from '@/components/omzet/OmzetPaymentsPanel'
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
@@ -57,7 +58,6 @@ interface RecentOrder {
   total: number
   status: string
   created_at: string
-  items: any[]
 }
 
 export default function AdminDashboard({ params }: { params: { tenant: string } }) {
@@ -97,8 +97,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     totalReviews: 0,
   })
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
-  const [omzetOrders, setOmzetOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(true)
 
   // Haal de business name op
   useEffect(() => {
@@ -128,11 +127,11 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
   }, [params.tenant, modulesLoading, moduleAccess])
 
   async function loadDashboardData(access: typeof moduleAccess) {
-    setLoading(true)
+    setStatsLoading(true)
 
     if (!supabase) {
       console.warn('Supabase not configured - showing empty dashboard')
-      setLoading(false)
+      setStatsLoading(false)
       return
     }
 
@@ -142,6 +141,15 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
 
     const loadOrders = tenantShouldLoadOrderDashboardData(access)
     const loadReviews = tenantShouldLoadWebsiteReviews(access)
+
+    const reviewsPromise = (async (): Promise<{ rating: number }[] | null> => {
+      if (!loadReviews) return null
+      const { data } = await supabase
+        .from('reviews')
+        .select('rating')
+        .eq('tenant_slug', params.tenant)
+      return data ?? null
+    })()
 
     let todayOrdersCount = 0
     let todayRevenue = 0
@@ -154,20 +162,22 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
 
     let monthOrdersCount = 0
     let monthRevenue = 0
+    let totalReviews = 0
+    let averageRating = 0
 
     if (loadOrders) {
       const hours = await getOpeningHours(params.tenant)
       const fiscalToday = getCurrentFiscalReportDate(today, hours)
-      const windowDays = listFiscalDaysEndingAt(fiscalToday, 62)
+      const windowDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
       const { startUTC, endUTC } = fetchRangeUtcForFiscalDays(windowDays, hours)
-      const allOrdersList = (await fetchTenantOrdersForOmzetOverview(
-        params.tenant,
-        startUTC,
-        endUTC,
-      )) as unknown as Order[]
-      setOmzetOrders(allOrdersList)
 
-      const fiscalStats = getDashboardFiscalPeriodStats(allOrdersList, today, hours)
+      const [allOrdersList, reviews] = await Promise.all([
+        fetchTenantOrdersForOmzetOverview(params.tenant, startUTC, endUTC),
+        reviewsPromise,
+      ])
+
+      const orders = allOrdersList as unknown as Order[]
+      const fiscalStats = getDashboardFiscalPeriodStats(orders, today, hours)
       todayOrdersCount = fiscalStats.todayOrders
       todayRevenue = fiscalStats.todayRevenue
       yesterdayOrdersCount = fiscalStats.yesterdayOrders
@@ -177,7 +187,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
 
       const monthPrefix = fiscalToday.slice(0, 7)
       const byDay = aggregateRevenueByFiscalDay(
-        allOrdersList,
+        orders,
         orderCountsTowardRevenueAndZReport,
         hours,
       )
@@ -188,39 +198,34 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       }
       monthRevenue = Math.round(monthRevenue * 100) / 100
 
-      pendingOrders = allOrdersList.filter((o) => {
+      pendingOrders = orders.filter((o) => {
         if (!isActiveTenantOrderStatus(o.status)) return false
         if (shopMustHideUnpaidOnlineWebshopOrder(o)) return false
         if (!o.created_at) return false
         return new Date(o.created_at) >= new Date(pendingSinceUtc)
       }).length
 
-      recentOrdersData = allOrdersList
+      recentOrdersData = orders
         .filter((o) => !shopMustHideUnpaidOnlineWebshopOrder(o))
-        .slice(0, 5)
+        .slice(-5)
+        .reverse()
         .map((o) => ({
-        id: o.id!,
-        order_number:
-          o.order_number != null ? String(o.order_number) : `#${(o.id || '').slice(-4)}`,
-        customer_name: o.customer_name || 'Onbekend',
-        total: o.total || 0,
-        status: o.status || 'new',
-        created_at: o.created_at || '',
-        items: o.items || [],
-      }))
+          id: o.id!,
+          order_number:
+            o.order_number != null ? String(o.order_number) : `#${(o.id || '').slice(-4)}`,
+          customer_name: o.customer_name || 'Onbekend',
+          total: o.total || 0,
+          status: o.status || 'new',
+          created_at: o.created_at || '',
+        }))
 
+      totalReviews = reviews?.length || 0
+      averageRating =
+        totalReviews > 0
+          ? reviews!.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+          : 0
     } else {
-      setOmzetOrders([])
-    }
-
-    let totalReviews = 0
-    let averageRating = 0
-    if (loadReviews) {
-      const { data: reviews } = await supabase
-        .from('reviews')
-        .select('rating')
-        .eq('tenant_slug', params.tenant)
-
+      const reviews = await reviewsPromise
       totalReviews = reviews?.length || 0
       averageRating =
         totalReviews > 0
@@ -243,7 +248,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     })
 
     setRecentOrders(recentOrdersData)
-    setLoading(false)
+    setStatsLoading(false)
   }
 
   const statusColors: Record<string, { bg: string; text: string; labelKey: string }> = {
@@ -291,7 +296,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     document.body.scrollTop = 0
   }, [])
 
-  if (loading || modulesLoading) {
+  if (modulesLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -326,6 +331,9 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
   const statusBadgeOnPhoto = hasDashboardBg
     ? 'text-xs px-2 py-1 rounded-full bg-black/35 text-white ring-1 ring-white/30'
     : ''
+  const statNumberClass = statsLoading
+    ? `text-3xl font-bold ${photoFg} opacity-45 animate-pulse`
+    : `text-3xl font-bold ${photoFg}`
 
   return (
     <div
@@ -376,7 +384,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.ordersToday')}</span>
           </div>
-          <p className={`text-3xl font-bold ${photoFg}`}>{stats.todayOrders}</p>
+          <p className={statNumberClass}>{stats.todayOrders}</p>
           <p
             className={`text-sm mt-1 ${
               hasDashboardBg
@@ -401,7 +409,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.revenueToday')}</span>
           </div>
-          <p className={`text-3xl font-bold ${photoFg}`}>€{stats.todayRevenue.toFixed(2)}</p>
+          <p className={statNumberClass}>€{stats.todayRevenue.toFixed(2)}</p>
           <p
             className={`text-sm mt-1 ${
               hasDashboardBg
@@ -426,7 +434,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           <div className="mb-4">
             <span className={statLabelClass}>{t('adminDashboard.stats.pendingOrders')}</span>
           </div>
-          <p className={`text-3xl font-bold ${photoFg}`}>{stats.pendingOrders}</p>
+          <p className={statNumberClass}>{stats.pendingOrders}</p>
           <p
             className={`text-sm mt-1 ${
               hasDashboardBg
@@ -505,7 +513,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
                         {order.order_number} · {order.customer_name}
                       </p>
                       <p className={mutedOnPhoto}>
-                        {order.items?.length || 0} items · {getTimeAgo(order.created_at)}
+                        {getTimeAgo(order.created_at)}
                       </p>
                     </div>
                   </div>
@@ -574,7 +582,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
       </div>
 
       {tenantShouldLoadOrderDashboardData(moduleAccess) ? (
-        <OmzetPaymentsPanel orders={omzetOrders} />
+        <OmzetPaymentsPanel tenantSlug={params.tenant} />
       ) : null}
       </div>
     </div>

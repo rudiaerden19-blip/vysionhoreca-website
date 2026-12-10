@@ -3,9 +3,29 @@ import {
   orderCountsTowardRevenueAndZReport,
   type Order,
 } from '@/lib/admin-api-order-helpers'
+import { getDateBoundsForBelgium } from '@/lib/belgium-date-bounds'
 
+/** Geen `items` — te zwaar voor lijst/dashboard; betalingentabel gebruikt alleen totalen. */
 export const OMZET_OVERVIEW_ORDER_COLS =
-  'id,order_number,status,payment_status,payment_method,payment_split_cash,payment_split_card,order_type,total,created_at,customer_name,customer_email,items'
+  'id,order_number,status,payment_status,payment_method,payment_split_cash,payment_split_card,order_type,total,created_at,customer_name,customer_email'
+
+export function getOmzetPaymentsFetchUtcRange(
+  period: 'month' | 'year',
+  year: number,
+  monthIndex: number,
+): { startUTC: string; endUTC: string } {
+  if (period === 'year') {
+    const start = getDateBoundsForBelgium(`${year}-01-01`)
+    const end = getDateBoundsForBelgium(`${year}-12-31`)
+    return { startUTC: start.startUTC, endUTC: end.endUTC }
+  }
+  const mm = String(monthIndex + 1).padStart(2, '0')
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate()
+  const dd = String(lastDay).padStart(2, '0')
+  const start = getDateBoundsForBelgium(`${year}-${mm}-01`)
+  const end = getDateBoundsForBelgium(`${year}-${mm}-${dd}`)
+  return { startUTC: start.startUTC, endUTC: end.endUTC }
+}
 
 const NL_MONTHS = [
   'Januari',
