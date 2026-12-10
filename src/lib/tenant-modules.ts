@@ -17,6 +17,14 @@ export const TENANT_MODULE_IDS = [
 
 export type TenantModuleId = (typeof TENANT_MODULE_IDS)[number]
 
+/** Verwijderde submenu’s (geen UI/route meer) — strippen uit `enabled_modules`. */
+export const RETIRED_ENABLED_MODULES_SUBMENU_KEYS = [
+  'sm_rpt_rapporten',
+  'sm_rpt_analyse',
+] as const
+
+const RETIRED_ENABLED_MODULES_SUBMENU_KEY_SET = new Set<string>(RETIRED_ENABLED_MODULES_SUBMENU_KEYS)
+
 export const TENANT_MODULE_LABELS: Record<TenantModuleId, string> = {
   kassa: 'Kassa (producten, categorieën, …)',
   'retail-kassa': 'Winkelkassa (blokken + barcode)',
@@ -85,7 +93,9 @@ export function parseEnabledModulesJson(raw: unknown): Record<string, boolean> |
   if (typeof raw !== 'object' || Array.isArray(raw)) return null
   const out: Record<string, boolean> = {}
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof v === 'boolean') out[k] = v
+    if (typeof v === 'boolean' && !RETIRED_ENABLED_MODULES_SUBMENU_KEY_SET.has(k)) {
+      out[k] = v
+    }
   }
   return Object.keys(out).length ? out : null
 }

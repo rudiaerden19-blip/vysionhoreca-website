@@ -3,10 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-/**
- * Vroeger: gecombineerde «Rapportages» (X/Z/boekhouding). Dat dubbelde Z-rapport/kasboek.
- * Omzet-overzicht leeft op /rapporten/overzicht; Z op /z-rapport.
- */
+/** Legacy URL /rapporten → omzet-overzicht (Rapportages-module is verwijderd). */
 export default function RapportenLegacyRedirect({ params }: { params: { tenant: string } }) {
   const router = useRouter()
   const tenant = params.tenant

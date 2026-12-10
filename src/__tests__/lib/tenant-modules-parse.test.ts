@@ -11,6 +11,16 @@ describe('tenant-modules parsing', () => {
     expect(parsed).toEqual({ kassa: true, rapporten: false })
   })
 
+  it('parseEnabledModulesJson strips retired Rapportages submenu keys', () => {
+    const parsed = parseEnabledModulesJson({
+      sm_rpt_overzicht: true,
+      sm_rpt_rapporten: true,
+      sm_rpt_analyse: false,
+      sm_rpt_z: true,
+    })
+    expect(parsed).toEqual({ sm_rpt_overzicht: true, sm_rpt_z: true })
+  })
+
   it('isTrialSubscriptionActive respects trial_ends_at', () => {
     const past = new Date(Date.now() - 86400000).toISOString()
     const future = new Date(Date.now() + 86400000 * 30).toISOString()
