@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
 import { checkDeliveryRadiusForTenant } from '@/lib/delivery-radius-check'
 import { tenantSlugQueryVariants } from '@/lib/tenant-slug-variants'
+import { isValidScheduledTimeHm } from '@/lib/format-order-schedule'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,6 +73,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'customer_invalid' }, { status: 400 })
   }
 
+  const scheduledDate = (body.scheduled_date ?? '').trim()
+  const scheduledTime = (body.scheduled_time ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate) || !isValidScheduledTimeHm(scheduledTime)) {
+    return NextResponse.json({ error: 'schedule_invalid' }, { status: 400 })
+  }
+
   const slugVariants = tenantSlugQueryVariants(tenantSlug)
   let deliveryRow: {
     delivery_enabled?: boolean
@@ -133,8 +140,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       customer_address: body.customer_address ?? null,
       customer_notes: body.customer_notes ?? null,
       order_type: orderType,
-      scheduled_date: body.scheduled_date ?? null,
-      scheduled_time: body.scheduled_time ?? null,
+      scheduled_date: scheduledDate,
+      scheduled_time: scheduledTime,
       status,
       items,
       subtotal: Number(body.subtotal) || 0,

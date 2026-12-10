@@ -38,6 +38,11 @@ import { useKassaPosViewportBootstrap } from '@/hooks/useKassaPosViewportBootstr
 import { useKassaViewportProfileHref } from '@/hooks/useKassaViewportProfileHref'
 import { kitchenKdsLayoutFromProfileId } from '@/lib/kassa-viewport-chrome-tokens'
 import {
+  kitchenKdsUiMapsFromOrders,
+  parseKitchenKdsState,
+  persistKitchenKdsState,
+} from '@/lib/kitchen-kds-state'
+import {
   readKassaViewportProfileIdFromWindow,
   type KassaViewportProfileId,
 } from '@/lib/kassa-viewport-profile-id'
@@ -67,6 +72,7 @@ interface Order {
   scheduled_time?: string
   table_number?: string | number | null
   floor_plan_zone?: string | null
+  kitchen_kds_state?: unknown
 }
 
 interface BusinessSettings {
@@ -140,6 +146,9 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
     }
 
     setOrders(parsed)
+    const { madeByOrder: madeMap, startedOrderIds: startedSet } = kitchenKdsUiMapsFromOrders(parsed)
+    setMadeByOrder(madeMap)
+    setStartedOrderIds(startedSet)
   }, [soundActivated])
   const boardRef = useRef<HTMLDivElement>(null)
   const boardScrollRef = useRef<HTMLDivElement>(null)
@@ -157,98 +166,71 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
   const kdsChromeBtn = `${kassaSpeelsGrayChromeButtonClass()} px-4 py-2.5 text-lg`
   const kdsChromeOn = `${kassaSpeelsBlueGlossButtonClass(true)} px-4 py-2.5 text-lg`
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`kds-started:${params.tenant}`)
-      const ids = raw ? JSON.parse(raw) : []
-      if (Array.isArray(ids)) {
-        setStartedOrderIds(new Set(ids.filter((id) => typeof id === 'string')))
-      }
-    } catch {
-      setStartedOrderIds(new Set())
-    }
-  }, [params.tenant])
+  function orderKitchenKdsSnapshot(orderId: string): { started: boolean; madeLineKeys: string[] } {
+    const order = orders.find((o) => o.id === orderId)
+    const fromRow = order ? parseKitchenKdsState(order.kitchen_kds_state) : { started: false, madeLineKeys: [] }
+    const madeLineKeys = madeByOrder[orderId] ?? fromRow.madeLineKeys
+    const started = startedOrderIds.has(orderId) || fromRow.started
+    return { started, madeLineKeys }
+  }
 
-  useEffect(() => {
-    if (!initialLoadDone) return
-    const live = new Set(orders.map((o) => o.id))
-    setStartedOrderIds((prev) => {
-      const next = new Set([...prev].filter((id) => live.has(id)))
-      if (next.size === prev.size) return prev
-      try {
-        localStorage.setItem(`kds-started:${params.tenant}`, JSON.stringify([...next]))
-      } catch {
-        /* scherm blijft rood in dit tabblad */
-      }
-      return next
-    })
-  }, [orders, initialLoadDone, params.tenant])
+  async function toggleItemMade(orderId: string, lineKey: string) {
+    const before = orderKitchenKdsSnapshot(orderId)
+    const nextKeys = before.madeLineKeys.includes(lineKey)
+      ? before.madeLineKeys.filter((key) => key !== lineKey)
+      : [...before.madeLineKeys, lineKey]
+    const nextState = { started: before.started, madeLineKeys: nextKeys }
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`kds-item-made:${params.tenant}`)
-      const parsed = raw ? JSON.parse(raw) : {}
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
-      const next: Record<string, string[]> = {}
-      for (const [orderId, keys] of Object.entries(parsed as Record<string, unknown>)) {
-        if (!Array.isArray(keys)) continue
-        const lineKeys = keys.filter((key) => typeof key === 'string')
-        if (lineKeys.length) next[orderId] = lineKeys
-      }
-      setMadeByOrder(next)
-    } catch {
-      setMadeByOrder({})
-    }
-  }, [params.tenant])
-
-  useEffect(() => {
-    if (!initialLoadDone) return
-    const live = new Set(orders.map((o) => o.id))
     setMadeByOrder((prev) => {
-      const next: Record<string, string[]> = {}
-      for (const [orderId, keys] of Object.entries(prev)) {
-        if (live.has(orderId) && keys.length) next[orderId] = keys
-      }
-      if (Object.keys(next).length === Object.keys(prev).length) return prev
-      try {
-        localStorage.setItem(`kds-item-made:${params.tenant}`, JSON.stringify(next))
-      } catch {
-        /* vinkjes blijven in dit tabblad */
-      }
-      return next
-    })
-  }, [orders, initialLoadDone, params.tenant])
-
-  function toggleItemMade(orderId: string, lineKey: string) {
-    setMadeByOrder((prev) => {
-      const current = prev[orderId] ?? []
-      const nextKeys = current.includes(lineKey)
-        ? current.filter((key) => key !== lineKey)
-        : [...current, lineKey]
       const next = { ...prev }
       if (nextKeys.length) next[orderId] = nextKeys
       else delete next[orderId]
-      try {
-        localStorage.setItem(`kds-item-made:${params.tenant}`, JSON.stringify(next))
-      } catch {
-        /* vinkjes blijven in dit tabblad */
-      }
       return next
     })
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, kitchen_kds_state: nextState } : o)),
+    )
+
+    const ok = await persistKitchenKdsState(params.tenant, orderId, nextState)
+    if (!ok) {
+      setMadeByOrder((prev) => {
+        const next = { ...prev }
+        if (before.madeLineKeys.length) next[orderId] = before.madeLineKeys
+        else delete next[orderId]
+        return next
+      })
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId ? { ...o, kitchen_kds_state: { started: before.started, madeLineKeys: before.madeLineKeys } } : o,
+        ),
+      )
+    }
   }
 
-  function markOrderStarted(orderId: string) {
-    setStartedOrderIds((prev) => {
-      if (prev.has(orderId)) return prev
-      const next = new Set(prev)
-      next.add(orderId)
-      try {
-        localStorage.setItem(`kds-started:${params.tenant}`, JSON.stringify([...next]))
-      } catch {
-        /* scherm blijft rood in dit tabblad */
-      }
-      return next
-    })
+  async function markOrderStarted(orderId: string) {
+    if (startedOrderIds.has(orderId)) return
+    const before = orderKitchenKdsSnapshot(orderId)
+    const nextState = { started: true, madeLineKeys: before.madeLineKeys }
+
+    setStartedOrderIds((prev) => new Set(prev).add(orderId))
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, kitchen_kds_state: nextState } : o)),
+    )
+
+    const ok = await persistKitchenKdsState(params.tenant, orderId, nextState)
+    if (!ok) {
+      setStartedOrderIds((prev) => {
+        const next = new Set(prev)
+        if (before.started) next.add(orderId)
+        else next.delete(orderId)
+        return next
+      })
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId ? { ...o, kitchen_kds_state: { started: before.started, madeLineKeys: before.madeLineKeys } } : o,
+        ),
+      )
+    }
   }
 
   // Update time every second
@@ -341,6 +323,53 @@ export default function KeukenDisplayPage({ params }: { params: { tenant: string
       clearInterval(pollInterval)
     }
   }, [params.tenant, initialLoadDone, applyKitchenQueueSnapshot])
+
+  // Realtime: vinkjes + Start tussen keukenschermen (zelfde tenant).
+  useEffect(() => {
+    if (!supabase || !initialLoadDone) return
+
+    const channel = supabase
+      .channel(`kitchen_kds_${params.tenant}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'orders',
+          filter: `tenant_slug=eq.${params.tenant}`,
+        },
+        (payload) => {
+          const row = payload.new as {
+            id?: string
+            kitchen_kds_state?: unknown
+          }
+          if (!row?.id) return
+          const st = parseKitchenKdsState(row.kitchen_kds_state)
+          setMadeByOrder((prev) => {
+            const next = { ...prev }
+            if (st.madeLineKeys.length) next[row.id!] = st.madeLineKeys
+            else delete next[row.id!]
+            return next
+          })
+          setStartedOrderIds((prev) => {
+            const next = new Set(prev)
+            if (st.started) next.add(row.id!)
+            else next.delete(row.id!)
+            return next
+          })
+          setOrders((prev) =>
+            prev.map((o) =>
+              o.id === row.id ? { ...o, kitchen_kds_state: row.kitchen_kds_state } : o,
+            ),
+          )
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel).catch(() => {})
+    }
+  }, [params.tenant, initialLoadDone])
 
   async function loadData() {
     try {

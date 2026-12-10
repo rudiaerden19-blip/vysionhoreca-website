@@ -30,6 +30,7 @@ import {
   isWebshopOnlinePaymentMethodId,
   webshopPaymentMethodsOffered,
 } from '@/lib/webshop-online-payment'
+import { isValidScheduledTimeHm } from '@/lib/format-order-schedule'
 
 interface CartItem {
   id: string
@@ -348,8 +349,8 @@ export default function CheckoutPageClient({
     if (!customerInfo.name || !customerInfo.phone || !customerInfo.email.trim() || !customerInfo.email.includes('@')) return false
     if (orderType === 'delivery' && (!customerInfo.address || !customerInfo.postal_code || !customerInfo.city)) return false
     if (cart.length === 0) return false
-    if (!scheduledDate) return false
-    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test((scheduledTime || '').trim())) return false
+    if (!scheduledDate.trim()) return false
+    if (!isValidScheduledTimeHm(scheduledTime)) return false
     if (isDateInExceptionalClosing(scheduledDate, exceptionalClosings)) return false
     // Blokkeer als minimale bestelling niet bereikt bij bezorging
     if (orderType === 'delivery' && deliverySettings?.min_order_amount && subtotal < deliverySettings.min_order_amount) return false
@@ -366,8 +367,7 @@ export default function CheckoutPageClient({
   const getSubmitError = () => {
     if (cart.length === 0) return t('checkoutPage.cartEmpty')
     if (!scheduledDate) return t('checkoutPage.selectDateRequired')
-    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test((scheduledTime || '').trim()))
-      return t('checkoutPage.selectTimeRequired')
+    if (!isValidScheduledTimeHm(scheduledTime)) return t('checkoutPage.selectTimeRequired')
     if (isDateInExceptionalClosing(scheduledDate, exceptionalClosings))
       return t('checkoutPage.dateInClosingPeriod')
     if (!customerInfo.name) return t('checkoutPage.fillName')
@@ -774,13 +774,17 @@ export default function CheckoutPageClient({
             {/* Date & Time Picker */}
             <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-bold text-gray-900 mb-4"> {t('checkoutPage.whenPickup')}</h2>
-              
+              <p className="text-sm text-gray-600 mb-3">{t('checkoutPage.timeFormatHint')}</p>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 {/* Date picker — kalender */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('checkoutPage.date')}</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    {t('checkoutPage.dateRequired')}
+                  </label>
                   <input
                     type="date"
+                    required
                     value={scheduledDate}
                     onChange={(e) => { setScheduledDate(e.target.value); setScheduledDateDisplay(e.target.value) }}
                     min={minDatePicker}
@@ -791,11 +795,15 @@ export default function CheckoutPageClient({
 
                 {/* Time input — HH:MM tekstveld */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('checkoutPage.time')}</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    {t('checkoutPage.timeRequired')}
+                  </label>
                   <input
                     type="text"
+                    required
+                    aria-required="true"
                     inputMode="numeric"
-                    placeholder="00:00"
+                    placeholder="18:30"
                     maxLength={5}
                     value={scheduledTime}
                     onChange={(e) => {
@@ -803,7 +811,11 @@ export default function CheckoutPageClient({
                       const formatted = digits.length > 2 ? digits.slice(0,2) + ':'+ digits.slice(2) : digits
                       setScheduledTime(formatted)
                     }}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:border-transparent transition-all text-center text-lg tracking-widest"
+                    className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-transparent transition-all text-center text-lg tracking-widest ${
+                      scheduledTime && !isValidScheduledTimeHm(scheduledTime)
+                        ? 'border-red-400'
+                        : 'border-gray-200'
+                    }`}
                   />
                 </div>
               </div>
