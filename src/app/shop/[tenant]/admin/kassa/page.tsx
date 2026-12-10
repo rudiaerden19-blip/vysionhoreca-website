@@ -1332,6 +1332,8 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   const floorPlanTablesPersistInflightRef = useRef<Partial<Record<FloorPlanZone, number>>>({})
   /** Laatste open-manden snapshot — plattegrond-sync mag geen verouderde «bezet» uit DB terugzetten. */
   const tableOrdersRef = useRef<Record<string, CartItem[]>>({})
+  /** Tafelmand → kar vóór afhalen/meeneemen bij afrekenen; tafel wissen na betaling. */
+  const checkoutSettleTableRef = useRef<{ zone: FloorPlanZone; tblNr: string } | null>(null)
   /** Tafelmand net gecommit — blijft leidend tot Supabase-persist klaar is (server poll mag mand niet leegtrekken). */
   const pendingTableOrderLinesRef = useRef<Record<string, CartItem[]>>({})
   /** Tafel onder afrekenen: sync mag geen open DB-mand terugzetten tot delete bevestigd (gen > ack). */
@@ -1515,6 +1517,18 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (!kassaJetonEnabled) return
     setKassaJetonSalePoint(readKassaJetonSalePoint(tenant))
   }, [tenant, kassaJetonEnabled])
+
+  const absorbActiveTableMandIntoCartForOffPremiseCheckout = useCallback(() => {
+    const tbl = kassaTableDisplayNumber(tableNumber)
+    if (orderType !== 'DINE_IN' || !tbl) return
+    const zone = dineInFloorZone
+    const slotKey = tableOrderMapKey(zone, tbl)
+    const parked = tableOrdersRef.current[slotKey] ?? []
+    const merged = mergeCartLinesForTable(parked, cartRef.current)
+    if (merged.length === 0) return
+    checkoutSettleTableRef.current = { zone, tblNr: tbl }
+    flushSync(() => setCart(merged))
+  }, [orderType, tableNumber, dineInFloorZone])
 
   const requestCheckout = useCallback(() => {
     if (payInFlightRef.current) return
@@ -3969,7 +3983,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     const dineInSettleAtCheckout =
       orderType === 'DINE_IN' && tableNumber.trim()
         ? { zone: dineInFloorZone, tblNr: tableNumber.trim() }
-        : null
+        : checkoutSettleTableRef.current
 
     if (method === 'SPLIT') {
       const sc = splitAmounts?.cash ?? 0
@@ -4254,6 +4268,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         dineInSettleAtCheckout.tblNr,
         { suppressGen: tableSettleSuppressGen },
       )
+      checkoutSettleTableRef.current = null
       if (!cleared) {
         console.error('[kassa] table not cleared after payment', dineInSettleAtCheckout)
         alert(
@@ -8081,13 +8096,17 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
         dineInPct={checkoutVatRates.dineIn}
         takeawayPct={checkoutVatRates.offPremise}
         appearance={kassaAppearanceDark ? 'dark' : 'light'}
-        onClose={() => setShowCheckoutVatModal(false)}
+        onClose={() => {
+          checkoutSettleTableRef.current = null
+          setShowCheckoutVatModal(false)
+        }}
         onPickDineIn={() => {
           commitOrderType('DINE_IN')
           setShowCheckoutVatModal(false)
           openPaymentFlow()
         }}
         onPickTakeaway={() => {
+          absorbActiveTableMandIntoCartForOffPremiseCheckout()
           commitOrderType('TAKEAWAY')
           setShowCheckoutVatModal(false)
           openPaymentFlow()
