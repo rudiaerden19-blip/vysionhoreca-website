@@ -1,7 +1,4 @@
-import {
-  applyProfileSettingsToChromeTokens,
-  reconcileWide15FhdStudioPatch,
-} from '@/lib/kassa-viewport-profile-settings'
+import { applyProfileSettingsToChromeTokens } from '@/lib/kassa-viewport-profile-settings'
 import {
   KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX,
   KASSA_SIDEBAR_WIDTH_WIDE15_PX,
@@ -24,17 +21,10 @@ describe('kassa-viewport-profile-settings', () => {
     expect(getKassaViewportChromeTokens('wide15').menuTileHeightBoost).toBe(1.06)
   })
 
-  it('wide15_fhd: oude studio-392/5/1.05 volgt code-defaults (420/6/1)', () => {
-    const t = applyProfileSettingsToChromeTokens('wide15_fhd', {
-      sidebarWidthPx: 392,
-      menuClassicGridCols: 5,
-      menuTileHeightBoost: 1.05,
-    })
+  it('wide15_fhd: zonder studio-patch → code-defaults', () => {
+    const t = applyProfileSettingsToChromeTokens('wide15_fhd', {})
     expect(t.sidebarWidthPx).toBe(KASSA_SIDEBAR_WIDTH_WIDE15_FHD_PX)
     expect(t.menuClassicGridCols).toBe(6)
     expect(t.menuTileHeightBoost).toBe(1)
-    expect(reconcileWide15FhdStudioPatch('wide15', { sidebarWidthPx: 392 })).toEqual({
-      sidebarWidthPx: 392,
-    })
   })
 })

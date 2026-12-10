@@ -77,45 +77,12 @@ export function sanitizeKassaViewportProfileSettingsPatch(
   return patch
 }
 
-/** Eerste wide15_fhd-ship — studio-override met deze velden volgt opnieuw code-defaults na deploy. */
-const WIDE15_FHD_LEGACY_STUDIO_NUMBERS = {
-  sidebarWidthPx: 392,
-  menuClassicGridCols: 5,
-  menuTileHeightBoost: 1.05,
-} as const
-
-export function reconcileWide15FhdStudioPatch(
-  profileId: KassaViewportProfileId,
-  patch: KassaViewportProfileSettingsPatch,
-): KassaViewportProfileSettingsPatch {
-  if (profileId !== 'wide15_fhd' || !patch) return patch
-  const keys = Object.keys(WIDE15_FHD_LEGACY_STUDIO_NUMBERS) as Array<
-    keyof typeof WIDE15_FHD_LEGACY_STUDIO_NUMBERS
-  >
-  const shipTriple = keys.every((k) => patch[k] === WIDE15_FHD_LEGACY_STUDIO_NUMBERS[k])
-  if (shipTriple) {
-    const out: KassaViewportProfileSettingsPatch = { ...patch }
-    for (const k of keys) delete out[k]
-    return out
-  }
-  const out: KassaViewportProfileSettingsPatch = { ...patch }
-  if (
-    out.sidebarWidthPx === WIDE15_FHD_LEGACY_STUDIO_NUMBERS.sidebarWidthPx &&
-    out.menuClassicGridCols == null &&
-    out.menuTileHeightBoost == null
-  ) {
-    delete out.sidebarWidthPx
-  }
-  return out
-}
-
 export function mergeKassaViewportProfileSettings(
   profileId: KassaViewportProfileId,
   patch: KassaViewportProfileSettingsPatch,
 ): KassaViewportProfileSettings {
   const base = kassaDefaultProfileSettingsFromTokens(profileId)
-  const reconciled = reconcileWide15FhdStudioPatch(profileId, patch)
-  return { ...base, ...reconciled }
+  return { ...base, ...patch }
 }
 
 export function applyProfileSettingsToChromeTokens(

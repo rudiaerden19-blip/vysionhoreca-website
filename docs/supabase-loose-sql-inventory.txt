@@ -48,7 +48,6 @@ supabase/kassa_on_account_paid_migration.sql
 supabase/kassa_reservations_migration.sql
 supabase/kassa_thermal_print_disabled_migration.sql
 supabase/kassa_viewport_profile_settings_migration.sql
-supabase/kassa_viewport_profile_wide15_reset_defaults.sql
 supabase/klantscherm_media_bucket_video_limit.sql
 supabase/klantscherm_promo_storage_read_policies.sql
 supabase/klantscherm_promo_video_bucket.sql
