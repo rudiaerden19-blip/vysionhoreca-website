@@ -5,6 +5,7 @@ import {
   isLagoonKitchenScreenTenant,
   loadLagoonKitchenCategoryContext,
 } from '@/lib/lagoon-kitchen-screen'
+import { isOhGreenSettledTableTakeawayKitchenDuplicate } from '@/lib/kassa-oh-green-discount'
 
 export function parseOrdersItemsJson<T extends Record<string, unknown>>(rows: T[]): T[] {
   return rows.map((order) => ({
@@ -134,7 +135,11 @@ export async function fetchKitchenQueueOrders(
   }
 
   const orders = parsed
-    .filter(isKitchenQueueOrder)
+    .filter(
+      (order) =>
+        !isOhGreenSettledTableTakeawayKitchenDuplicate(tenantSlug, order) &&
+        isKitchenQueueOrder(order),
+    )
     .map((order) => filterLagoonKitchenQueueOrder(tenantSlug, order, lagoonKitchenCtx))
     .filter((order): order is Record<string, unknown> => order != null)
     .sort(

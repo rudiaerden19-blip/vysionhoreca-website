@@ -4096,6 +4096,14 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     if (orderType === 'DINE_IN' && tableNumber) {
       orderPayload.table_number = tableNumber
     }
+    if (
+      dineInSettleAtCheckout &&
+      orderType === 'TAKEAWAY' &&
+      isOhGreenKassaTenant(tenant, tenantInfo?.business_name)
+    ) {
+      orderPayload.table_number = dineInSettleAtCheckout.tblNr
+      orderPayload.floor_plan_zone = dineInSettleAtCheckout.zone
+    }
 
     if (method === 'SPLIT' && splitAmounts) {
       orderPayload.payment_split_cash = Math.round(splitAmounts.cash * 100) / 100

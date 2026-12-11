@@ -1,3 +1,4 @@
+import { isOhGreenSettledTableTakeawayKitchenDuplicate } from '@/lib/kassa-oh-green-discount'
 import {
   isKitchenQueueOrder,
   kitchenQueueConfirmedSince,
@@ -106,6 +107,18 @@ describe('kitchen-queue-orders', () => {
           items: itemsOne,
         }),
       ).toBe(true)
+    })
+
+    it('Oh Green tafel→afhalen: isKitchenQueueOrder true maar fetch-filter skipt duplicate', () => {
+      const row = {
+        status: 'confirmed',
+        order_type: 'TAKEAWAY',
+        payment_status: 'paid',
+        items: itemsOne,
+        table_number: '3',
+      }
+      expect(isKitchenQueueOrder(row)).toBe(true)
+      expect(isOhGreenSettledTableTakeawayKitchenDuplicate('oh-green', row)).toBe(true)
     })
   })
 })

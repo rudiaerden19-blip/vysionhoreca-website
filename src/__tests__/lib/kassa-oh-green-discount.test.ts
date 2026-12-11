@@ -1,6 +1,7 @@
 import {
   allocateGrossCents,
   isOhGreenKassaTenant,
+  isOhGreenSettledTableTakeawayKitchenDuplicate,
   kassaOhGreenCheckoutServiceChoiceRequired,
   kassaPaidReceiptCopyCount,
   kassaCartLinesPricedToGross,
@@ -29,6 +30,33 @@ describe('kassaPaidReceiptCopyCount', () => {
   it('Oh Green 1 kopie, overige horeca 2', () => {
     expect(kassaPaidReceiptCopyCount('ohgreen')).toBe(1)
     expect(kassaPaidReceiptCopyCount('blonkys-restaurant')).toBe(2)
+  })
+})
+
+describe('isOhGreenSettledTableTakeawayKitchenDuplicate', () => {
+  const settled = {
+    status: 'confirmed',
+    order_type: 'TAKEAWAY',
+    payment_status: 'paid',
+    items: [{ name: 'x' }],
+    table_number: '7',
+  }
+
+  it('Oh Green tafel→afhalen bon niet opnieuw op keuken', () => {
+    expect(isOhGreenSettledTableTakeawayKitchenDuplicate('oh-green', settled)).toBe(true)
+  })
+
+  it('counter afhaal zonder tafel blijft keukenbon', () => {
+    expect(
+      isOhGreenSettledTableTakeawayKitchenDuplicate('oh-green', {
+        ...settled,
+        table_number: null,
+      }),
+    ).toBe(false)
+  })
+
+  it('andere tenant niet raken', () => {
+    expect(isOhGreenSettledTableTakeawayKitchenDuplicate('blonkys', settled)).toBe(false)
   })
 })
 

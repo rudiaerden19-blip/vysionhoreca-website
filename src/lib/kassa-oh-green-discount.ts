@@ -26,6 +26,26 @@ export function kassaOhGreenCheckoutServiceChoiceRequired(
   return isOhGreenKassaTenant(slug, businessName)
 }
 
+/**
+ * Oh Green: afhalen-afrekenen na tafelmand — POS-bon met tafelref; keuken had open mand al.
+ * Alleen keukenfilter, geen wijziging tafel-sync (adminDb pull/persist).
+ */
+export function isOhGreenSettledTableTakeawayKitchenDuplicate(
+  tenantSlug: string | null | undefined,
+  order: {
+    order_type?: string
+    payment_status?: string
+    table_number?: string | number | null
+  },
+): boolean {
+  if (!isOhGreenKassaTenant(tenantSlug)) return false
+  const ot = (order.order_type || '').toString().toUpperCase()
+  const ps = (order.payment_status || '').toLowerCase()
+  if (ot !== 'TAKEAWAY' || ps !== 'paid') return false
+  const tn = order.table_number
+  return tn != null && String(tn).trim() !== ''
+}
+
 /** Oh Green: 1 fysieke kassabon (twee kassa’s, één printer). Overige horeca: 2 kopieën. */
 export function kassaPaidReceiptCopyCount(
   slug: string | null | undefined,
