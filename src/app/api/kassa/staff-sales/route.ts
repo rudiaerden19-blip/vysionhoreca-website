@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
-  lagoonOrderOnStaffSalesDate,
-  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
@@ -16,18 +14,17 @@ export const dynamic = 'force-dynamic'
 
 const PAGE = 1000
 
-type OrderRow = { kassa_staff_id: string | null; total: number | null; created_at?: string | null }
+type OrderRow = { kassa_staff_id: string | null; total: number | null }
 
 async function fetchPaidStaffOrders(
   supabase: NonNullable<ReturnType<typeof getServerSupabaseClient>>,
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
-  opts?: { withCreatedAt?: boolean },
 ): Promise<{ rows: OrderRow[] } | { error: string }> {
   const rows: OrderRow[] = []
   let from = 0
-  const select = opts?.withCreatedAt ? 'kassa_staff_id, total, created_at' : 'kassa_staff_id, total'
+  const select = 'kassa_staff_id, total'
   for (;;) {
     const { data, error } = await supabase
       .from('orders')
@@ -96,23 +93,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
 
-  const scan = lagoon ? lagoonStaffSalesScanBounds(window.date) : null
-  const ordersResult = await fetchPaidStaffOrders(
-    supabase,
-    tenantSlug,
-    scan?.startUTC ?? window.startUTC,
-    scan?.endUTC ?? window.endUTC,
-    lagoon ? { withCreatedAt: true } : undefined,
-  )
+  const ordersResult = await fetchPaidStaffOrders(supabase, tenantSlug, window.startUTC, window.endUTC)
   if ('error' in ordersResult) {
     console.error('staff-sales orders', ordersResult.error)
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
-  const countedOrders = lagoon
-    ? ordersResult.rows.filter((row) =>
-        lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, hours),
-      )
-    : ordersResult.rows
+  const countedOrders = ordersResult.rows
 
   const activeStaff = (activeRows || []).map((row) => ({
     id: String(row.id),
