@@ -1,4 +1,5 @@
 import {
+  lagoonEveningActiveSellerMatchesPick,
   lagoonEveningPickIsCurrent,
   lagoonKassaEveningId,
   writeLagoonEveningStaffPick,
@@ -21,6 +22,8 @@ describe('Lagoon naam één keer per avond', () => {
     writeLagoonEveningStaffPick('thelagoon', 'tommy', evening)
     expect(lagoonEveningPickIsCurrent('thelagoon', 'tommy', ['tommy', 'marc'], evening)).toBe(true)
     expect(lagoonEveningPickIsCurrent('thelagoon', 'tommy', ['marc'], evening)).toBe(false)
+    expect(lagoonEveningActiveSellerMatchesPick('thelagoon', 'tommy', evening)).toBe(true)
+    expect(lagoonEveningActiveSellerMatchesPick('thelagoon', 'marc', evening)).toBe(false)
     expect(lagoonEveningPickIsCurrent('thelagoon', 'marc', ['tommy', 'marc'], evening)).toBe(false)
     expect(lagoonEveningPickIsCurrent('ohgreen', null, [], evening)).toBe(true)
 

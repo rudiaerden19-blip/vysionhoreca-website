@@ -42,6 +42,19 @@ export function writeLagoonEveningStaffPick(tenant: string, staffId: string, now
   localStorage.setItem(storageKey(tenant), JSON.stringify(pick))
 }
 
+/** Actieve verkoper = avond-pick (zonder inklok-poll; voorkomt weggegooide kassa_staff_id bij haperende lijst). */
+export function lagoonEveningActiveSellerMatchesPick(
+  tenant: string,
+  activeStaffId: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!isTheLagoonTenant(tenant)) return true
+  const pick = readLagoonEveningStaffPick(tenant, now)
+  const active = String(activeStaffId ?? '').trim()
+  if (!pick || !active) return false
+  return pick.staffId === active
+}
+
 /** True als The Lagoon deze avond al een ingeklokte naam gekozen heeft. */
 export function lagoonEveningPickIsCurrent(
   tenant: string,
@@ -50,8 +63,7 @@ export function lagoonEveningPickIsCurrent(
   now: Date = new Date(),
 ): boolean {
   if (!isTheLagoonTenant(tenant)) return true
-  const pick = readLagoonEveningStaffPick(tenant, now)
+  if (!lagoonEveningActiveSellerMatchesPick(tenant, activeStaffId, now)) return false
   const active = String(activeStaffId ?? '').trim()
-  if (!pick || !active || pick.staffId !== active) return false
   return clockedInIds.includes(active)
 }

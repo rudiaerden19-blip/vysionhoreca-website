@@ -336,6 +336,7 @@ import {
   isTheLagoonTenant,
 } from '@/lib/lagoon-kitchen-screen'
 import {
+  lagoonEveningActiveSellerMatchesPick,
   lagoonEveningPickIsCurrent,
   writeLagoonEveningStaffPick,
 } from '@/lib/kassa-lagoon-staff-name-gate'
@@ -2759,13 +2760,15 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     })
   }, [tenant])
 
-  /** Verwijder actieve verkoper uit UI/DB als die niet meer ingeklokt is (geen zwart vak). */
+  /** Verwijder actieve verkoper uit UI/DB als die niet meer ingeklokt is (geen zwart vak). The Lagoon: alleen bij uitklokken/avond-pick, niet bij poll-haper. */
   useEffect(() => {
     if (demoViewOnly || !kassaStaffClockEnabled || !staffClockListHydrated || !activeKassaStaff) return
+    if (isTheLagoonTenant(tenant)) return
     const row = staffClockList.find((s) => s.id === activeKassaStaff.id)
     if (row && row.hasOpenSession) return
     setActiveKassaStaff(null)
   }, [
+    tenant,
     demoViewOnly,
     kassaStaffClockEnabled,
     staffClockListHydrated,
@@ -2778,8 +2781,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
   useEffect(() => {
     if (!isTheLagoonTenant(tenant) || demoViewOnly || !kassaStaffClockEnabled) return
     if (!staffClockListHydrated || !activeStaffHydrated || !activeKassaStaff) return
-    const clockedInIds = staffClockList.filter((s) => s.hasOpenSession).map((s) => s.id)
-    if (lagoonEveningPickIsCurrent(tenant, activeKassaStaff.id, clockedInIds)) return
+    if (lagoonEveningActiveSellerMatchesPick(tenant, activeKassaStaff.id)) return
     setActiveKassaStaff(null)
   }, [
     tenant,
@@ -2787,7 +2789,6 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
     kassaStaffClockEnabled,
     staffClockListHydrated,
     activeStaffHydrated,
-    staffClockList,
     activeKassaStaff,
     setActiveKassaStaff,
   ])
