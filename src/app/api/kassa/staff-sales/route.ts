@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
+  lagoonOrderOnStaffSalesDate,
+  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
@@ -14,17 +16,18 @@ export const dynamic = 'force-dynamic'
 
 const PAGE = 1000
 
-type OrderRow = { kassa_staff_id: string | null; total: number | null }
+type OrderRow = { kassa_staff_id: string | null; total: number | null; created_at?: string | null }
 
 async function fetchPaidStaffOrders(
   supabase: NonNullable<ReturnType<typeof getServerSupabaseClient>>,
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
+  lagoon: boolean,
 ): Promise<{ rows: OrderRow[] } | { error: string }> {
   const rows: OrderRow[] = []
   let from = 0
-  const select = 'kassa_staff_id, total'
+  const select = lagoon ? 'kassa_staff_id, total, created_at' : 'kassa_staff_id, total'
   for (;;) {
     const { data, error } = await supabase
       .from('orders')
@@ -93,12 +96,29 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
 
-  const ordersResult = await fetchPaidStaffOrders(supabase, tenantSlug, window.startUTC, window.endUTC)
+  const fetchBounds = lagoon ? lagoonStaffSalesScanBounds(window.date) : window
+  const ordersResult = await fetchPaidStaffOrders(
+    supabase,
+    tenantSlug,
+    fetchBounds.startUTC,
+    fetchBounds.endUTC,
+    lagoon,
+  )
   if ('error' in ordersResult) {
     console.error('staff-sales orders', ordersResult.error)
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
-  const countedOrders = ordersResult.rows
+  let countedOrders = ordersResult.rows
+  if (lagoon) {
+    countedOrders = ordersResult.rows.filter((row) =>
+      lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, hours),
+    )
+    if (countedOrders.length === 0 && ordersResult.rows.length > 0) {
+      countedOrders = ordersResult.rows.filter((row) =>
+        lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, []),
+      )
+    }
+  }
 
   const activeStaff = (activeRows || []).map((row) => ({
     id: String(row.id),

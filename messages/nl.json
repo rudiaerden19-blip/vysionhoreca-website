@@ -3592,6 +3592,7 @@
     "refreshList": "Lijst vernieuwen",
     "salesTitle": "Verkoop per medewerker",
     "salesHint": "Betaalde kassabonnen. Je kan 30 dagen terugkijken.",
+    "salesHintLagoon": "Kies de avonddatum (shift tot sluiting in openingsuren). Na middernacht tot sluiting hoort bij die avond. Vroege zaterdagochtend (vóór sluiting) zie je onder vrijdag.",
     "salesDate": "Dag",
     "salesEmpty": "Geen medewerkers.",
     "salesLoadFail": "De lijst kon niet geladen worden.",

@@ -99,7 +99,9 @@ export function StaffSalesDayList({ tenantSlug, refreshToken }: Props) {
   return (
     <section className="mt-6 border-t border-gray-200 pt-5" data-testid="staff-sales-day-list">
       <h3 className="text-lg font-bold text-gray-900">{t('inklokkenPage.salesTitle')}</h3>
-      <p className="mt-1 text-sm text-gray-500">{t('inklokkenPage.salesHint')}</p>
+      <p className="mt-1 text-sm text-gray-500">
+        {isTheLagoonTenant(tenantSlug) ? t('inklokkenPage.salesHintLagoon') : t('inklokkenPage.salesHint')}
+      </p>
       <label className="mt-4 block text-sm font-medium text-gray-700">
         {t('inklokkenPage.salesDate')}
         <input
