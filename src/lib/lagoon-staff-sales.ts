@@ -14,14 +14,9 @@ const LAGOON_STAFF_SALES_HOURS_FALLBACK: TenantHourRow[] = [
   { day_of_week: 6, is_open: false, open_time: '09:00', close_time: '22:00' },
 ]
 
-export function lagoonStaffSalesOpeningHours(dbHours: TenantHourRow[]): TenantHourRow[] {
-  if (!dbHours.length) return LAGOON_STAFF_SALES_HOURS_FALLBACK
-  const byDow = new Map(dbHours.map((row) => [row.day_of_week, row]))
-  return LAGOON_STAFF_SALES_HOURS_FALLBACK.map((fallback) => {
-    const fromDb = byDow.get(fallback.day_of_week)
-    if (fromDb?.is_open) return fromDb
-    return fromDb ?? fallback
-  })
+/** Vaste Lagoon-uren voor dit scherm — geen DB (Vercel gaf anders €0 op sommige dagen). */
+export function lagoonStaffSalesOpeningHours(_dbHours?: TenantHourRow[]): TenantHourRow[] {
+  return LAGOON_STAFF_SALES_HOURS_FALLBACK
 }
 
 export type LagoonStaffSalesOrderRow = {
@@ -39,7 +34,7 @@ export function lagoonStaffSalesOrdersForDate<T extends LagoonStaffSalesOrderRow
   dateYmd: string,
   dbHours: TenantHourRow[],
 ): T[] {
-  const hours = lagoonStaffSalesOpeningHours(dbHours)
+  const hours = lagoonStaffSalesOpeningHours()
   const { startUTC, endUTC } = getTenantBusinessDayBounds(dateYmd, hours)
   const startMs = new Date(startUTC).getTime()
   const endMs = new Date(endUTC).getTime()

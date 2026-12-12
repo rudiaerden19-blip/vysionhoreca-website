@@ -69,8 +69,9 @@ export async function GET(request: NextRequest) {
 
   const now = new Date()
   const lagoon = isTheLagoonTenant(tenantSlug)
-  const rawHours = lagoon ? await fetchOpeningHoursForTenant(supabase, tenantSlug) : []
-  const hours = lagoon ? lagoonStaffSalesOpeningHours(rawHours) : rawHours
+  const hours = lagoon
+    ? lagoonStaffSalesOpeningHours()
+    : await fetchOpeningHoursForTenant(supabase, tenantSlug)
   const window = resolveStaffSalesWindow({ requestedYmd: date, now, lagoon, hours })
   if (!window) {
     return NextResponse.json({ ok: false, error: 'date_out_of_range' }, { status: 400 })
@@ -109,9 +110,19 @@ export async function GET(request: NextRequest) {
     console.error('staff-sales orders', ordersResult.error)
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
-  const countedOrders = lagoon
-    ? lagoonStaffSalesOrdersForDate(ordersResult.rows, window.date, rawHours)
+  let countedOrders = lagoon
+    ? lagoonStaffSalesOrdersForDate(ordersResult.rows, window.date, [])
     : ordersResult.rows
+  if (lagoon && countedOrders.length === 0) {
+    const narrow = await fetchPaidStaffOrders(
+      supabase,
+      tenantSlug,
+      window.startUTC,
+      window.endUTC,
+      false,
+    )
+    if (!('error' in narrow) && narrow.rows.length > 0) countedOrders = narrow.rows
+  }
 
   const activeStaff = (activeRows || []).map((row) => ({
     id: String(row.id),
