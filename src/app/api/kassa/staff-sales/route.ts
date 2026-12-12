@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
+  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
@@ -96,11 +97,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
 
+  const scan = lagoon ? lagoonStaffSalesScanBounds(window.date) : null
   const ordersResult = await fetchPaidStaffOrders(
     supabase,
     tenantSlug,
-    window.startUTC,
-    window.endUTC,
+    scan?.startUTC ?? window.startUTC,
+    scan?.endUTC ?? window.endUTC,
     lagoon,
   )
   if ('error' in ordersResult) {
