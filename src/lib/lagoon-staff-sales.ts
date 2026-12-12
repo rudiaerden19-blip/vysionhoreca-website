@@ -1,4 +1,8 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { lagoonStaffSalesScanBounds, staffSalesVisibleRange } from '@/lib/kassa-staff-sales-day'
 import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
+
+const PAGE = 1000
 
 /**
  * The Lagoon productie-uren (do–za avond tot ±02:00). Als Supabase op Vercel geen
@@ -46,4 +50,35 @@ export function lagoonStaffSalesOrdersForDate<T extends LagoonStaffSalesOrderRow
     const t = new Date(stamp).getTime()
     return Number.isFinite(t) && t >= startMs && t <= endMs
   })
+}
+
+/** 30 dagen betaalde Lagoon-bonnen met verkoper — één pool, geen per-dag SQL-filter (productie-bug). */
+export async function fetchLagoonPaidStaffOrderPool(
+  supabase: SupabaseClient,
+  tenantSlug: string,
+  todayYmd: string,
+): Promise<LagoonStaffSalesOrderRow[] | { error: string }> {
+  const { minYmd } = staffSalesVisibleRange(todayYmd)
+  const startUTC = lagoonStaffSalesScanBounds(minYmd).startUTC
+  const endUTC = lagoonStaffSalesScanBounds(todayYmd).endUTC
+  const rows: LagoonStaffSalesOrderRow[] = []
+  let from = 0
+  for (;;) {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('kassa_staff_id, total, created_at')
+      .eq('tenant_slug', tenantSlug)
+      .eq('payment_status', 'paid')
+      .not('kassa_staff_id', 'is', null)
+      .gte('created_at', startUTC)
+      .lte('created_at', endUTC)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) return { error: error.message }
+    rows.push(...((data || []) as LagoonStaffSalesOrderRow[]))
+    if (!data || data.length < PAGE) break
+    from += PAGE
+  }
+  return rows
 }

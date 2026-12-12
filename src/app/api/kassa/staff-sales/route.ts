@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
-  lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
 } from '@/lib/kassa-staff-sales-day'
-import { lagoonStaffSalesOpeningHours, lagoonStaffSalesOrdersForDate } from '@/lib/lagoon-staff-sales'
+import {
+  fetchLagoonPaidStaffOrderPool,
+  lagoonStaffSalesOpeningHours,
+  lagoonStaffSalesOrdersForDate,
+} from '@/lib/lagoon-staff-sales'
 import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { fetchOpeningHoursForTenant } from '@/lib/tenant-business-day'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
@@ -98,30 +101,27 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
 
-  const scan = lagoon ? lagoonStaffSalesScanBounds(window.date) : null
-  const ordersResult = await fetchPaidStaffOrders(
-    supabase,
-    tenantSlug,
-    scan?.startUTC ?? window.startUTC,
-    scan?.endUTC ?? window.endUTC,
-    lagoon,
-  )
-  if ('error' in ordersResult) {
-    console.error('staff-sales orders', ordersResult.error)
-    return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
-  }
-  let countedOrders = lagoon
-    ? lagoonStaffSalesOrdersForDate(ordersResult.rows, window.date, [])
-    : ordersResult.rows
-  if (lagoon && countedOrders.length === 0) {
-    const narrow = await fetchPaidStaffOrders(
+  let countedOrders: OrderRow[] = []
+  if (lagoon) {
+    const pool = await fetchLagoonPaidStaffOrderPool(supabase, tenantSlug, window.today)
+    if ('error' in pool) {
+      console.error('staff-sales lagoon pool', pool.error)
+      return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
+    }
+    countedOrders = lagoonStaffSalesOrdersForDate(pool, window.date, []) as OrderRow[]
+  } else {
+    const ordersResult = await fetchPaidStaffOrders(
       supabase,
       tenantSlug,
       window.startUTC,
       window.endUTC,
       false,
     )
-    if (!('error' in narrow) && narrow.rows.length > 0) countedOrders = narrow.rows
+    if ('error' in ordersResult) {
+      console.error('staff-sales orders', ordersResult.error)
+      return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
+    }
+    countedOrders = ordersResult.rows
   }
 
   const activeStaff = (activeRows || []).map((row) => ({
