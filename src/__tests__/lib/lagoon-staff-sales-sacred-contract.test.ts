@@ -1,0 +1,52 @@
+/**
+ * Vast contract — The Lagoon verkoop per medewerker (dec 2026): nooit €0 terwijl bonnen bestaan.
+ */
+import fs from 'fs'
+import path from 'path'
+import {
+  lagoonStaffSalesOpeningHours,
+  lagoonStaffSalesOrdersForDate,
+} from '@/lib/lagoon-staff-sales'
+import { lagoonStaffSalesScanBounds, staffSalesDayTotal, buildStaffSalesDayLines } from '@/lib/kassa-staff-sales-day'
+
+const ROOT = process.cwd()
+
+function read(rel: string): string {
+  return fs.readFileSync(path.join(ROOT, rel), 'utf8')
+}
+
+describe('The Lagoon verkoop per medewerker sacred contract', () => {
+  it('staff-sales API gebruikt lagoonStaffSalesOrdersForDate + uren-fallback', () => {
+    const route = read('src/app/api/kassa/staff-sales/route.ts')
+    expect(route).toContain('lagoonStaffSalesOpeningHours')
+    expect(route).toContain('lagoonStaffSalesOrdersForDate')
+    expect(route).not.toContain('lagoonOrderOnStaffSalesDate')
+  })
+
+  it('telt avond + na middernacht (lege DB-uren → fallback, shift-venster backup)', () => {
+    const hours = lagoonStaffSalesOpeningHours([])
+    const evening = '2026-12-04T20:30:00.000Z'
+    const afterMidnight = '2026-12-05T00:45:00.000Z'
+    const rows = [
+      { created_at: evening, kassa_staff_id: 'a', total: 10 },
+      { created_at: afterMidnight, kassa_staff_id: 'a', total: 5 },
+      { created_at: '2026-12-05T21:00:00.000Z', kassa_staff_id: 'b', total: 99 },
+    ]
+    const scan = lagoonStaffSalesScanBounds('2026-12-04')
+    expect(scan.startUTC < evening && evening < scan.endUTC).toBe(true)
+    expect(scan.startUTC < afterMidnight && afterMidnight < scan.endUTC).toBe(true)
+
+    const dec4 = lagoonStaffSalesOrdersForDate(rows, '2026-12-04', [])
+    const dec5 = lagoonStaffSalesOrdersForDate(rows, '2026-12-05', [])
+
+    expect(dec4.length).toBe(2)
+    expect(dec5.length).toBe(1)
+    expect(
+      staffSalesDayTotal(buildStaffSalesDayLines([], [], dec4.map((r) => ({ staffId: r.kassa_staff_id, total: r.total })))),
+    ).toBe(15)
+
+    const brokenHours = [{ day_of_week: 0, is_open: true, open_time: '09:00', close_time: '17:00' }]
+    const dec4Broken = lagoonStaffSalesOrdersForDate(rows, '2026-12-04', brokenHours)
+    expect(dec4Broken.length).toBeGreaterThan(0)
+  })
+})

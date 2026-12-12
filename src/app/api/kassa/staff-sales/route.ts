@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   buildStaffSalesDayLines,
-  lagoonOrderOnStaffSalesDate,
   lagoonStaffSalesScanBounds,
   resolveStaffSalesWindow,
   staffSalesDayTotal,
   staffSalesVisibleRange,
 } from '@/lib/kassa-staff-sales-day'
+import { lagoonStaffSalesOpeningHours, lagoonStaffSalesOrdersForDate } from '@/lib/lagoon-staff-sales'
 import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { fetchOpeningHoursForTenant } from '@/lib/tenant-business-day'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
@@ -69,7 +69,8 @@ export async function GET(request: NextRequest) {
 
   const now = new Date()
   const lagoon = isTheLagoonTenant(tenantSlug)
-  const hours = lagoon ? await fetchOpeningHoursForTenant(supabase, tenantSlug) : []
+  const rawHours = lagoon ? await fetchOpeningHoursForTenant(supabase, tenantSlug) : []
+  const hours = lagoon ? lagoonStaffSalesOpeningHours(rawHours) : rawHours
   const window = resolveStaffSalesWindow({ requestedYmd: date, now, lagoon, hours })
   if (!window) {
     return NextResponse.json({ ok: false, error: 'date_out_of_range' }, { status: 400 })
@@ -108,17 +109,9 @@ export async function GET(request: NextRequest) {
     console.error('staff-sales orders', ordersResult.error)
     return NextResponse.json({ ok: false, error: 'server' }, { status: 500 })
   }
-  let countedOrders = ordersResult.rows
-  if (lagoon) {
-    countedOrders = ordersResult.rows.filter((row) =>
-      lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, hours),
-    )
-    if (countedOrders.length === 0 && ordersResult.rows.length > 0) {
-      countedOrders = ordersResult.rows.filter((row) =>
-        lagoonOrderOnStaffSalesDate(String(row.created_at ?? ''), window.date, []),
-      )
-    }
-  }
+  const countedOrders = lagoon
+    ? lagoonStaffSalesOrdersForDate(ordersResult.rows, window.date, rawHours)
+    : ordersResult.rows
 
   const activeStaff = (activeRows || []).map((row) => ({
     id: String(row.id),
