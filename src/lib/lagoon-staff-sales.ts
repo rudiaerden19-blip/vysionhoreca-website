@@ -1,4 +1,4 @@
-import { businessDayForOrder, getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
+import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
 
 /**
  * The Lagoon productie-uren (do–za avond tot ±02:00). Als Supabase op Vercel geen
@@ -30,20 +30,16 @@ export type LagoonStaffSalesOrderRow = {
   total?: number | null
 }
 
-/** Zelfde toewijzing als Z-rapport/fiscale dag; anders shift-UTC-venster (geen €0 meer door lege uren). */
+/**
+ * Zelfde shift-UTC-venster als Z-rapport / kasboek (getTenantBusinessDayBounds).
+ * Geen losse businessDay-filter meer — die gaf op productie halve of €0 dagen.
+ */
 export function lagoonStaffSalesOrdersForDate<T extends LagoonStaffSalesOrderRow>(
   rows: T[],
   dateYmd: string,
   dbHours: TenantHourRow[],
 ): T[] {
   const hours = lagoonStaffSalesOpeningHours(dbHours)
-  const withStamp = rows.filter((row) => {
-    const stamp = String(row.created_at ?? '').trim()
-    if (!stamp) return false
-    return businessDayForOrder(stamp, hours) === dateYmd
-  })
-  if (withStamp.length > 0) return withStamp
-
   const { startUTC, endUTC } = getTenantBusinessDayBounds(dateYmd, hours)
   const startMs = new Date(startUTC).getTime()
   const endMs = new Date(endUTC).getTime()

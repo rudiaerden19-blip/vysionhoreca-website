@@ -23,7 +23,7 @@ describe('The Lagoon verkoop per medewerker sacred contract', () => {
     expect(route).not.toContain('lagoonOrderOnStaffSalesDate')
   })
 
-  it('telt avond + na middernacht (lege DB-uren → fallback, shift-venster backup)', () => {
+  it('telt avond + na middernacht via shift-UTC-venster (lege DB-uren → fallback)', () => {
     const hours = lagoonStaffSalesOpeningHours([])
     const evening = '2026-12-04T20:30:00.000Z'
     const afterMidnight = '2026-12-05T00:45:00.000Z'
@@ -45,8 +45,7 @@ describe('The Lagoon verkoop per medewerker sacred contract', () => {
       staffSalesDayTotal(buildStaffSalesDayLines([], [], dec4.map((r) => ({ staffId: r.kassa_staff_id, total: r.total })))),
     ).toBe(15)
 
-    const brokenHours = [{ day_of_week: 0, is_open: true, open_time: '09:00', close_time: '17:00' }]
-    const dec4Broken = lagoonStaffSalesOrdersForDate(rows, '2026-12-04', brokenHours)
-    expect(dec4Broken.length).toBeGreaterThan(0)
+    const dec4EmptyDb = lagoonStaffSalesOrdersForDate(rows, '2026-12-04', [])
+    expect(dec4EmptyDb.length).toBe(2)
   })
 })
