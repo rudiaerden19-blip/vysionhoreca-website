@@ -16,6 +16,7 @@ import {
   getDashboardFiscalPeriodStats,
 } from '@/lib/revenue-fiscal-stats'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
+import type { ResolveFiscalDayFn } from '@/lib/revenue-fiscal-stats'
 
 export function buildOmzetDashboardFromOrders(
   orders: Order[],
@@ -24,17 +25,23 @@ export function buildOmzetDashboardFromOrders(
   fiscalToday: string,
   reviews: { rating: number }[] | null,
   includeMonthTotals: boolean,
+  resolveFiscalDay?: ResolveFiscalDayFn,
 ): { stats: DashboardStats; recentOrders: OmzetDashboardRecentOrder[] } {
   const brusselsToday = getBelgiumDateString(now)
   const { startUTC: pendingSinceUtc } = getDateBoundsForBelgium(brusselsToday)
 
-  const fiscalStats = getDashboardFiscalPeriodStats(orders, now, hours)
+  const fiscalStats = getDashboardFiscalPeriodStats(orders, now, hours, resolveFiscalDay)
 
   let monthOrdersCount = 0
   let monthRevenue = 0
   if (includeMonthTotals) {
     const monthPrefix = fiscalToday.slice(0, 7)
-    const byDay = aggregateRevenueByFiscalDay(orders, orderCountsTowardRevenueAndZReport, hours)
+    const byDay = aggregateRevenueByFiscalDay(
+      orders,
+      orderCountsTowardRevenueAndZReport,
+      hours,
+      resolveFiscalDay,
+    )
     for (const [ymd, totals] of byDay) {
       if (!ymd.startsWith(monthPrefix)) continue
       monthOrdersCount += totals.orders

@@ -4,6 +4,7 @@ import {
   kassaJetonBreakdownFromCents,
   type KassaJetonDenominations,
 } from '@/lib/kassa-jeton-math'
+import { resolveOrderReportDateForZ } from '@/lib/lagoon-fiscal-day'
 import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import {
   orderReportDateForShift,
@@ -142,6 +143,7 @@ export function summarizeJetonOverview(
   denoms: KassaJetonDenominations,
   hours: TenantHourRow[] = [],
   shifts: ShiftReportClose[] = [],
+  tenantSlug?: string,
 ): JetonOverview {
   const byDate = new Map<string, JetonDayRow>()
   for (const ymd of eachYmd(fromYmd, toYmd)) byDate.set(ymd, emptyDay(ymd))
@@ -156,7 +158,10 @@ export function summarizeJetonOverview(
     ) {
       continue
     }
-    const ymd = orderReportDateForShift(order.created_at, hours, shifts)
+    const ymd =
+      tenantSlug && isTheLagoonTenant(tenantSlug)
+        ? resolveOrderReportDateForZ(tenantSlug, order.created_at, hours, shifts)
+        : orderReportDateForShift(order.created_at, hours, shifts)
     if (!ymd || ymd < fromYmd || ymd > toYmd) continue
     const day = byDate.get(ymd)
     if (!day) continue

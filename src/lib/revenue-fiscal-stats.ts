@@ -41,10 +41,13 @@ export function listFiscalDaysEndingAt(endFiscalYmd: string, count: number): str
   return out
 }
 
+export type ResolveFiscalDayFn = (createdAt: string, hours: TenantHourRow[]) => string | null
+
 export function aggregateRevenueByFiscalDay(
   orders: unknown[],
   filter?: (o: Order) => boolean,
   hours: TenantHourRow[] = [],
+  resolveFiscalDay: ResolveFiscalDayFn = businessDayForOrder,
 ): Map<string, FiscalDayTotals> {
   const byDay = new Map<string, FiscalDayTotals>()
   const countFilter = filter ?? orderCountsTowardRevenueAndZReport
@@ -53,7 +56,7 @@ export function aggregateRevenueByFiscalDay(
     const o = raw as Order
     if (!countFilter(o)) continue
     const created = String(o.created_at || '')
-    const fiscal = businessDayForOrder(created, hours)
+    const fiscal = resolveFiscalDay(created, hours)
     if (!fiscal) continue
     const total = Number(o.total) || 0
     const cur = byDay.get(fiscal) ?? { orders: 0, revenue: 0 }
@@ -85,11 +88,12 @@ export function getDashboardFiscalPeriodStats(
   orders: unknown[],
   now = new Date(),
   hours: TenantHourRow[] = [],
+  resolveFiscalDay: ResolveFiscalDayFn = businessDayForOrder,
 ) {
   const todayFiscal = getCurrentBusinessDay(now, hours)
   const yesterdayFiscal = addDaysToBelgiumYMD(todayFiscal, -1)
   const weekFiscalDays = listFiscalDaysEndingAt(todayFiscal, 7)
-  const byDay = aggregateRevenueByFiscalDay(orders, undefined, hours)
+  const byDay = aggregateRevenueByFiscalDay(orders, undefined, hours, resolveFiscalDay)
 
   const today = sumFiscalDays(byDay, [todayFiscal])
   const yesterday = sumFiscalDays(byDay, [yesterdayFiscal])
@@ -146,13 +150,14 @@ export function filterOrdersInFiscalMonth(
   yearMonth: string,
   filter?: (o: Order) => boolean,
   hours: TenantHourRow[] = [],
+  resolveFiscalDay: ResolveFiscalDayFn = businessDayForOrder,
 ): Order[] {
   const countFilter = filter ?? orderCountsTowardRevenueAndZReport
   const out: Order[] = []
   for (const raw of orders) {
     const o = raw as Order
     if (!countFilter(o)) continue
-    const fiscal = businessDayForOrder(String(o.created_at || ''), hours)
+    const fiscal = resolveFiscalDay(String(o.created_at || ''), hours)
     if (!fiscal || !fiscal.startsWith(yearMonth)) continue
     out.push(o)
   }

@@ -7,7 +7,6 @@ import { adminDb } from '@/lib/admin-db-client'
 import { authFetch } from '@/lib/auth-headers'
 import {
   fetchAllTenantOrdersInCreatedAtRange,
-  getOpeningHours,
   getTenantSettings,
   orderCountsTowardRevenueAndZReport,
   saveTenantSettings,
@@ -33,7 +32,6 @@ import { addDaysToBelgiumYMD } from '@/lib/belgium-date-bounds'
 import {
   formatTenantBusinessDayPeriod,
   getTenantBusinessDayBounds,
-  orderReportDateForShift,
   type ShiftReportClose,
   type TenantHourRow,
 } from '@/lib/tenant-business-day'
@@ -45,6 +43,10 @@ import {
   CATEGORY_VAT_PERCENT_OPTIONS,
   type CategoryVatPercent,
 } from '@/lib/order-vat'
+import {
+  getOpeningHoursForFiscalReports,
+  resolveOrderReportDateForZ,
+} from '@/lib/lagoon-fiscal-day'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
 import { fetchZReportVatContextForTenant } from '@/lib/z-report-vat-context'
 import { buildZReportDayAmountsFromOrders } from '@/lib/z-report-day-builder'
@@ -315,7 +317,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
       setMonthAccountantEmail(settings.accountant_email || '')
     }
 
-    const hours = await getOpeningHours(params.tenant)
+    const hours = await getOpeningHoursForFiscalReports(params.tenant)
     const bounds = getTenantBusinessDayBounds(selectedDate, hours)
     const prevDate = addDaysToBelgiumYMD(selectedDate, -1)
     const shiftOf = async (reportDate: string): Promise<ShiftReportClose | null> => {
@@ -348,7 +350,9 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
 
     const vatContext = await fetchZReportVatContextForTenant(params.tenant)
     const dayOrders = (ordersRaw as unknown as Order[]).filter(
-      (o) => orderReportDateForShift(String(o.created_at || ''), hours, shifts) === selectedDate,
+      (o) =>
+        resolveOrderReportDateForZ(params.tenant, String(o.created_at || ''), hours, shifts) ===
+        selectedDate,
     )
     const counted = dayOrders.filter((o) =>
       orderCountsTowardRevenueAndZReport(
@@ -469,7 +473,9 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
       const today = getLocalDateString()
       const monthEnd = getLastDayOfMonthYmd(yearMonth)
       const capYmd = today < monthEnd ? today : monthEnd
-      const hours = hoursForDay.length ? hoursForDay : await getOpeningHours(params.tenant)
+      const hours = hoursForDay.length
+        ? hoursForDay
+        : await getOpeningHoursForFiscalReports(params.tenant)
       const { startUTC, endUTC } = monthBoundsUtc(yearMonth, capYmd, hours)
 
       const ordersRaw = await fetchAllTenantOrdersInCreatedAtRange(
@@ -1155,7 +1161,9 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
       const monthEnd = getLastDayOfMonthYmd(yearMonth)
       const capYmd = today < monthEnd ? today : monthEnd
 
-      const hours = hoursForDay.length ? hoursForDay : await getOpeningHours(params.tenant)
+      const hours = hoursForDay.length
+        ? hoursForDay
+        : await getOpeningHoursForFiscalReports(params.tenant)
       const { startUTC, endUTC } = monthBoundsUtc(yearMonth, capYmd, hours)
       const ordersRaw = await fetchAllTenantOrdersInCreatedAtRange(
         params.tenant,

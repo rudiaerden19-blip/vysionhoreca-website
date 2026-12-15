@@ -8,10 +8,10 @@ import { supabase } from '@/lib/supabase'
 import { useLanguage } from '@/i18n'
 import {
   fetchTenantOrdersForOmzetOverview,
-  getOpeningHours,
   getTenantSettings,
   type Order,
 } from '@/lib/admin-api'
+import { getOpeningHoursForFiscalReports, resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
 import {
   readOmzetDashboardCache,
   writeOmzetDashboardCache,
@@ -139,7 +139,9 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
     })()
 
     if (loadOrders) {
-      const hours = await getOpeningHours(params.tenant)
+      const hours = await getOpeningHoursForFiscalReports(params.tenant)
+      const resolveFiscalDay = (createdAt: string, h: typeof hours) =>
+        resolveTenantFiscalDay(params.tenant, createdAt, h)
       const fiscalToday = getCurrentFiscalReportDate(today, hours)
       const quickDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_QUICK_FISCAL_DAYS)
       const fullDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
@@ -165,6 +167,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
         fiscalToday,
         reviews,
         !needsExtendedMonthFetch,
+        resolveFiscalDay,
       )
 
       setStats((prev) => ({
@@ -192,6 +195,7 @@ export default function AdminDashboard({ params }: { params: { tenant: string } 
           fiscalToday,
           reviews,
           true,
+          resolveFiscalDay,
         )
         setStats(fullBuilt.stats)
         setRecentOrders(fullBuilt.recentOrders)

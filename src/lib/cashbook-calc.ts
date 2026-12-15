@@ -5,6 +5,7 @@ import {
   type Order,
 } from '@/lib/admin-api-order-helpers'
 import type { ZReportVatAggregate } from '@/lib/order-vat'
+import { orderCountsForTenantFiscalDate } from '@/lib/lagoon-fiscal-day'
 import { businessDayForOrder, type TenantHourRow } from '@/lib/tenant-business-day'
 
 /** Kasboek rekent in centen. Bestellingen blijven in euro, zoals de kassa ze opslaat. */
@@ -113,8 +114,10 @@ export function orderBelongsToCashbookDay(
   createdAt: string | null | undefined,
   bookDate: string,
   hours: TenantHourRow[],
+  tenantSlug?: string,
 ): boolean {
   if (!createdAt) return false
+  if (tenantSlug) return orderCountsForTenantFiscalDate(tenantSlug, createdAt, bookDate, hours)
   return businessDayForOrder(createdAt, hours) === bookDate
 }
 
@@ -122,6 +125,7 @@ export function summarizeCashbookOrders(
   orders: CashbookOrderSlice[],
   hours: TenantHourRow[],
   bookDate: string,
+  tenantSlug?: string,
 ): {
   payments: CashbookPaymentTotals
   cancelledCount: number
@@ -139,7 +143,7 @@ export function summarizeCashbookOrders(
   let cancelledCount = 0
   let cancelledCents = 0
   for (const order of orders) {
-    if (!orderBelongsToCashbookDay(order.created_at, bookDate, hours)) continue
+    if (!orderBelongsToCashbookDay(order.created_at, bookDate, hours, tenantSlug)) continue
     const status = String(order.status || '').toLowerCase()
     if (status === 'cancelled' || status === 'rejected') {
       cancelledCount += 1

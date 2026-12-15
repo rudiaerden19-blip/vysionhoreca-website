@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { adminDb } from '@/lib/admin-db-client'
 import {
   fetchAllTenantOrdersInCreatedAtRange,
-  getOpeningHours,
   getTenantSettings,
 } from '@/lib/admin-api'
+import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
 import { addDaysToBelgiumYMD, belgiumLocalToUtcIso, getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import { normalizeKassaJetonDenominations, type KassaJetonDenominations } from '@/lib/kassa-jeton-math'
 import {
@@ -113,7 +113,7 @@ export default function JetonOverzichtPage({ params }: { params: { tenant: strin
           'id,status,payment_status,payment_method,order_type,total,payment_split_cash,payment_split_card,created_at,items',
         ),
         getTenantSettings(tenant),
-        getOpeningHours(tenant),
+        getOpeningHoursForFiscalReports(tenant),
         adminDb.select<Array<{ report_date?: string; is_closed?: boolean | null; closed_at?: string | null }>>(
           'z_reports',
           {
@@ -162,7 +162,15 @@ export default function JetonOverzichtPage({ params }: { params: { tenant: strin
       )
       setDenoms(nextDenoms)
       setOverview(
-        summarizeJetonOverview(orders, start, end, nextDenoms, (hours || []) as TenantHourRow[], shifts),
+        summarizeJetonOverview(
+          orders,
+          start,
+          end,
+          nextDenoms,
+          (hours || []) as TenantHourRow[],
+          shifts,
+          tenant,
+        ),
       )
       const nextSales: Record<string, JetonDaySale> = {}
       if (saleResult.ok && Array.isArray(saleResult.data)) {

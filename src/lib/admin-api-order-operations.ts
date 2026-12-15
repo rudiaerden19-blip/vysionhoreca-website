@@ -15,6 +15,12 @@ import {
   shopMustHideUnpaidOnlineWebshopOrder,
   type Order,
 } from './admin-api-order-helpers'
+import {
+  fetchTenantFiscalOpeningHours,
+  resolveOrderReportDateForZ,
+  resolveTenantFiscalDay,
+} from '@/lib/lagoon-fiscal-day'
+import { isTheLagoonTenant } from '@/lib/lagoon-kitchen-screen'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
 import { fetchZReportVatContextFromSupabase } from './z-report-vat-context'
 import {
@@ -359,7 +365,7 @@ export async function regenerateZReportForDate(
   console.log(`regenerateZReportForDate: Start voor ${tenantSlug} op ${date}`)
 
   try {
-    const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+    const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
     const bounds = getTenantBusinessDayBounds(date, hours)
     const prevDate = addDaysToBelgiumYMD(date, -1)
     const nextDate = addDaysToBelgiumYMD(date, 1)
@@ -391,9 +397,11 @@ export async function regenerateZReportForDate(
       'id, total, payment_method, payment_split_cash, payment_split_card, order_type, status, payment_status, items, created_at'
     )
 
-    const orders = (ordersRaw as unknown as Order[]).filter(
-      (o) => orderReportDateForShift(String(o.created_at || ''), hours, shifts) === date,
-    )
+    const orders = (ordersRaw as unknown as Order[]).filter((o) => {
+      const created = String(o.created_at || '')
+      const reportDate = resolveOrderReportDateForZ(tenantSlug, created, hours, shifts)
+      return reportDate === date
+    })
 
     console.log(`regenerateZReportForDate: ${ordersRaw?.length || 0} orders in venster`)
 
@@ -523,7 +531,13 @@ export async function resolveShiftReportDate(
   tenantSlug: string,
   createdAt: string,
 ): Promise<string> {
-  const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
+  if (isTheLagoonTenant(tenantSlug)) {
+    return (
+      resolveTenantFiscalDay(tenantSlug, createdAt, hours) ??
+      getBelgiumDateString(new Date(createdAt))
+    )
+  }
   const clock = businessDayForOrder(createdAt, hours) ?? getBelgiumDateString(new Date(createdAt))
   const prevDate = addDaysToBelgiumYMD(clock, -1)
   const { data } = await client
@@ -560,7 +574,7 @@ export async function moveFiscalDaySales(
     throw new Error('Bron- en doeldatum moeten verschillen')
   }
 
-  const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
   const fromBounds = getTenantBusinessDayBounds(fromDate, hours)
   const offsetMs = ymdToUtcMs(toDate) - ymdToUtcMs(fromDate)
   const fromStartMs = new Date(fromBounds.startUTC).getTime()
@@ -614,9 +628,10 @@ export async function syncZReportAfterOrder(tenantSlug: string, orderCreatedAt: 
     await autoUpdateZReport(tenantSlug, getBelgiumDateString(new Date(orderCreatedAt)))
     return
   }
-  const hours = await fetchOpeningHoursForTenant(supabase, tenantSlug)
+  const hours = await fetchTenantFiscalOpeningHours(supabase, tenantSlug)
   const dayYmd =
-    businessDayForOrder(orderCreatedAt, hours) ?? getBelgiumDateString(new Date(orderCreatedAt))
+    resolveTenantFiscalDay(tenantSlug, orderCreatedAt, hours) ??
+    getBelgiumDateString(new Date(orderCreatedAt))
   await autoUpdateZReport(tenantSlug, dayYmd)
 }
 

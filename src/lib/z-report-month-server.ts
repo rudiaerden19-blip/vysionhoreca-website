@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Order } from '@/lib/admin-api-order-helpers'
 import { fetchAllOrdersInCreatedAtRange } from '@/lib/admin-api-order-operations'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
-import { fetchOpeningHoursForTenant } from '@/lib/tenant-business-day'
+import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
 import { fetchZReportVatContextFromSupabase } from '@/lib/z-report-vat-context'
 import {
@@ -95,7 +95,7 @@ export async function buildZReportMonthFromSupabase(
 
   const btwPercentage = resolveTenantBtwPercentage(tenantSlug, settings?.btw_percentage, 6)
 
-  const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
   const { startUTC, endUTC } = monthBoundsUtc(yearMonth, cap, hours)
 
   const ordersRaw = await fetchAllOrdersInCreatedAtRange(

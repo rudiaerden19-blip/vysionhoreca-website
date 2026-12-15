@@ -6,10 +6,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import {
+  fetchTenantFiscalOpeningHours,
+  resolveOrderReportDateForZ,
+} from '@/lib/lagoon-fiscal-day'
+import {
   businessDayForOrder,
-  fetchOpeningHoursForTenant,
   getTenantBusinessDayBounds,
-  orderReportDateForShift,
 } from '@/lib/tenant-business-day'
 import {
   isKassaPosOrder,
@@ -145,7 +147,7 @@ export async function auditTenantZReports(
 
   const btw = resolveTenantBtwPercentage(tenantSlug, settings?.btw_percentage, 6)
   const vatContext = await fetchZReportVatContextFromSupabase(client, tenantSlug)
-  const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
 
   let bonnenKassaPaid = 0
   let zCountedOrders = 0
@@ -201,7 +203,7 @@ export async function auditTenantZReports(
     for (const o of orders) {
       const created = String(o.created_at || '')
       if (!created) continue
-      const fiscal = orderReportDateForShift(created, hours, shifts)
+      const fiscal = resolveOrderReportDateForZ(tenantSlug, created, hours, shifts)
       if (!fiscal || !fiscal.startsWith(ym)) continue
       if (!orderCountsTowardRevenueAndZReport(o)) continue
       const list = byFiscal.get(fiscal) || []

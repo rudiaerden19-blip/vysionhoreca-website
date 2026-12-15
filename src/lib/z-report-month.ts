@@ -10,6 +10,7 @@ import {
   addDaysToBelgiumYMD,
   getBelgiumDateString,
 } from '@/lib/belgium-date-bounds'
+import { resolveOrderReportDateForZ } from '@/lib/lagoon-fiscal-day'
 import {
   businessDayForOrder,
   getTenantBusinessDayBounds,
@@ -180,9 +181,11 @@ export function buildZReportMonthDayRows(
   const byDate = new Map<string, Order[]>()
   for (const o of counted) {
     const created = String(o.created_at || '')
-    const fiscal = shifts.length
-      ? orderReportDateForShift(created, hours, shifts)
-      : businessDayForOrder(created, hours)
+    const fiscal = tenantSlug
+      ? resolveOrderReportDateForZ(tenantSlug, created, hours, shifts)
+      : shifts.length
+        ? orderReportDateForShift(created, hours, shifts)
+        : businessDayForOrder(created, hours)
     if (!fiscal || !fiscal.startsWith(yearMonth)) continue
     const list = byDate.get(fiscal) || []
     list.push(o)

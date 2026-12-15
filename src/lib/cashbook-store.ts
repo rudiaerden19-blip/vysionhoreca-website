@@ -17,9 +17,9 @@ import {
 } from '@/lib/cashbook-calc'
 import { orderCountsTowardRevenueAndZReport } from '@/lib/admin-api-order-helpers'
 import { aggregateZReportVatForTenant } from '@/lib/lagoon-vat'
+import { fetchTenantFiscalOpeningHours, resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
 import {
   businessDayForOrder,
-  fetchOpeningHoursForTenant,
   getTenantBusinessDayBounds,
   isWeeklyClosedDay,
   type TenantHourRow,
@@ -120,7 +120,7 @@ export async function loadCashbookDay(
   tenantSlug: string,
   bookDate: string,
 ): Promise<CashbookDayView> {
-  const hours = (await fetchOpeningHoursForTenant(client, tenantSlug)) as TenantHourRow[]
+  const hours = (await fetchTenantFiscalOpeningHours(client, tenantSlug)) as TenantHourRow[]
   const bounds = getTenantBusinessDayBounds(bookDate, hours)
   const [orders, vatCtx, settingsRes, dayRes, moveRes, adjRes, auditRes] = await Promise.all([
     fetchOrders(client, tenantSlug, bounds.startUTC, bounds.endUTC, true),
@@ -152,9 +152,10 @@ export async function loadCashbookDay(
   ])
 
   const storageReady = !missingTable(dayRes.error) && !missingTable(moveRes.error)
-  const summary = summarizeCashbookOrders(orders as never, hours, bookDate)
+  const summary = summarizeCashbookOrders(orders as never, hours, bookDate, tenantSlug)
   const counting = (orders as Array<Record<string, unknown>>).filter((row) => {
-    if (!orderBelongsToCashbookDay(String(row.created_at || ''), bookDate, hours)) return false
+    if (!orderBelongsToCashbookDay(String(row.created_at || ''), bookDate, hours, tenantSlug))
+      return false
     return orderCountsTowardRevenueAndZReport(row as never)
   })
   const vatAgg = aggregateZReportVatForTenant(
@@ -634,7 +635,7 @@ export async function loadCashbookRange(
   options?: { withVat?: boolean },
 ): Promise<CashbookRangeRow[]> {
   const withVat = options?.withVat === true
-  const hours = (await fetchOpeningHoursForTenant(client, tenantSlug)) as TenantHourRow[]
+  const hours = (await fetchTenantFiscalOpeningHours(client, tenantSlug)) as TenantHourRow[]
   const start = getTenantBusinessDayBounds(fromDate, hours).startUTC
   const end = getTenantBusinessDayBounds(toDate, hours).endUTC
   const [orders, vatCtx, settingsRes, dayRes, moveRes, adjRes, closingRes] = await Promise.all([
@@ -689,7 +690,9 @@ export async function loadCashbookRange(
   }
   const ordersByDay = new Map<string, Record<string, unknown>[]>()
   for (const row of orders) {
-    const bookDay = businessDayForOrder(String(row.created_at || ''), hours)
+    const created = String(row.created_at || '')
+    const bookDay =
+      resolveTenantFiscalDay(tenantSlug, created, hours) ?? businessDayForOrder(created, hours)
     if (!bookDay || bookDay < fromDate || bookDay > toDate) continue
     const list = ordersByDay.get(bookDay) || []
     list.push(row)
@@ -704,7 +707,7 @@ export async function loadCashbookRange(
   }
   return dates.map((date) => {
     const dayOrders = ordersByDay.get(date) || []
-    const summary = summarizeCashbookOrders(dayOrders as never, hours, date)
+    const summary = summarizeCashbookOrders(dayOrders as never, hours, date, tenantSlug)
     const day = days.get(date)
     const movements = movesByDay.get(date) || []
     const outCents = movements.reduce((sum, m) => {
@@ -847,7 +850,7 @@ export async function setCashbookClosureChoice(
     }, { onConflict: 'tenant_slug,date' })
     if (saved.error) return { ok: false, error: 'Sluitingsdag opslaan mislukt.', status: 500 }
   }
-  const hours = (await fetchOpeningHoursForTenant(client, tenantSlug)) as TenantHourRow[]
+  const hours = (await fetchTenantFiscalOpeningHours(client, tenantSlug)) as TenantHourRow[]
   const closureChoice: CashbookClosureChoice = choice || (isWeeklyClosedDay(bookDate, hours) ? 'gesloten' : '')
   return { ok: true, closureChoice, closureDay: closureChoice !== '' }
 }

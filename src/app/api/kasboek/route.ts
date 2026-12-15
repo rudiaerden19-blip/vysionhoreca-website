@@ -15,7 +15,8 @@ import {
 } from '@/lib/cashbook-store'
 import { eurosToCents } from '@/lib/cashbook-calc'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
-import { fetchOpeningHoursForTenant, getCurrentBusinessDay } from '@/lib/tenant-business-day'
+import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
+import { getCurrentBusinessDay } from '@/lib/tenant-business-day'
 import { verifyTenantOrSuperAdmin } from '@/lib/verify-tenant-access'
 
 const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
   const client = getServerSupabaseClient()
   if (!client) return NextResponse.json({ error: 'Database niet beschikbaar' }, { status: 503 })
   if (pending) {
-    const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+    const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
     const today = getCurrentBusinessDay(new Date(), hours)
     const openDays = await loadPendingCloseDays(client, tenantSlug, today)
     return NextResponse.json(openDays)
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
   }
   let bookDate = date
   if (!DateSchema.safeParse(bookDate).success) {
-    const hours = await fetchOpeningHoursForTenant(client, tenantSlug)
+    const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
     bookDate = getCurrentBusinessDay(new Date(), hours)
   }
   const day = await loadCashbookDay(client, tenantSlug, bookDate)
