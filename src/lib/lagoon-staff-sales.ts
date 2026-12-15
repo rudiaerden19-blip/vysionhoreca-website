@@ -1,26 +1,64 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  addDaysToBelgiumYMD,
+  getBelgiumDateString,
+  getBelgiumTimeHM,
+  getBelgiumWeekdayMon0,
+} from '@/lib/belgium-date-bounds'
 import { lagoonStaffSalesScanBounds, staffSalesVisibleRange } from '@/lib/kassa-staff-sales-day'
-import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
+import { formatTimeShort, toMinutes } from '@/lib/opening-hours-window'
+import { overnightServiceClose, type TenantHourRow } from '@/lib/tenant-business-day'
 
 const PAGE = 1000
 
 /**
- * The Lagoon productie-uren (do–za avond tot ±02:00). Als Supabase op Vercel geen
- * openingsuren teruggeeft, blijft verkoop per medewerker op €0 — vandaar fallback.
+ * The Lagoon — Hub-avondshift (alleen dit scherm / API, geen andere tenants).
+ * Do–za: 18:00 t/m na middernacht (sluit ±02:00). Vrij–za stonden fout op 21:00 in fallback.
  */
 const LAGOON_STAFF_SALES_HOURS_FALLBACK: TenantHourRow[] = [
   { day_of_week: 0, is_open: false, open_time: '09:00', close_time: '22:00' },
   { day_of_week: 1, is_open: false, open_time: '09:00', close_time: '22:00' },
   { day_of_week: 2, is_open: false, open_time: '09:00', close_time: '22:00' },
-  { day_of_week: 3, is_open: true, open_time: '18:30', close_time: '02:00' },
-  { day_of_week: 4, is_open: true, open_time: '21:00', close_time: '02:00' },
-  { day_of_week: 5, is_open: true, open_time: '21:00', close_time: '02:00' },
+  { day_of_week: 3, is_open: true, open_time: '18:00', close_time: '02:00' },
+  { day_of_week: 4, is_open: true, open_time: '18:00', close_time: '02:00' },
+  { day_of_week: 5, is_open: true, open_time: '18:00', close_time: '02:00' },
   { day_of_week: 6, is_open: false, open_time: '09:00', close_time: '22:00' },
 ]
 
-/** Vaste Lagoon-uren voor dit scherm — geen DB (Vercel gaf anders €0 op sommige dagen). */
+/** Vaste Lagoon-uren voor verkoop per medewerker — niet uit DB (andere tenants ongewijzigd). */
 export function lagoonStaffSalesOpeningHours(_dbHours?: TenantHourRow[]): TenantHourRow[] {
   return LAGOON_STAFF_SALES_HOURS_FALLBACK
+}
+
+function lagoonHoursForYmd(ymd: string, hours: TenantHourRow[]): TenantHourRow | undefined {
+  const [y, m, d] = ymd.split('-').map(Number)
+  const dow = getBelgiumWeekdayMon0(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
+  return hours.find((h) => h.day_of_week === dow)
+}
+
+/**
+ * Eén shift-label per bon: [datum D 18:00, D+1 sluiting) + spill vóór sluiting → D.
+ * Geen brede UTC-vensters (die twee avonden op één dag konden optellen).
+ */
+export function lagoonStaffSalesBusinessDay(createdAt: string, hours = lagoonStaffSalesOpeningHours()): string | null {
+  const t = new Date(createdAt)
+  if (Number.isNaN(t.getTime())) return null
+  const ymd = getBelgiumDateString(t)
+  const minutes = toMinutes(getBelgiumTimeHM(t))
+
+  const prev = addDaysToBelgiumYMD(ymd, -1)
+  const prevClose = overnightServiceClose(lagoonHoursForYmd(prev, hours))
+  if (prevClose && minutes < toMinutes(prevClose)) {
+    return prev
+  }
+
+  const today = lagoonHoursForYmd(ymd, hours)
+  if (today?.is_open && today.open_time) {
+    const openMin = toMinutes(formatTimeShort(today.open_time))
+    if (minutes >= openMin) return ymd
+  }
+
+  return null
 }
 
 export type LagoonStaffSalesOrderRow = {
@@ -29,30 +67,20 @@ export type LagoonStaffSalesOrderRow = {
   total?: number | null
 }
 
-/**
- * Zelfde shift-UTC-venster als Z-rapport / kasboek (getTenantBusinessDayBounds).
- * Geen losse businessDay-filter meer — die gaf op productie halve of €0 dagen.
- */
 export function lagoonStaffSalesOrdersForDate<T extends LagoonStaffSalesOrderRow>(
   rows: T[],
   dateYmd: string,
-  dbHours: TenantHourRow[],
+  _dbHours: TenantHourRow[],
 ): T[] {
   const hours = lagoonStaffSalesOpeningHours()
-  const { startUTC, endUTC } = getTenantBusinessDayBounds(dateYmd, hours)
-  const startMs = new Date(startUTC).getTime()
-  const endMs = new Date(endUTC).getTime()
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs > endMs) return []
-
   return rows.filter((row) => {
     const stamp = String(row.created_at ?? '').trim()
     if (!stamp) return false
-    const t = new Date(stamp).getTime()
-    return Number.isFinite(t) && t >= startMs && t <= endMs
+    return lagoonStaffSalesBusinessDay(stamp, hours) === dateYmd
   })
 }
 
-/** 30 dagen betaalde Lagoon-bonnen met verkoper — één pool, geen per-dag SQL-filter (productie-bug). */
+/** 30 dagen betaalde Lagoon-bonnen met verkoper — één pool, geen per-dag SQL-filter. */
 export async function fetchLagoonPaidStaffOrderPool(
   supabase: SupabaseClient,
   tenantSlug: string,

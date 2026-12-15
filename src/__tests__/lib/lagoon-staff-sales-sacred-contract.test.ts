@@ -4,6 +4,7 @@
 import fs from 'fs'
 import path from 'path'
 import {
+  lagoonStaffSalesBusinessDay,
   lagoonStaffSalesOpeningHours,
   lagoonStaffSalesOrdersForDate,
 } from '@/lib/lagoon-staff-sales'
@@ -23,8 +24,13 @@ describe('The Lagoon verkoop per medewerker sacred contract', () => {
     expect(route).not.toContain('lagoonOrderOnStaffSalesDate')
   })
 
-  it('telt avond + na middernacht via shift-UTC-venster (lege DB-uren → fallback)', () => {
+  it('Hub-shift 18:00: avond + na middernacht t/m sluiting op één dag', () => {
     const hours = lagoonStaffSalesOpeningHours([])
+    expect(hours.find((h) => h.day_of_week === 4)?.open_time).toBe('18:00')
+  expect(lagoonStaffSalesBusinessDay('2026-12-05T22:00:00.000+01:00', hours)).toBe('2026-12-05')
+  expect(lagoonStaffSalesBusinessDay('2026-12-06T01:30:00.000+01:00', hours)).toBe('2026-12-05')
+  expect(lagoonStaffSalesBusinessDay('2026-12-06T03:00:00.000+01:00', hours)).toBe(null)
+
     const evening = '2026-12-04T20:30:00.000Z'
     const afterMidnight = '2026-12-05T00:45:00.000Z'
     const rows = [
