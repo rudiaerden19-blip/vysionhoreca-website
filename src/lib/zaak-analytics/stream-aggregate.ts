@@ -5,10 +5,14 @@ import {
 } from '@/lib/admin-api-order-helpers'
 import {
   addDaysToBelgiumYMD,
-  getBelgiumDateString,
   getBelgiumTimeHM,
-  getBelgiumWeekdayMon0,
 } from '@/lib/belgium-date-bounds'
+import {
+  zaakAnalyticsFiscalDayForOrder,
+  zaakAnalyticsFiscalWeekdayMon0,
+  zaakAnalyticsOrderInFiscalRange,
+} from '@/lib/zaak-analytics/fiscal-scope'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
 import type { ZaakAnalyticsInterval, ZaakAnalyticsYmdRange } from '@/lib/zaak-analytics/period'
 import {
   zaakAnalyticsMonthBucketLabel,
@@ -21,7 +25,6 @@ import {
   type ZaakAnalyticsPeriodMetrics,
   type ZaakAnalyticsTopRow,
 } from '@/lib/zaak-analytics/metrics'
-import { zaakAnalyticsOrderInYmdRange } from '@/lib/zaak-analytics/period'
 import type { ZaakAnalyticsServerBundle } from '@/lib/zaak-analytics/server-bundle'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -100,12 +103,6 @@ function finalizeMetrics(acc: MetricsAcc): ZaakAnalyticsPeriodMetrics {
     unpaidStartAmount: 0,
     unpaidStartOrders: 0,
   }
-}
-
-function passesWeekdayFilter(createdAt: string | null | undefined, weekdays: number[] | null): boolean {
-  if (!weekdays || weekdays.length === 0 || weekdays.length >= 7) return true
-  const wd = getBelgiumWeekdayMon0(new Date(createdAt || ''))
-  return weekdays.includes(wd)
 }
 
 function weekBucketStart(
@@ -233,6 +230,8 @@ function buildSeriesFromMaps(
 }
 
 export class ZaakAnalyticsStreamAggregator {
+  private readonly tenantSlug: string
+  private readonly openingHours: TenantHourRow[]
   private readonly range: ZaakAnalyticsYmdRange
   private readonly compareRange: ZaakAnalyticsYmdRange | null
   private readonly interval: ZaakAnalyticsInterval
@@ -242,7 +241,7 @@ export class ZaakAnalyticsStreamAggregator {
   private currentAcc = emptyMetricsAcc()
   private previousAcc = emptyMetricsAcc()
   private readonly dow = new Array(7).fill(0) as number[]
-  private readonly hours = new Array(24).fill(0) as number[]
+  private readonly hourTotals = new Array(24).fill(0) as number[]
   private readonly orderProfiles = new Map<string, number>()
 
   private readonly seriesCur = new Map<string, number>()
@@ -251,11 +250,15 @@ export class ZaakAnalyticsStreamAggregator {
   private readonly seriesPrevHours = new Array(24).fill(0) as number[]
 
   constructor(
+    tenantSlug: string,
+    hours: TenantHourRow[],
     range: ZaakAnalyticsYmdRange,
     compareRange: ZaakAnalyticsYmdRange | null,
     interval: ZaakAnalyticsInterval,
     weekdays: number[] | null,
   ) {
+    this.tenantSlug = tenantSlug
+    this.openingHours = hours
     this.range = range
     this.compareRange = compareRange
     this.interval = interval
@@ -266,29 +269,45 @@ export class ZaakAnalyticsStreamAggregator {
   ingest(raw: Record<string, unknown>): void {
     const o = raw as unknown as Order
     if (!orderCountsTowardRevenueAndZReport(o)) return
-    if (!passesWeekdayFilter(o.created_at, this.weekdays)) return
+
+    const created = String(o.created_at || '')
+    const fiscal = zaakAnalyticsFiscalDayForOrder(this.tenantSlug, created, this.openingHours)
+    if (!fiscal) return
 
     const total = Number(o.total) || 0
-    const ymd = getBelgiumDateString(new Date(o.created_at || ''))
 
-    const inCurrent = zaakAnalyticsOrderInYmdRange(o.created_at, this.range)
+    const inCurrent = zaakAnalyticsOrderInFiscalRange(
+      o,
+      this.tenantSlug,
+      this.openingHours,
+      this.range,
+      this.weekdays,
+    )
     const inPrevious =
-      this.compareRange != null && zaakAnalyticsOrderInYmdRange(o.created_at, this.compareRange)
+      this.compareRange != null &&
+      zaakAnalyticsOrderInFiscalRange(
+        o,
+        this.tenantSlug,
+        this.openingHours,
+        this.compareRange,
+        this.weekdays,
+      )
 
     if (inCurrent) {
       ingestMetrics(this.currentAcc, o)
-      const wd = getBelgiumWeekdayMon0(new Date(o.created_at || ''))
+      const wd = zaakAnalyticsFiscalWeekdayMon0(fiscal)
       this.dow[wd] += total
-      const h = hourBucket(getBelgiumTimeHM(new Date(o.created_at || '')))
-      this.hours[h] += total
+      const h = hourBucket(getBelgiumTimeHM(new Date(created)))
+      this.hourTotals[h] += total
       const pk = zaakAnalyticsOrderTypeKey(o.order_type)
       this.orderProfiles.set(pk, (this.orderProfiles.get(pk) ?? 0) + total)
-      this.addSeriesCurrent(total, ymd, o.created_at)
+      this.addSeriesCurrent(total, fiscal, created)
     }
 
     if (inPrevious && this.compareRange) {
       ingestMetrics(this.previousAcc, o)
-      this.addSeriesPrevious(total, ymd, o.created_at)
+      const fiscalPrev = fiscal
+      this.addSeriesPrevious(total, fiscalPrev, created)
     }
   }
 
@@ -351,7 +370,7 @@ export class ZaakAnalyticsStreamAggregator {
         this.seriesPrevHours,
       ),
       dow: this.dow.map(round2),
-      hours: this.hours.map(round2),
+      hours: this.hourTotals.map(round2),
       orderProfiles,
     }
   }

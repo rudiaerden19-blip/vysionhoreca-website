@@ -18,6 +18,11 @@ import {
   zaakAnalyticsDaysInclusive,
   zaakAnalyticsOrderInYmdRange,
 } from '@/lib/zaak-analytics/period'
+import {
+  zaakAnalyticsFiscalWeekdayMon0,
+  zaakAnalyticsOrderInFiscalRange,
+} from '@/lib/zaak-analytics/fiscal-scope'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
 
 export type ZaakAnalyticsPeriodMetrics = {
   grossSales: number
@@ -60,7 +65,13 @@ export function zaakAnalyticsFilterOrders(
   orders: Order[],
   range: ZaakAnalyticsYmdRange,
   weekdays: number[] | null,
+  fiscal?: { tenantSlug: string; hours: TenantHourRow[] },
 ): Order[] {
+  if (fiscal) {
+    return orders.filter((o) =>
+      zaakAnalyticsOrderInFiscalRange(o, fiscal.tenantSlug, fiscal.hours, range, weekdays),
+    )
+  }
   return orders.filter((o) => {
     if (!orderCountsTowardRevenueAndZReport(o)) return false
     if (!zaakAnalyticsOrderInYmdRange(o.created_at, range)) return false

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
 import { streamOmzetOverviewOrdersServer } from '@/lib/omzet-overview-server-fetch'
 import type { ZaakAnalyticsInterval, ZaakAnalyticsYmdRange } from '@/lib/zaak-analytics/period'
 import {
@@ -29,13 +30,21 @@ export async function loadZaakAnalyticsServerBundle(
   interval: ZaakAnalyticsInterval,
   weekdays: number[] | null,
 ): Promise<ZaakAnalyticsServerBundle> {
-  const primaryUtc = zaakAnalyticsRangeToUtc(range)
-  const compareUtc = compareRange ? zaakAnalyticsRangeToUtc(compareRange) : null
+  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
+  const primaryUtc = zaakAnalyticsRangeToUtc(range, hours)
+  const compareUtc = compareRange ? zaakAnalyticsRangeToUtc(compareRange, hours) : null
   const fetchUtc = compareUtc
     ? zaakAnalyticsUnionUtc(primaryUtc, compareUtc)
     : primaryUtc
 
-  const agg = new ZaakAnalyticsStreamAggregator(range, compareRange, interval, weekdays)
+  const agg = new ZaakAnalyticsStreamAggregator(
+    tenantSlug,
+    hours,
+    range,
+    compareRange,
+    interval,
+    weekdays,
+  )
   await streamOmzetOverviewOrdersServer(
     client,
     tenantSlug,

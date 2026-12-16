@@ -4,6 +4,7 @@ import {
   getBelgiumWeekdayMon0,
   getDateBoundsForBelgium,
 } from '@/lib/belgium-date-bounds'
+import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
 
 export type ZaakAnalyticsDatePreset =
   | 'custom'
@@ -144,10 +145,19 @@ export function zaakAnalyticsResolvePreset(
   return { startYmd: addDaysToBelgiumYMD(today, -6), endYmd: today }
 }
 
-export function zaakAnalyticsRangeToUtc(range: ZaakAnalyticsYmdRange): {
+export function zaakAnalyticsRangeToUtc(
+  range: ZaakAnalyticsYmdRange,
+  hours: TenantHourRow[] = [],
+): {
   startUTC: string
   endUTC: string
 } {
+  if (hours.length > 0) {
+    return {
+      startUTC: getTenantBusinessDayBounds(range.startYmd, hours).startUTC,
+      endUTC: getTenantBusinessDayBounds(range.endYmd, hours).endUTC,
+    }
+  }
   const startUTC = getDateBoundsForBelgium(range.startYmd).startUTC
   const endUTC = getDateBoundsForBelgium(range.endYmd).endUTC
   return { startUTC, endUTC }

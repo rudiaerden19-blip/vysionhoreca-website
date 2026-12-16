@@ -339,6 +339,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
               <p className="text-sm text-[#6b7280]">
                 {t('zaakAnalytics.charts.updated').replace('{time}', updatedLabel)}
               </p>
+              <p className="mt-1 text-xs text-[#9ca3af]">{t('zaakAnalytics.fiscalPeriodNote')}</p>
             </div>
             <span className="rounded-full border border-[#e5e7eb] bg-white px-3 py-1.5 text-sm text-[#374151] shadow-sm">
               {t('zaakAnalytics.charts.grossTitle')} ▾

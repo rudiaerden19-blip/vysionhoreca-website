@@ -31,7 +31,7 @@ describe('ZaakAnalyticsStreamAggregator', () => {
       order({ created_at: '2025-03-01T10:00:00Z', total: 5 }),
     ]
 
-    const agg = new ZaakAnalyticsStreamAggregator(range, compareRange, 'day', null)
+    const agg = new ZaakAnalyticsStreamAggregator('demo-frituur', [], range, compareRange, 'day', null)
     for (const o of orders) {
       agg.ingest(o as unknown as Record<string, unknown>)
     }
