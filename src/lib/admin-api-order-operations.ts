@@ -47,6 +47,37 @@ const ANALYTICS_ORDER_STATUS_EXCLUDE =
  * Haalt alle orders voor tenant binnen [startUTC, endUTC] op (stabiele sortering voor range-paginatie).
  * Gebruikt voor maandrapport en Z-herberekening — voorkomt stilzwijgend afsnijden na 1000 orders.
  */
+export type ForEachOrdersInCreatedAtRangeOptions = {
+  /** Parallelle pagina’s (aggregatie moet commutatief zijn). Verkooprapport: 5. */
+  concurrentPages?: number
+}
+
+async function fetchOrdersPageInCreatedAtRange(
+  client: SupabaseClient,
+  tenantSlug: string,
+  startUTC: string,
+  endUTC: string,
+  selectColumns: string,
+  rangeFrom: number,
+): Promise<Record<string, unknown>[]> {
+  const { data, error } = await client
+    .from('orders')
+    .select(selectColumns)
+    .eq('tenant_slug', tenantSlug)
+    .gte('created_at', startUTC)
+    .lte('created_at', endUTC)
+    .not('status', 'in', ANALYTICS_ORDER_STATUS_EXCLUDE)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
+    .range(rangeFrom, rangeFrom + ORDERS_ANALYTICS_PAGE_SIZE - 1)
+
+  if (error) {
+    console.error('fetchOrdersPageInCreatedAtRange:', error)
+    return []
+  }
+  return (data || []) as unknown as Record<string, unknown>[]
+}
+
 /** Pagina bonnen binnen het venster; geen alles-in-geheugen array. */
 export async function forEachOrdersInCreatedAtRange(
   client: SupabaseClient,
@@ -55,29 +86,56 @@ export async function forEachOrdersInCreatedAtRange(
   endUTC: string,
   selectColumns: string,
   onPage: (chunk: Record<string, unknown>[]) => void | Promise<void>,
+  options?: ForEachOrdersInCreatedAtRangeOptions,
 ): Promise<void> {
-  let from = 0
-  for (let page = 0; page < ORDERS_ANALYTICS_MAX_PAGES; page++) {
-    const { data, error } = await client
-      .from('orders')
-      .select(selectColumns)
-      .eq('tenant_slug', tenantSlug)
-      .gte('created_at', startUTC)
-      .lte('created_at', endUTC)
-      .not('status', 'in', ANALYTICS_ORDER_STATUS_EXCLUDE)
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, from + ORDERS_ANALYTICS_PAGE_SIZE - 1)
+  const concurrent = Math.max(1, Math.min(8, options?.concurrentPages ?? 1))
 
-    if (error) {
-      console.error('forEachOrdersInCreatedAtRange:', error)
-      break
+  if (concurrent === 1) {
+    let from = 0
+    for (let page = 0; page < ORDERS_ANALYTICS_MAX_PAGES; page++) {
+      const chunk = await fetchOrdersPageInCreatedAtRange(
+        client,
+        tenantSlug,
+        startUTC,
+        endUTC,
+        selectColumns,
+        from,
+      )
+      if (chunk.length === 0) break
+      await onPage(chunk)
+      if (chunk.length < ORDERS_ANALYTICS_PAGE_SIZE) break
+      from += ORDERS_ANALYTICS_PAGE_SIZE
     }
-    const chunk = (data || []) as unknown as Record<string, unknown>[]
-    if (chunk.length === 0) break
-    await onPage(chunk)
-    if (chunk.length < ORDERS_ANALYTICS_PAGE_SIZE) break
-    from += ORDERS_ANALYTICS_PAGE_SIZE
+    return
+  }
+
+  let rangeFrom = 0
+  for (let wave = 0; wave < ORDERS_ANALYTICS_MAX_PAGES; wave += concurrent) {
+    const offsets = Array.from({ length: concurrent }, (_, i) => rangeFrom + i * ORDERS_ANALYTICS_PAGE_SIZE)
+    const pages = await Promise.all(
+      offsets.map((off) =>
+        fetchOrdersPageInCreatedAtRange(
+          client,
+          tenantSlug,
+          startUTC,
+          endUTC,
+          selectColumns,
+          off,
+        ),
+      ),
+    )
+
+    let sawData = false
+    for (const chunk of pages) {
+      if (chunk.length === 0) continue
+      sawData = true
+      await onPage(chunk)
+    }
+    if (!sawData) break
+
+    const last = pages[pages.length - 1]
+    if (!last || last.length < ORDERS_ANALYTICS_PAGE_SIZE) break
+    rangeFrom += concurrent * ORDERS_ANALYTICS_PAGE_SIZE
   }
 }
 

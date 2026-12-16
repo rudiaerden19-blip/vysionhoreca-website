@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { forEachOrdersInCreatedAtRange } from '@/lib/admin-api-order-operations'
-import type { Order } from '@/lib/admin-api-order-helpers'
+import { forEachSalesReportOrders } from '@/lib/sales-report/fetch-orders'
 import { getTenantBusinessDayBounds } from '@/lib/tenant-business-day'
 import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
@@ -12,8 +11,8 @@ import {
 } from '@/lib/sales-report/aggregate'
 import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
 
-const SALES_REPORT_ORDER_COLUMNS =
-  'id, total, order_type, status, payment_status, payment_method, payment_split_cash, payment_split_card, items, created_at, kassa_staff_id'
+/** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
+const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 5
 
 async function fetchMenuProducts(
   client: SupabaseClient,
@@ -90,15 +89,13 @@ export async function loadSalesReportPayload(
     vatCtx,
   )
 
-  await forEachOrdersInCreatedAtRange(
+  await forEachSalesReportOrders(
     client,
     tenantSlug,
     start,
     end,
-    SALES_REPORT_ORDER_COLUMNS,
-    (chunk) => {
-      for (const raw of chunk) acc.ingestOrder(raw as unknown as Order)
-    },
+    (order) => acc.ingestOrder(order),
+    { concurrentPages: SALES_REPORT_ORDER_PAGE_CONCURRENCY },
   )
 
   const payload = acc.finalize()

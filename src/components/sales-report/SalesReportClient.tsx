@@ -432,12 +432,17 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         <div className="mt-6 rounded-sm border border-[#e5e7eb] bg-white pb-6 shadow-sm print:border-0 print:shadow-none">
           {error ? (
             <p className="px-4 py-8 text-sm text-red-600">{error}</p>
-          ) : loading ? (
+          ) : loading && !data ? (
             <p className="px-4 py-12 text-sm text-[#6b7280]">
               {from !== to ? t('salesReport.loadingLongPeriod') : t('salesReport.loading')}
             </p>
           ) : (
             <>
+              {loading ? (
+                <p className="border-b border-[#e5e7eb] bg-[#fffbeb] px-4 py-2 text-sm text-[#92400e]">
+                  {from !== to ? t('salesReport.loadingLongPeriod') : t('salesReport.loading')}
+                </p>
+              ) : null}
               <div className="overflow-x-auto pb-2">
                 <table className="w-full min-w-[1020px] border-collapse text-sm">
                   <thead>
