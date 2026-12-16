@@ -24,6 +24,35 @@ import {
 /** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
 const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 8
 
+async function fetchTenantSettingsForSalesReport(
+  client: SupabaseClient,
+  tenantSlug: string,
+): Promise<{
+  data: {
+    btw_percentage?: number
+    business_name?: string
+    kassa_jeton_black_cents?: number
+    kassa_jeton_white_cents?: number
+  } | null
+}> {
+  const full = await client
+    .from('tenant_settings')
+    .select(
+      'btw_percentage, business_name, kassa_jeton_black_cents, kassa_jeton_white_cents',
+    )
+    .eq('tenant_slug', tenantSlug)
+    .maybeSingle()
+  if (!full.error) return { data: full.data as typeof full.data }
+  const msg = full.error.message?.toLowerCase() ?? ''
+  if (!msg.includes('column') && !msg.includes('schema cache')) return { data: null }
+  const basic = await client
+    .from('tenant_settings')
+    .select('btw_percentage, business_name')
+    .eq('tenant_slug', tenantSlug)
+    .maybeSingle()
+  return { data: basic.data as typeof basic.data }
+}
+
 async function fetchMenuProducts(
   client: SupabaseClient,
   tenantSlug: string,
@@ -68,34 +97,24 @@ export async function loadSalesReportPayload(
   tenantSlug: string,
   query: SalesReportQuery,
 ): Promise<SalesReportPayload> {
-  const [hours, products, categories, settings, vatCtx] = await Promise.all([
+  const [hours, products, categories, settingsResult, vatCtx] = await Promise.all([
     fetchTenantFiscalOpeningHours(client, tenantSlug),
     fetchMenuProducts(client, tenantSlug),
     fetchMenuCategories(client, tenantSlug),
-    client
-      .from('tenant_settings')
-      .select(
-        'btw_percentage, business_name, kassa_jeton_black_cents, kassa_jeton_white_cents',
-      )
-      .eq('tenant_slug', tenantSlug)
-      .maybeSingle(),
+    fetchTenantSettingsForSalesReport(client, tenantSlug),
     fetchZReportVatContextFromSupabase(client, tenantSlug),
   ])
 
   const start = getTenantBusinessDayBounds(query.from, hours).startUTC
   const end = getTenantBusinessDayBounds(query.to, hours).endUTC
 
+  const settingsData = settingsResult.data
+
   const defaultBtw = resolveTenantBtwPercentage(
     tenantSlug,
-    (settings.data as { btw_percentage?: number } | null)?.btw_percentage,
+    settingsData?.btw_percentage,
     6,
   )
-
-  const settingsData = settings.data as {
-    business_name?: string
-    kassa_jeton_black_cents?: number
-    kassa_jeton_white_cents?: number
-  } | null
 
   const finishPayload = (payload: SalesReportPayload): SalesReportPayload => {
     const denoms = salesReportJetonDenominationsFromSettings(

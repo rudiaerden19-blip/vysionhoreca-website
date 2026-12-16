@@ -162,13 +162,15 @@ export function OmzetPaymentsPanel({
   ])
 
   const paymentsData = useMemo(() => {
+    if (usesShared && !sharedOrders?.hoursReady) return []
+    const hours = openingHours ?? []
     if (paymentPeriod === 'month') {
       return buildOmzetPaymentsMonthRows(
         orders,
         selectedMonth.getFullYear(),
         selectedMonth.getMonth(),
         tenantSlug,
-        openingHours,
+        hours,
         jetonDenoms,
       )
     }
@@ -176,7 +178,7 @@ export function OmzetPaymentsPanel({
       orders,
       selectedYear,
       tenantSlug,
-      openingHours,
+      hours,
       jetonDenoms,
     )
   }, [
@@ -187,6 +189,8 @@ export function OmzetPaymentsPanel({
     tenantSlug,
     openingHours,
     jetonDenoms,
+    usesShared,
+    sharedOrders?.hoursReady,
   ])
 
   const periodTotals = useMemo(() => sumOmzetPaymentRows(paymentsData), [paymentsData])

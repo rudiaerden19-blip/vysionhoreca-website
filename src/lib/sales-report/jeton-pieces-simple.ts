@@ -4,6 +4,6 @@
  */
 export function salesReportJetonPiecesFromEuro(totalEuro: number): number {
   const cents = Math.round((Number(totalEuro) || 0) * 100)
-  if (cents <= 0) return 0
+  if (!Number.isFinite(cents) || cents <= 0) return 0
   return Math.floor(cents / 300)
 }

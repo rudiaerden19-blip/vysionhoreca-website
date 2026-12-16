@@ -68,15 +68,19 @@ export function overnightServiceClose(hours?: TenantHourRow): string | null {
   return null
 }
 
-export function businessDayForOrder(createdAt: string, hours: TenantHourRow[]): string | null {
+export function businessDayForOrder(
+  createdAt: string,
+  hours: TenantHourRow[] | null | undefined,
+): string | null {
   const t = new Date(createdAt)
   if (Number.isNaN(t.getTime())) return null
   const ymd = getBelgiumDateString(t)
-  if (!hours.length) return ymd
+  const safeHours = hours ?? []
+  if (!safeHours.length) return ymd
 
   const hm = getBelgiumTimeHM(t)
   const prev = addDaysToBelgiumYMD(ymd, -1)
-  const close = overnightServiceClose(hoursForYmd(prev, hours))
+  const close = overnightServiceClose(hoursForYmd(prev, safeHours))
   if (close && toMinutes(hm) < toMinutes(close)) return prev
   return ymd
 }
