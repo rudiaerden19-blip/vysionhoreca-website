@@ -111,9 +111,6 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
   const header = [
     'Periode',
     'Groep',
-    '% brutoverkopen',
-    '% bestellingen',
-    '% verkopen',
     'Verkoop',
     'Brutoverkopen',
     'Nettoverkopen',
@@ -129,9 +126,6 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
       [
         row.periodKey ?? '',
         row.label,
-        row.pctGrossShare.toFixed(2).replace('.', ','),
-        row.pctOrders.toFixed(2).replace('.', ','),
-        row.pctQuantity.toFixed(2).replace('.', ','),
         row.salesIncl.toFixed(2).replace('.', ','),
         row.grossIncl.toFixed(2).replace('.', ','),
         row.netExcl.toFixed(2).replace('.', ','),

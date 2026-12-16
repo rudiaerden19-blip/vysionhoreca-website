@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
-import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
+import { formatSalesReportEuro } from '@/lib/sales-report/format'
 import {
   formatMenuProductCostDraft,
   parseMenuProductCostPrice,
@@ -25,9 +25,6 @@ import { useLanguage } from '@/i18n'
 
 type ColumnId =
   | 'label'
-  | 'pctGross'
-  | 'pctOrders'
-  | 'pctSales'
   | 'sales'
   | 'gross'
   | 'net'
@@ -71,9 +68,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [showColumnMenu, setShowColumnMenu] = useState(false)
   const [columns, setColumns] = useState<Record<ColumnId, boolean>>({
     label: true,
-    pctGross: true,
-    pctOrders: true,
-    pctSales: true,
     sales: true,
     gross: true,
     net: true,
@@ -170,12 +164,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       switch (sortKey) {
         case 'label':
           return row.label.toLowerCase()
-        case 'pctGross':
-          return row.pctGrossShare
-        case 'pctOrders':
-          return row.pctOrders
-        case 'pctSales':
-          return row.pctQuantity
         case 'sales':
           return row.salesIncl
         case 'gross':
@@ -367,7 +355,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           ) : (
             <>
               <div className="overflow-x-auto pb-2">
-                <table className="w-full min-w-[1320px] border-collapse text-sm">
+                <table className="w-full min-w-[1020px] border-collapse text-sm">
                   <thead>
                     <tr className="bg-[#f9fafb] text-left text-[#374151]">
                       <Th
@@ -379,30 +367,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         sortable
                         onSort={() => toggleSort('label')}
                       />
-                      {columns.pctGross ? (
-                        <Th
-                          label={t('salesReport.cols.pctGross')}
-                          sortable
-                          align="right"
-                          onSort={() => toggleSort('pctGross')}
-                        />
-                      ) : null}
-                      {columns.pctOrders ? (
-                        <Th
-                          label={t('salesReport.cols.pctOrders')}
-                          sortable
-                          align="right"
-                          onSort={() => toggleSort('pctOrders')}
-                        />
-                      ) : null}
-                      {columns.pctSales ? (
-                        <Th
-                          label={t('salesReport.cols.pctSales')}
-                          sortable
-                          align="right"
-                          onSort={() => toggleSort('pctSales')}
-                        />
-                      ) : null}
                       {columns.sales ? (
                         <Th
                           label={t('salesReport.cols.sales')}
@@ -463,15 +427,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                     {sortedRows.map((row) => (
                       <tr key={row.key} className="border-b border-[#f3f4f6] text-[#111827]">
                         <td className="px-4 py-3 font-normal">{row.label}</td>
-                        {columns.pctGross ? (
-                          <td className="px-4 py-3 text-right">{formatSalesReportPct(row.pctGrossShare)}</td>
-                        ) : null}
-                        {columns.pctOrders ? (
-                          <td className="px-4 py-3 text-right">{formatSalesReportPct(row.pctOrders)}</td>
-                        ) : null}
-                        {columns.pctSales ? (
-                          <td className="px-4 py-3 text-right">{formatSalesReportPct(row.pctQuantity)}</td>
-                        ) : null}
                         {columns.sales ? (
                           <td className="px-4 py-3 text-right">{formatSalesReportEuro(row.salesIncl)}</td>
                         ) : null}
@@ -528,21 +483,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                     {data?.totals ? (
                       <tr className="border-t border-[#e5e7eb] bg-[#fafafa] font-semibold">
                         <td className="px-4 py-3">{data.totals.label}</td>
-                        {columns.pctGross ? (
-                          <td className="px-4 py-3 text-right">
-                            {formatSalesReportPct(data.totals.pctGrossShare)}
-                          </td>
-                        ) : null}
-                        {columns.pctOrders ? (
-                          <td className="px-4 py-3 text-right">
-                            {formatSalesReportPct(data.totals.pctOrders)}
-                          </td>
-                        ) : null}
-                        {columns.pctSales ? (
-                          <td className="px-4 py-3 text-right">
-                            {formatSalesReportPct(data.totals.pctQuantity)}
-                          </td>
-                        ) : null}
                         {columns.sales ? (
                           <td className="px-4 py-3 text-right">
                             {formatSalesReportEuro(data.totals.salesIncl)}
@@ -746,9 +686,6 @@ function ColumnMenu({
   onClose: () => void
 }) {
   const entries: { id: ColumnId; label: string; productOnly?: boolean }[] = [
-    { id: 'pctGross', label: t('salesReport.cols.pctGross') },
-    { id: 'pctOrders', label: t('salesReport.cols.pctOrders') },
-    { id: 'pctSales', label: t('salesReport.cols.pctSales') },
     { id: 'sales', label: t('salesReport.cols.sales') },
     { id: 'gross', label: t('salesReport.cols.gross') },
     { id: 'net', label: t('salesReport.cols.net') },
