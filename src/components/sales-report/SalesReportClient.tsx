@@ -34,7 +34,7 @@ type SortKey = ColumnId
 type SortDir = 'asc' | 'desc'
 
 const DIMENSION_TABS: { id: SalesReportDimension; ready: boolean }[] = [
-  { id: 'revenue_groups', ready: true },
+  { id: 'products', ready: true },
   { id: 'statistics_groups', ready: false },
   { id: 'order_profiles', ready: false },
   { id: 'floor_plans', ready: false },
@@ -42,7 +42,7 @@ const DIMENSION_TABS: { id: SalesReportDimension; ready: boolean }[] = [
   { id: 'devices', ready: false },
   { id: 'payments', ready: false },
   { id: 'shifts', ready: false },
-  { id: 'products', ready: true },
+  { id: 'revenue_groups', ready: false },
 ]
 
 type StaffOption = { id: string; name: string }
@@ -53,7 +53,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [periodLabel] = useState(periodRangeForPreset('ytd', today).label)
   const [rangeFrom, setRangeFrom] = useState(periodRangeForPreset('ytd', today).from)
   const [rangeTo, setRangeTo] = useState(periodRangeForPreset('ytd', today).to)
-  const [dimension, setDimension] = useState<SalesReportDimension>('revenue_groups')
+  const [dimension, setDimension] = useState<SalesReportDimension>('products')
   const [vatFilter, setVatFilter] = useState<SalesReportVatFilter>('all')
   const [staffId, setStaffId] = useState<string>('all')
   const [weekday, setWeekday] = useState<string>('all')
@@ -251,8 +251,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   }
 
   const showProductCols = dimension === 'products'
-  const showQuantityCol =
-    dimension === 'products' || dimension === 'revenue_groups'
+  const showQuantityCol = dimension === 'products'
 
   return (
     <div className="sales-report-page min-h-full bg-[#f3f4f6] px-4 py-5 sm:px-8 sm:py-7 print:bg-white print:px-2">

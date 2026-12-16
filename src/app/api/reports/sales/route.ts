@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   const from = sp.get('from') || ''
   const to = sp.get('to') || ''
   const format = sp.get('format') || 'json'
-  const dimension = (sp.get('dimension') || 'revenue_groups') as SalesReportDimension
+  const dimension = (sp.get('dimension') || 'products') as SalesReportDimension
   const vatFilter = (sp.get('vat') || 'all') as SalesReportVatFilter
   const staffId = sp.get('staffId') || null
   const timeGrain = (sp.get('timeGrain') || 'total') as 'total' | 'day' | 'month'
