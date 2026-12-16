@@ -164,8 +164,6 @@ function buildVatSubtotals(
   const acc = new Map<number, SalesReportVatSubtotal>()
 
   for (const order of orders) {
-    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
-
     const orderType = normalizeOrderTypeForVat(order.order_type)
     for (const raw of parseItems((order as { items?: unknown }).items)) {
       if (!raw || typeof raw !== 'object') continue
@@ -213,11 +211,13 @@ export function buildSalesReport(
   }
 
   const grain = query.timeGrain ?? 'total'
+  const scopedOrders = orders.filter((order) =>
+    salesReportOrderInPeriod(order, tenantSlug, hours, query),
+  )
   const buckets = new Map<string, LineBucket>()
   const orderIdsGlobal = new Set<string>()
 
-  for (const order of orders) {
-    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
+  for (const order of scopedOrders) {
     const created = String(order.created_at || '')
     const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)!
     const orderId = String(order.id || created)
@@ -374,7 +374,7 @@ export function buildSalesReport(
   }
 
   const vatSubtotals = buildVatSubtotals(
-    orders,
+    scopedOrders,
     tenantSlug,
     hours,
     query,
@@ -382,7 +382,7 @@ export function buildSalesReport(
     vatCtx,
   )
 
-  const paymentSummary = buildSalesReportPaymentSummary(orders, tenantSlug, hours, query)
+  const paymentSummary = buildSalesReportPaymentSummary(scopedOrders, tenantSlug, hours, query)
 
   return {
     rows,

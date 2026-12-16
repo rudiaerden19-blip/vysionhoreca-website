@@ -142,6 +142,17 @@ export function salesReportPdfLayout(
   return { fontSize, rowHeight, scale }
 }
 
+const SINGLE_PAGE_ROW_LIMIT = 34
+
+function assignColumnWidths(columns: PdfColumn[], tableWidth: number, productsMode: boolean) {
+  const ratios = productsMode
+    ? [0.26, 0.11, 0.11, 0.09, 0.09, 0.09, 0.09, 0.08]
+    : [0.42, 0.2, 0.2, 0.18]
+  for (let i = 0; i < columns.length; i += 1) {
+    columns[i].width = tableWidth * (ratios[i] ?? 1 / columns.length)
+  }
+}
+
 export async function renderSalesReportPdf(
   payload: SalesReportPayload,
   meta: SalesReportPdfMeta,
@@ -172,33 +183,13 @@ export async function renderSalesReportPdf(
       headerBlock,
       margin,
     )
-    let { fontSize, rowHeight } = layout
-    const padY = Math.max(1, (rowHeight - fontSize) / 2)
+    const multiPage = rows.length > SINGLE_PAGE_ROW_LIMIT || layout.scale < 0.68
+    const fontSize = multiPage ? 7 : layout.fontSize
+    const effRowHeight = multiPage ? 11 : Math.max(8, layout.rowHeight * layout.scale)
+    const padY = Math.max(1, (effRowHeight - fontSize) / 2)
+    const bottom = doc.page.height - margin
 
-    const measureWidths = () => {
-      return columns.map((column) => {
-        const texts = [column.title, column.total, ...rows.map((row) => column.cell(row))]
-        doc.font('Helvetica-Bold').fontSize(fontSize)
-        const widest = texts.reduce((max, text) => Math.max(max, doc.widthOfString(text || '')), 0)
-        return Math.ceil(widest + padX * 2)
-      })
-    }
-
-    let widths = measureWidths()
-    let used = widths.reduce((s, w) => s + w, 0)
-    while (used > tableWidth && fontSize > 5.5) {
-      fontSize = Math.max(5.5, fontSize - 0.5)
-      widths = measureWidths()
-      used = widths.reduce((s, w) => s + w, 0)
-    }
-    if (used > tableWidth) {
-      const scale = tableWidth / used
-      widths = widths.map((w) => w * scale)
-    } else {
-      const spare = tableWidth - used
-      widths = widths.map((w, i) => (i === 0 ? w + spare * 0.45 : w + (spare * 0.55) / (widths.length - 1)))
-    }
-    for (let i = 0; i < columns.length; i += 1) columns[i].width = widths[i]
+    assignColumnWidths(columns, tableWidth, productsMode)
 
     const drawCell = (
       text: string,
@@ -247,10 +238,18 @@ export async function renderSalesReportPdf(
     doc.text(sub, margin, margin + 18, { width: tableWidth, lineBreak: false, ellipsis: true })
 
     let y = margin + headerBlock
-    const effRowHeight = rowHeight * layout.scale
     y = drawHeader(y, effRowHeight)
 
+    const ensureRowSpace = () => {
+      if (y + effRowHeight > bottom) {
+        doc.addPage()
+        y = margin
+        y = drawHeader(y, effRowHeight)
+      }
+    }
+
     rows.forEach((row, index) => {
+      ensureRowSpace()
       doc.rect(margin, y, tableWidth, effRowHeight).fill(index % 2 === 0 ? '#f9fafb' : '#ffffff')
       doc
         .moveTo(margin, y + effRowHeight)
@@ -266,6 +265,7 @@ export async function renderSalesReportPdf(
       y += effRowHeight
     })
 
+    ensureRowSpace()
     doc.rect(margin, y, tableWidth, effRowHeight).fill('#eef2ff')
     let x = margin
     for (const column of columns) {

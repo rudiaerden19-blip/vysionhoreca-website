@@ -1,6 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
@@ -66,6 +74,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [data, setData] = useState<SalesReportPayload | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [pdfExporting, setPdfExporting] = useState(false)
   const [sortKey, setSortKey] = useState<SortKey>('gross')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [showColumnMenu, setShowColumnMenu] = useState(false)
@@ -209,27 +218,60 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   }
 
   const exportBlob = async (format: 'csv' | 'pdf') => {
-    const qs = new URLSearchParams({
-      tenantSlug: tenant,
-      from,
-      to,
-      dimension,
-      vat: String(vatFilter),
-      timeGrain: 'total',
-      format,
-    })
-    const res = await authFetch(`/api/reports/sales?${qs.toString()}`)
-    if (!res.ok) return
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download =
+    const filename =
       format === 'pdf'
         ? `vysion-verkooprapport-${from === to ? from : `${from}-${to}`}.pdf`
         : `vysion-verkooprapport-${from}-${to}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+
+    try {
+      if (format === 'pdf') setPdfExporting(true)
+
+      const canUseCachedPdf =
+        format === 'pdf' &&
+        data &&
+        data.meta.from === from &&
+        data.meta.to === to &&
+        !loading
+
+      const res = canUseCachedPdf
+        ? await authFetch('/api/reports/sales/pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tenantSlug: tenant,
+              dimension,
+              vatFilter,
+              payload: data,
+            }),
+          })
+        : await authFetch(
+            `/api/reports/sales?${new URLSearchParams({
+              tenantSlug: tenant,
+              from,
+              to,
+              dimension,
+              vat: String(vatFilter),
+              timeGrain: 'total',
+              format,
+            }).toString()}`,
+          )
+
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => null)) as { error?: string } | null
+        throw new Error(errJson?.error || t('salesReport.pdfExportFailed'))
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('salesReport.pdfExportFailed'))
+    } finally {
+      if (format === 'pdf') setPdfExporting(false)
+    }
   }
 
   const printReport = () => {
@@ -265,11 +307,12 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             </button>
             <button
               type="button"
-              className="rounded border border-[#e5e7eb] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb]"
+              className="rounded border border-[#e5e7eb] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-50"
               onClick={() => void exportBlob('pdf')}
               title={t('salesReport.actions.pdf')}
+              disabled={pdfExporting || loading}
             >
-              PDF
+              {pdfExporting ? t('salesReport.pdfExporting') : 'PDF'}
             </button>
             <button
               type="button"
@@ -344,7 +387,14 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                 {formatSalesReportEuro(data.paymentSummary.totalIncl)}
               </span>
               <span className="ml-2 text-[#6b7280]">
-                · {data.paymentSummary.lines.map((l) => `${l.label} ${formatSalesReportEuro(l.amountIncl)}`).join(' · ')}
+                ·{' '}
+                {data.paymentSummary.lines
+                  .slice(0, 4)
+                  .map((l) => `${l.label} ${formatSalesReportEuro(l.amountIncl)}`)
+                  .join(' · ')}
+                {data.paymentSummary.lines.length > 4
+                  ? ` · +${data.paymentSummary.lines.length - 4}`
+                  : ''}
               </span>
             </div>
           ) : null}
@@ -354,7 +404,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           {error ? (
             <p className="px-4 py-8 text-sm text-red-600">{error}</p>
           ) : loading ? (
-            <p className="px-4 py-12 text-sm text-[#6b7280]">{t('salesReport.loading')}</p>
+            <p className="px-4 py-12 text-sm text-[#6b7280]">
+              {from !== to ? t('salesReport.loadingLongPeriod') : t('salesReport.loading')}
+            </p>
           ) : (
             <>
               <div className="overflow-x-auto pb-2">
@@ -592,7 +644,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   )
 }
 
-function PurchasePriceCell({
+const PurchasePriceCell = memo(function PurchasePriceCell({
   tenant,
   productId,
   value,
@@ -672,7 +724,7 @@ function PurchasePriceCell({
       />
     </>
   )
-}
+})
 
 function Th({
   label,

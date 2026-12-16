@@ -27,6 +27,8 @@ const DimensionSchema = z.enum([
 const VatSchema = z.enum(['all', '6', '12', '19', '21'])
 const TimeGrainSchema = z.enum(['total', 'day', 'month'])
 
+export const maxDuration = 60
+
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams
   const tenantSlug = sp.get('tenantSlug') || ''
@@ -103,15 +105,20 @@ export async function GET(request: NextRequest) {
   }
 
   if (format === 'pdf') {
-    const pdfMeta = await loadSalesReportPdfMeta(client, tenantSlug, from, to, dimension, vatFilter)
-    const pdf = await renderSalesReportPdf(payload, pdfMeta, dimension === 'products')
-    const filename = salesReportPdfFilename(from, to)
-    return new NextResponse(new Uint8Array(pdf), {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${filename}"`,
-      },
-    })
+    try {
+      const pdfMeta = await loadSalesReportPdfMeta(client, tenantSlug, from, to, dimension, vatFilter)
+      const pdf = await renderSalesReportPdf(payload, pdfMeta, dimension === 'products')
+      const filename = salesReportPdfFilename(from, to)
+      return new NextResponse(new Uint8Array(pdf), {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+        },
+      })
+    } catch (e) {
+      console.error('sales-report pdf:', e)
+      return NextResponse.json({ error: 'PDF kon niet worden gemaakt.' }, { status: 500 })
+    }
   }
 
   return NextResponse.json(payload)
