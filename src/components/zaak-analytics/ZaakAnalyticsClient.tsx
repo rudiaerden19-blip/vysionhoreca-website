@@ -544,6 +544,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
               labels={['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']}
               values={dow}
               maxBarSize={32}
+              showBarLabels
             />
             <MiniBarChart
               title={t('zaakAnalytics.charts.byHour')}
@@ -614,11 +615,13 @@ function MiniBarChart({
   labels,
   values,
   maxBarSize = 24,
+  showBarLabels = false,
 }: {
   title: string
   labels: string[]
   values: number[]
   maxBarSize?: number
+  showBarLabels?: boolean
 }) {
   const data = values.map((v, i) => ({ label: labels[i] ?? String(i).padStart(2, '0'), v }))
   const max = Math.max(...values, 1)
@@ -627,7 +630,10 @@ function MiniBarChart({
       <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
       <div className="mt-3 h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+          <BarChart
+            data={data}
+            margin={{ top: showBarLabels ? 28 : 8, right: 8, left: 0, bottom: 4 }}
+          >
             <CartesianGrid vertical={false} stroke={ZAAK_ANALYTICS_CHART.grid} strokeDasharray="0" />
             <XAxis dataKey="label" interval={0} {...chartAxis} />
             <YAxis
@@ -646,7 +652,18 @@ function MiniBarChart({
               fill={ZAAK_ANALYTICS_CHART.barMini}
               maxBarSize={maxBarSize}
               radius={[2, 2, 0, 0]}
-            />
+            >
+              {showBarLabels ? (
+                <LabelList
+                  dataKey="v"
+                  formatter={chartBarLabelFormatter}
+                  fontSize={10}
+                  fill="#374151"
+                  fontWeight={600}
+                  position="top"
+                />
+              ) : null}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
