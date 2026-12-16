@@ -1,17 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
-import { adminDb } from '@/lib/admin-db-client'
 import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
-import { periodRangeForPreset } from '@/lib/sales-report/period'
+import {
+  formatSalesReportBelgiumDate,
+  salesReportPeriodBounds,
+  type SalesReportPeriodMode,
+} from '@/lib/sales-report/period'
 import {
   SALES_REPORT_VAT_STEPS,
   type SalesReportDimension,
   type SalesReportMoneyRow,
   type SalesReportPayload,
-  type SalesReportTimeGrain,
   type SalesReportVatFilter,
 } from '@/lib/sales-report/types'
 import { useLanguage } from '@/i18n'
@@ -45,25 +47,17 @@ const DIMENSION_TABS: { id: SalesReportDimension; ready: boolean }[] = [
   { id: 'revenue_groups', ready: false },
 ]
 
-type StaffOption = { id: string; name: string }
-
 export function SalesReportClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
   const today = getBelgiumDateString()
-  const [periodLabel] = useState(periodRangeForPreset('ytd', today).label)
-  const [rangeFrom, setRangeFrom] = useState(periodRangeForPreset('ytd', today).from)
-  const [rangeTo, setRangeTo] = useState(periodRangeForPreset('ytd', today).to)
+  const [periodMode, setPeriodMode] = useState<SalesReportPeriodMode>('today')
+  const [pickDate, setPickDate] = useState(today)
+  const { from, to } = useMemo(
+    () => salesReportPeriodBounds(periodMode, pickDate),
+    [periodMode, pickDate],
+  )
   const [dimension, setDimension] = useState<SalesReportDimension>('products')
   const [vatFilter, setVatFilter] = useState<SalesReportVatFilter>('all')
-  const [staffId, setStaffId] = useState<string>('all')
-  const [weekday, setWeekday] = useState<string>('all')
-  const [timeGrain, setTimeGrain] = useState<SalesReportTimeGrain>('total')
-  const [singleDate, setSingleDate] = useState(today)
-  const [useSingleDate, setUseSingleDate] = useState(false)
-  const from = useSingleDate ? singleDate : rangeFrom
-  const to = useSingleDate ? singleDate : rangeTo
-  const effectiveTimeGrain: SalesReportTimeGrain = useSingleDate ? 'day' : timeGrain
-  const [staffOptions, setStaffOptions] = useState<StaffOption[]>([])
   const [data, setData] = useState<SalesReportPayload | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -85,25 +79,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     quantity: true,
   })
 
-  useEffect(() => {
-    void (async () => {
-      const res = await adminDb.select<Array<{ id?: string; name?: string }>>('staff', {
-        tenantSlug: tenant,
-        select: 'id, name',
-      })
-      if (!res.ok || !Array.isArray(res.data)) {
-        setStaffOptions([])
-        return
-      }
-      setStaffOptions(
-        res.data.map((s) => ({
-          id: String(s.id),
-          name: String(s.name || 'Medewerker'),
-        })),
-      )
-    })()
-  }, [tenant])
-
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -114,10 +89,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         to,
         dimension,
         vat: String(vatFilter),
-        timeGrain: effectiveTimeGrain,
+        timeGrain: 'total',
       })
-      if (staffId !== 'all') qs.set('staffId', staffId)
-      if (weekday !== 'all') qs.set('weekday', weekday)
       const res = await authFetch(`/api/reports/sales?${qs.toString()}`)
       const json = (await res.json()) as SalesReportPayload & { error?: string; comingSoon?: boolean }
       if (!res.ok) throw new Error(json.error || t('salesReport.errorLoad'))
@@ -153,7 +126,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     } finally {
       setLoading(false)
     }
-  }, [tenant, from, to, dimension, vatFilter, staffId, weekday, effectiveTimeGrain, t])
+  }, [tenant, from, to, dimension, vatFilter, t])
 
   useEffect(() => {
     void load()
@@ -230,11 +203,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       to,
       dimension,
       vat: String(vatFilter),
-      timeGrain: effectiveTimeGrain,
+      timeGrain: 'total',
       format: 'csv',
     })
-    if (staffId !== 'all') qs.set('staffId', staffId)
-    if (weekday !== 'all') qs.set('weekday', weekday)
     const res = await authFetch(`/api/reports/sales?${qs.toString()}`)
     if (!res.ok) return
     const blob = await res.blob()
@@ -293,27 +264,37 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
-          <FilterPill label={t('salesReport.filters.all')} />
-          <FilterPill label={periodLabel} />
-          <FilterPill label={t('salesReport.filters.compare')} />
-          <WeekdayPill value={weekday} onChange={setWeekday} t={t} />
-          <StaffPill value={staffId} options={staffOptions} onChange={setStaffId} t={t} />
-          <FilterPill label={t('salesReport.filters.shifts')} />
-          <TimeBreakdownPill
-            timeGrain={timeGrain}
-            useSingleDate={useSingleDate}
-            singleDate={singleDate}
-            onCycle={(nextGrain, single) => {
-              setUseSingleDate(single)
-              if (single) {
-                setTimeGrain('day')
-              } else {
-                setTimeGrain(nextGrain)
-              }
-            }}
-            onSingleDate={setSingleDate}
-            t={t}
+          <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827]">
+            <span className="text-[#6b7280]">{t('salesReport.period.todayLabel')}</span>
+            <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(today)}</span>
+          </div>
+          <input
+            type="date"
+            value={pickDate}
+            onChange={(e) => setPickDate(e.target.value || today)}
+            className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#374151]"
+            aria-label={t('salesReport.period.pickDate')}
           />
+          {(
+            [
+              ['today', 'salesReport.period.today'],
+              ['week', 'salesReport.period.week'],
+              ['month', 'salesReport.period.month'],
+            ] as const
+          ).map(([mode, labelKey]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setPeriodMode(mode)}
+              className={`rounded-full border px-3 py-1.5 text-sm ${
+                periodMode === mode
+                  ? 'border-[#4f46e5] bg-[#eef2ff] font-medium text-[#3730a3]'
+                  : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#9ca3af]'
+              }`}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
           <div className="inline-flex items-center rounded-full border border-[#d1d5db] bg-white text-sm text-[#111827]">
             <button
               type="button"
@@ -604,139 +585,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         </div>
       </div>
     </div>
-  )
-}
-
-function TimeBreakdownPill({
-  timeGrain,
-  useSingleDate,
-  singleDate,
-  onCycle,
-  onSingleDate,
-  t,
-}: {
-  timeGrain: SalesReportTimeGrain
-  useSingleDate: boolean
-  singleDate: string
-  onCycle: (grain: SalesReportTimeGrain, single: boolean) => void
-  onSingleDate: (d: string) => void
-  t: (k: string) => string
-}) {
-  const cycle = () => {
-    if (useSingleDate) {
-      onCycle('total', false)
-      return
-    }
-    if (timeGrain === 'total') onCycle('day', false)
-    else if (timeGrain === 'day') onCycle('month', false)
-    else if (timeGrain === 'month') onCycle('day', true)
-    else onCycle('total', false)
-  }
-
-  const label = useSingleDate
-    ? t('salesReport.time.onDate')
-  : timeGrain === 'day'
-      ? t('salesReport.time.perDay')
-      : timeGrain === 'month'
-        ? t('salesReport.time.perMonth')
-        : t('salesReport.time.periodTotal')
-
-  return (
-    <div className="inline-flex items-center gap-1">
-      <button
-        type="button"
-        onClick={cycle}
-        className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
-      >
-        {label}
-      </button>
-      {useSingleDate ? (
-        <input
-          type="date"
-          value={singleDate}
-          onChange={(e) => onSingleDate(e.target.value)}
-          className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
-        />
-      ) : null}
-    </div>
-  )
-}
-
-function FilterPill({ label }: { label: string }) {
-  return (
-    <button
-      type="button"
-      className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151] hover:border-[#9ca3af]"
-    >
-      {label}
-    </button>
-  )
-}
-
-function WeekdayPill({
-  value,
-  onChange,
-  t,
-}: {
-  value: string
-  onChange: (v: string) => void
-  t: (k: string) => string
-}) {
-  const labels = [
-    t('salesReport.weekdays.all'),
-    t('salesReport.weekdays.mon'),
-    t('salesReport.weekdays.tue'),
-    t('salesReport.weekdays.wed'),
-    t('salesReport.weekdays.thu'),
-    t('salesReport.weekdays.fri'),
-    t('salesReport.weekdays.sat'),
-    t('salesReport.weekdays.sun'),
-  ]
-  const cycle = () => {
-    const order = ['all', '0', '1', '2', '3', '4', '5', '6']
-    const idx = order.indexOf(value)
-    onChange(order[(idx + 1) % order.length])
-  }
-  const labelIdx = value === 'all' ? 0 : Number(value) + 1
-  return (
-    <button
-      type="button"
-      onClick={cycle}
-      className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
-    >
-      {labels[labelIdx] || labels[0]}
-    </button>
-  )
-}
-
-function StaffPill({
-  value,
-  options,
-  onChange,
-  t,
-}: {
-  value: string
-  options: StaffOption[]
-  onChange: (v: string) => void
-  t: (k: string) => string
-}) {
-  const cycle = () => {
-    const order = ['all', ...options.map((o) => o.id)]
-    const idx = Math.max(0, order.indexOf(value))
-    onChange(order[(idx + 1) % order.length])
-  }
-  const label =
-    value === 'all'
-      ? t('salesReport.filters.staff')
-      : options.find((o) => o.id === value)?.name || t('salesReport.filters.staff')
-  return (
-    <button
-      type="button"
-      onClick={cycle}
-      className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
-    >
-      {label}
-    </button>
   )
 }
 
