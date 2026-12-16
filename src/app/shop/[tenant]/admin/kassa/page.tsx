@@ -104,6 +104,7 @@ import {
   offlineDbSetOrderQueue,
 } from '@/lib/kassa-offline-db'
 import { AccountMenuSessionBlock } from '@/components/AccountMenuSessionBlock'
+import { AdminHamburgerItemLabel } from '@/components/AdminHamburgerItemLabel'
 import {
   clearPublicDemoSession,
   isMarketingDemoTenantSlug,
@@ -7399,7 +7400,7 @@ function KassaAdminPageInner({ params }: { params: { tenant: string } }) {
                         setHamburgerSubOpen(null)
                       }}
                         className={`flex items-center px-4 py-3 ${ui.flyMenuRowHover} border-b ${ui.flyMenuDivider} text-sm ${ui.flyMenuTextMuted} transition-colors`}>
-                        <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
+                        <AdminHamburgerItemLabel item={item} />
                       </Link>
                     ))}
                     {activeMod.rowKey === 'account' && (

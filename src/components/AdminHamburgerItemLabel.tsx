@@ -11,7 +11,7 @@ export function AdminHamburgerItemLabel({ item }: { item: AdminHamburgerItem }) 
     <span>
       {item.labelKey ? t(item.labelKey) : item.label}
       {showNew ? (
-        <span className="ml-1 text-[11px] font-normal text-red-600">
+        <span className="ml-1 text-[11px] font-normal text-red-500">
           {t('adminHamburger.badgeNew')}
         </span>
       ) : null}

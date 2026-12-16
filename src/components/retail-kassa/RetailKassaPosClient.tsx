@@ -126,6 +126,7 @@ import {
   type RetailImportRow,
 } from '@/lib/retail-product-import'
 import { AccountMenuSessionBlock } from '@/components/AccountMenuSessionBlock'
+import { AdminHamburgerItemLabel } from '@/components/AdminHamburgerItemLabel'
 import { LogoutSoftwareConfirmModal } from '@/components/LogoutSoftwareConfirmModal'
 import { authFetch, buildShopInternalReturnPath } from '@/lib/auth-headers'
 import { resolveVatRateForOrderItem } from '@/lib/order-vat'
@@ -3567,7 +3568,7 @@ export function RetailKassaPosClient({ tenant }: { tenant: string }) {
                           }}
                           className={`flex items-center px-4 py-3 ${ui.flyMenuRowHover} border-b ${ui.flyMenuDivider} text-sm ${ui.flyMenuTextMuted} transition-colors`}
                         >
-                          <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
+                          <AdminHamburgerItemLabel item={item} />
                         </Link>
                       ))}
                       {activeMod.rowKey === 'account' && (
