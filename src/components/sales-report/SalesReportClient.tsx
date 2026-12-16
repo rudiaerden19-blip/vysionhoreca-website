@@ -756,10 +756,16 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
     setDraft(formatMenuProductCostDraft(value))
   }, [productId, value])
 
+  const applyParsedToRow = (parsed: number | null) => {
+    const margin = salesReportMarginPerUnit(avgSaleUnitPrice, parsed)
+    onSaved(productId, parsed, margin)
+  }
+
   const commit = async () => {
     const parsed = parseMenuProductCostPrice(draft)
     if (parsed === 'invalid') {
       setDraft(formatMenuProductCostDraft(value))
+      applyParsedToRow(value)
       return
     }
     const same =
@@ -782,10 +788,10 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
       })
       const json = (await res.json()) as { error?: string }
       if (!res.ok) throw new Error(json.error || t('salesReport.purchaseSaveError'))
-      const margin = salesReportMarginPerUnit(avgSaleUnitPrice, parsed)
-      onSaved(productId, parsed, margin)
+      applyParsedToRow(parsed)
     } catch {
       setDraft(formatMenuProductCostDraft(value))
+      applyParsedToRow(value)
     } finally {
       setSaving(false)
     }
@@ -805,7 +811,12 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
         aria-label={t('salesReport.cols.purchaseUnit')}
         value={draft}
         disabled={saving}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value
+          setDraft(next)
+          const parsed = parseMenuProductCostPrice(next)
+          if (parsed !== 'invalid') applyParsedToRow(parsed)
+        }}
         onBlur={() => void commit()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
