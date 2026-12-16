@@ -24,6 +24,13 @@ import {
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import {
+  applyStoredCostsToSalesReportPayload,
+  flushPendingSalesReportCostSaves,
+  trackSalesReportCostSave,
+  readSalesReportStoredProductCost,
+  writeSalesReportStoredProductCost,
+} from '@/lib/sales-report/product-cost-store'
+import {
   formatSalesReportBelgiumDate,
   salesReportPeriodBounds,
   type SalesReportPeriodMode,
@@ -164,7 +171,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             meta: { from: reqFrom, to: reqTo, orderCount: 0 },
           })
         } else {
-          setData(json)
+          setData(applyStoredCostsToSalesReportPayload(tenant, json))
         }
       } catch (e) {
         if (gen !== loadGenRef.current) return
@@ -191,7 +198,10 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
-      void load(ac.signal)
+      void (async () => {
+        await flushPendingSalesReportCostSaves()
+        await load(ac.signal)
+      })()
     })
     return () => {
       window.clearTimeout(timeout)
@@ -808,9 +818,14 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
   }, [draft])
 
   useEffect(() => {
-    setDraft(formatMenuProductCostDraft(value))
-    savedCostRef.current = value
-  }, [productId, value])
+    const stored = readSalesReportStoredProductCost(tenant, productId)
+    const effective = value ?? (stored !== undefined ? stored : null)
+    setDraft(formatMenuProductCostDraft(effective))
+    savedCostRef.current = effective
+    if (stored !== undefined && (value == null || Math.abs((value ?? 0) - (stored ?? 0)) > 0.005)) {
+      applyParsedToRow(stored)
+    }
+  }, [productId, value, tenant])
 
   const costsEqual = (a: number | null, b: number | null) =>
     (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 0.005)
@@ -827,6 +842,10 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
         await persistInFlightRef.current
         if (costsEqual(parsed, savedCostRef.current)) return
       }
+      writeSalesReportStoredProductCost(tenant, productId, parsed)
+      savedCostRef.current = parsed
+      applyParsedToRow(parsed)
+
       setSaving(true)
       const job = (async () => {
         try {
@@ -841,16 +860,14 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
           })
           const json = (await res.json()) as { error?: string }
           if (!res.ok) throw new Error(json.error || t('salesReport.purchaseSaveError'))
-          savedCostRef.current = parsed
-          applyParsedToRow(parsed)
         } catch {
-          setDraft(formatMenuProductCostDraft(savedCostRef.current))
-          applyParsedToRow(savedCostRef.current)
+          /* lokale store + rij blijven staan; API kan later opnieuw */
         } finally {
           setSaving(false)
           persistInFlightRef.current = null
         }
       })()
+      trackSalesReportCostSave(job)
       persistInFlightRef.current = job
       await job
     },
@@ -906,7 +923,9 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
           const next = e.target.value
           setDraft(next)
           const parsed = parseMenuProductCostPrice(next)
-          if (parsed !== 'invalid') applyParsedToRow(parsed)
+          if (parsed === 'invalid') return
+          writeSalesReportStoredProductCost(tenant, productId, parsed)
+          applyParsedToRow(parsed)
         }}
         onBlur={() => void commit()}
         onKeyDown={(e) => {

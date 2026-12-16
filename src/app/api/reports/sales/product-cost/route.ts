@@ -6,7 +6,7 @@ import { updateSalesReportProductCostPrice } from '@/lib/sales-report/server'
 
 const BodySchema = z.object({
   tenantSlug: z.string().min(1),
-  productId: z.string().uuid(),
+  productId: z.string().min(1),
   costPrice: z.number().finite().min(0).nullable(),
 })
 
