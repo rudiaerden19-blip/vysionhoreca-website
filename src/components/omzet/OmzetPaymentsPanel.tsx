@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchTenantOrdersForOmzetOverview } from '@/lib/admin-api'
 import type { Order } from '@/lib/admin-api-order-helpers'
+import type { SalesReportMonthPaymentPeriod } from '@/components/sales-report/use-sales-report-month-orders'
+import type { OmzetDashboardSharedOrders } from '@/components/sales-report/use-omzet-dashboard-summary'
 import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
 import {
   buildOmzetPaymentsMonthRows,
   buildOmzetPaymentsYearRows,
@@ -12,7 +15,6 @@ import {
   sumOmzetPaymentRows,
 } from '@/lib/omzet-payments-table'
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
-import type { TenantHourRow } from '@/lib/tenant-business-day'
 import { useLanguage } from '@/i18n'
 
 function addMonths(d: Date, n: number) {
@@ -24,30 +26,72 @@ type PaymentPeriod = 'month' | 'year'
 type Props = {
   tenantSlug: string
   /** Zelfde chrome als verkooprapport producten */
-  appearance?: 'default' | 'salesReport'
+  appearance?: 'salesReport' | 'default'
+  /** Verkooprapport maand: geen eigen order-fetch */
+  sharedOrders?: OmzetDashboardSharedOrders | null
+  paymentPeriod?: SalesReportMonthPaymentPeriod
+  onPaymentPeriodChange?: (p: SalesReportMonthPaymentPeriod) => void
+  selectedMonth?: Date
+  onSelectedMonthChange?: (d: Date) => void
+  selectedYear?: number
+  onSelectedYearChange?: (y: number) => void
 }
 
-export function OmzetPaymentsPanel({ tenantSlug, appearance = 'default' }: Props) {
+export function OmzetPaymentsPanel({
+  tenantSlug,
+  appearance = 'default',
+  sharedOrders = null,
+  paymentPeriod: paymentPeriodProp,
+  onPaymentPeriodChange,
+  selectedMonth: selectedMonthProp,
+  onSelectedMonthChange,
+  selectedYear: selectedYearProp,
+  onSelectedYearChange,
+}: Props) {
   const { t } = useLanguage()
   const salesUi = appearance === 'salesReport'
-  const [paymentPeriod, setPaymentPeriod] = useState<PaymentPeriod>('month')
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date())
-  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear())
-  const [orders, setOrders] = useState<Order[]>([])
-  const [openingHours, setOpeningHours] = useState<TenantHourRow[]>([])
-  const [loading, setLoading] = useState(true)
+  const [paymentPeriodLocal, setPaymentPeriodLocal] = useState<PaymentPeriod>('month')
+  const [selectedMonthLocal, setSelectedMonthLocal] = useState(() => new Date())
+  const [selectedYearLocal, setSelectedYearLocal] = useState(() => new Date().getFullYear())
+  const [ordersLocal, setOrdersLocal] = useState<Order[]>([])
+  const [openingHoursLocal, setOpeningHoursLocal] = useState<TenantHourRow[]>([])
+  const [loadingLocal, setLoadingLocal] = useState(true)
+
+  const paymentPeriod = paymentPeriodProp ?? paymentPeriodLocal
+  const selectedMonth = selectedMonthProp ?? selectedMonthLocal
+  const selectedYear = selectedYearProp ?? selectedYearLocal
+
+  const setPaymentPeriod = (p: PaymentPeriod) => {
+    if (onPaymentPeriodChange) onPaymentPeriodChange(p)
+    else setPaymentPeriodLocal(p)
+  }
+  const setSelectedMonth = (d: Date) => {
+    if (onSelectedMonthChange) onSelectedMonthChange(d)
+    else setSelectedMonthLocal(d)
+  }
+  const setSelectedYear = (y: number) => {
+    if (onSelectedYearChange) onSelectedYearChange(y)
+    else setSelectedYearLocal(y)
+  }
+
+  const usesShared = sharedOrders != null
+  const orders = usesShared ? sharedOrders.orders : ordersLocal
+  const openingHours = usesShared ? sharedOrders.hours : openingHoursLocal
+  const loading = usesShared ? sharedOrders.ordersLoading || !sharedOrders.hoursReady : loadingLocal
 
   useEffect(() => {
+    if (usesShared) return
     let cancelled = false
     void getOpeningHoursForFiscalReports(tenantSlug).then((hours) => {
-      if (!cancelled) setOpeningHours(hours)
+      if (!cancelled) setOpeningHoursLocal(hours)
     })
     return () => {
       cancelled = true
     }
-  }, [tenantSlug])
+  }, [tenantSlug, usesShared])
 
   useEffect(() => {
+    if (usesShared) return
     let cancelled = false
     const periodYear = paymentPeriod === 'month' ? selectedMonth.getFullYear() : selectedYear
     const periodMonth = paymentPeriod === 'month' ? selectedMonth.getMonth() : 0
@@ -55,27 +99,34 @@ export function OmzetPaymentsPanel({ tenantSlug, appearance = 'default' }: Props
       paymentPeriod,
       periodYear,
       periodMonth,
-      openingHours,
+      openingHoursLocal,
     )
 
     async function load() {
-      setLoading(true)
+      setLoadingLocal(true)
       try {
         const rows = (await fetchTenantOrdersForOmzetOverview(
           tenantSlug,
           startUTC,
           endUTC,
         )) as unknown as Order[]
-        if (!cancelled) setOrders(rows)
+        if (!cancelled) setOrdersLocal(rows)
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setLoadingLocal(false)
       }
     }
     void load()
     return () => {
       cancelled = true
     }
-  }, [tenantSlug, paymentPeriod, selectedMonth, selectedYear, openingHours])
+  }, [
+    tenantSlug,
+    paymentPeriod,
+    selectedMonth,
+    selectedYear,
+    openingHoursLocal,
+    usesShared,
+  ])
 
   const paymentsData = useMemo(() => {
     if (paymentPeriod === 'month') {
@@ -133,7 +184,7 @@ export function OmzetPaymentsPanel({ tenantSlug, appearance = 'default' }: Props
         onClick={() =>
           paymentPeriod === 'month'
             ? setSelectedMonth(addMonths(selectedMonth, -1))
-            : setSelectedYear((y) => y - 1)
+            : setSelectedYear(selectedYear - 1)
         }
         className={
           salesUi
@@ -158,7 +209,7 @@ export function OmzetPaymentsPanel({ tenantSlug, appearance = 'default' }: Props
         onClick={() =>
           paymentPeriod === 'month'
             ? setSelectedMonth(addMonths(selectedMonth, 1))
-            : setSelectedYear((y) => y + 1)
+            : setSelectedYear(selectedYear + 1)
         }
         className={
           salesUi

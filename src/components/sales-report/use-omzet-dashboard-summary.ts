@@ -18,11 +18,20 @@ import {
   tenantShouldLoadWebsiteReviews,
 } from '@/lib/tenant-module-runtime'
 import type { TenantModuleFlagsResult } from '@/lib/use-tenant-modules'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
+
+export type OmzetDashboardSharedOrders = {
+  orders: Order[]
+  hours: TenantHourRow[]
+  ordersLoading: boolean
+  hoursReady: boolean
+}
 
 export function useOmzetDashboardSummary(
   tenant: string,
   moduleAccess: TenantModuleFlagsResult['moduleAccess'],
   modulesLoading: boolean,
+  sharedOrders?: OmzetDashboardSharedOrders | null,
 ) {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,12 +42,12 @@ export function useOmzetDashboardSummary(
     let cancelled = false
 
     async function load() {
-      const cached = readOmzetDashboardCache(tenant)
+      const cached = sharedOrders == null ? readOmzetDashboardCache(tenant) : null
       if (cached) {
         setStats(cached.stats)
         setLoading(false)
         setMonthReady(true)
-      } else {
+      } else if (!sharedOrders) {
         setLoading(true)
         setMonthReady(false)
       }
@@ -60,6 +69,8 @@ export function useOmzetDashboardSummary(
           .eq('tenant_slug', tenant)
         return data ?? null
       })()
+
+      const useShared = sharedOrders != null && loadOrders
 
       if (!loadOrders) {
         const reviews = await reviewsPromise
@@ -85,10 +96,40 @@ export function useOmzetDashboardSummary(
         return
       }
 
-      const hours = await getOpeningHoursForFiscalReports(tenant)
+      const hours = useShared
+        ? sharedOrders.hours
+        : await getOpeningHoursForFiscalReports(tenant)
       const resolveFiscalDay = (createdAt: string, h: typeof hours) =>
         resolveTenantFiscalDay(tenant, createdAt, h)
       const fiscalToday = getCurrentFiscalReportDate(today, hours)
+
+      const reviews = await reviewsPromise
+      if (cancelled) return
+
+      if (useShared) {
+        if (!sharedOrders.hoursReady) return
+        const built = buildOmzetDashboardFromOrders(
+          sharedOrders.orders,
+          hours,
+          today,
+          fiscalToday,
+          reviews,
+          true,
+          resolveFiscalDay,
+        )
+        setStats(built.stats)
+        setLoading(sharedOrders.ordersLoading)
+        setMonthReady(!sharedOrders.ordersLoading)
+        if (!sharedOrders.ordersLoading) {
+          writeOmzetDashboardCache(tenant, {
+            fiscalDay: fiscalToday,
+            stats: built.stats,
+            recentOrders: built.recentOrders,
+          })
+        }
+        return
+      }
+
       const quickDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_QUICK_FISCAL_DAYS)
       const fullDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
       const quickRange = fetchRangeUtcForFiscalDays(quickDays, hours)
@@ -96,10 +137,11 @@ export function useOmzetDashboardSummary(
       const needsExtendedMonthFetch =
         quickRange.startUTC !== fullRange.startUTC || quickRange.endUTC !== fullRange.endUTC
 
-      const [quickOrdersList, reviews] = await Promise.all([
-        fetchTenantOrdersForOmzetOverview(tenant, quickRange.startUTC, quickRange.endUTC),
-        reviewsPromise,
-      ])
+      const quickOrdersList = await fetchTenantOrdersForOmzetOverview(
+        tenant,
+        quickRange.startUTC,
+        quickRange.endUTC,
+      )
 
       if (cancelled) return
 
@@ -163,7 +205,7 @@ export function useOmzetDashboardSummary(
     return () => {
       cancelled = true
     }
-  }, [tenant, modulesLoading, moduleAccess])
+  }, [tenant, modulesLoading, moduleAccess, sharedOrders])
 
   return { stats, loading, monthReady }
 }

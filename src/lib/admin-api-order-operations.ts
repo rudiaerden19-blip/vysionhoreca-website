@@ -144,7 +144,8 @@ export async function fetchAllOrdersInCreatedAtRange(
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
-  selectColumns: string
+  selectColumns: string,
+  options?: ForEachOrdersInCreatedAtRangeOptions,
 ): Promise<Record<string, unknown>[]> {
   const all: Record<string, unknown>[] = []
   await forEachOrdersInCreatedAtRange(
@@ -156,6 +157,7 @@ export async function fetchAllOrdersInCreatedAtRange(
     (chunk) => {
       all.push(...chunk)
     },
+    options,
   )
   return all
 }
@@ -250,9 +252,15 @@ export async function fetchAllTenantOrdersInCreatedAtRange(
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
-  selectColumns: string
+  selectColumns: string,
+  options?: ForEachOrdersInCreatedAtRangeOptions,
 ): Promise<Record<string, unknown>[]> {
   if (typeof window !== 'undefined') {
+    const { OMZET_OVERVIEW_ORDER_COLS } = await import('@/lib/omzet-payments-table')
+    if (selectColumns === OMZET_OVERVIEW_ORDER_COLS) {
+      const { fetchOmzetOverviewOrders } = await import('@/lib/omzet-overview-orders')
+      return fetchOmzetOverviewOrders(tenantSlug, startUTC, endUTC, options)
+    }
     return fetchAllOrdersInCreatedAtRangeViaAdminDb(
       tenantSlug,
       startUTC,
@@ -260,7 +268,14 @@ export async function fetchAllTenantOrdersInCreatedAtRange(
       selectColumns,
     )
   }
-  return fetchAllOrdersInCreatedAtRange(supabase, tenantSlug, startUTC, endUTC, selectColumns)
+  return fetchAllOrdersInCreatedAtRange(
+    supabase,
+    tenantSlug,
+    startUTC,
+    endUTC,
+    selectColumns,
+    options,
+  )
 }
 
 export async function fetchAllTenantOrdersForDashboard(

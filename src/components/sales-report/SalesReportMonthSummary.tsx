@@ -3,7 +3,10 @@
 import type { ReactNode } from 'react'
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
 import { useLanguage } from '@/i18n'
-import { useOmzetDashboardSummary } from '@/components/sales-report/use-omzet-dashboard-summary'
+import {
+  useOmzetDashboardSummary,
+  type OmzetDashboardSharedOrders,
+} from '@/components/sales-report/use-omzet-dashboard-summary'
 import { useTenantModuleFlagsContext } from '@/lib/tenant-module-flags-context'
 
 function pctChange(current: number, previous: number): { value: string; positive: boolean } {
@@ -39,10 +42,21 @@ function StatSkeleton() {
   return <div className="mt-2 h-8 w-24 animate-pulse rounded bg-[#e5e7eb]" aria-hidden />
 }
 
-export function SalesReportMonthSummary({ tenant }: { tenant: string }) {
+export function SalesReportMonthSummary({
+  tenant,
+  sharedOrders = null,
+}: {
+  tenant: string
+  sharedOrders?: OmzetDashboardSharedOrders | null
+}) {
   const { t } = useLanguage()
   const { moduleAccess, loading: modulesLoading } = useTenantModuleFlagsContext()
-  const { stats, loading, monthReady } = useOmzetDashboardSummary(tenant, moduleAccess, modulesLoading)
+  const { stats, loading, monthReady } = useOmzetDashboardSummary(
+    tenant,
+    moduleAccess,
+    modulesLoading,
+    sharedOrders,
+  )
 
   const ready = stats != null
   const showSkeleton = !ready && loading
