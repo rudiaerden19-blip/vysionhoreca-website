@@ -15,6 +15,7 @@ import {
   salesReportPurchaseLineTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
+import { loadSalesReportProductsViaSql } from '@/lib/sales-report/load-products-sql'
 
 /** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
 const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 8
@@ -83,6 +84,26 @@ export async function loadSalesReportPayload(
     (settings.data as { btw_percentage?: number } | null)?.btw_percentage,
     6,
   )
+
+  const sqlPayload = await loadSalesReportProductsViaSql(
+    client,
+    tenantSlug,
+    start,
+    end,
+    query,
+    products,
+    categories,
+    defaultBtw,
+  )
+  if (sqlPayload) {
+    const settingsRow = settings.data as { business_name?: string } | null
+    const businessName = settingsRow?.business_name?.trim()
+    if (!businessName) return sqlPayload
+    return {
+      ...sqlPayload,
+      meta: { ...sqlPayload.meta, businessName },
+    }
+  }
 
   const acc = createSalesReportAccumulator(
     products,
