@@ -5553,7 +5553,7 @@
       "receipts": "Bonnen",
       "cash": "Contant",
       "card": "PIN/Kaart",
-      "jeton": "Jeton",
+      "jeton": "Jeton (stuks)",
       "total": "Totaal"
     }
   },

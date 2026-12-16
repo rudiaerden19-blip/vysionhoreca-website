@@ -1,6 +1,9 @@
 import type { Order } from '@/lib/admin-api-order-helpers'
+import { normalizeKassaJetonDenominations } from '@/lib/kassa-jeton-math'
 import { buildOmzetPaymentsMonthRows } from '@/lib/omzet-payments-table'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
+
+const DENOMS = normalizeKassaJetonDenominations(300, 50)
 
 const overnightFriday: TenantHourRow[] = [
   {
@@ -26,7 +29,14 @@ describe('omzet payments fiscal', () => {
         created_at: '2026-12-12T00:30:00+01:00',
       },
     ] as unknown as Order[]
-    const rows = buildOmzetPaymentsMonthRows(orders, 2026, 11, 'demo', overnightFriday)
+    const rows = buildOmzetPaymentsMonthRows(
+      orders,
+      2026,
+      11,
+      'demo',
+      overnightFriday,
+      DENOMS,
+    )
     const friday = rows.find((r) => r.label.startsWith('11 '))
     const saturday = rows.find((r) => r.label.startsWith('12 '))
     expect(friday?.total).toBe(40)
@@ -52,9 +62,9 @@ describe('omzet payments fiscal', () => {
         created_at: '2026-12-12T15:00:00+01:00',
       },
     ] as unknown as Order[]
-    const rows = buildOmzetPaymentsMonthRows(orders, 2026, 11, 'demo', [])
+    const rows = buildOmzetPaymentsMonthRows(orders, 2026, 11, 'demo', [], DENOMS)
     const day12 = rows.find((r) => r.label.startsWith('12 '))
-    expect(day12?.jeton).toBe(50)
+    expect(day12?.jeton).toBe(20)
     expect(day12?.card).toBe(20)
     expect(day12?.total).toBe(70)
   })

@@ -8,6 +8,18 @@ export function kassaJetonPieceCount(counts: KassaJetonCounts): number {
   return Math.max(0, counts.black) + Math.max(0, counts.white)
 }
 
+/** Fysieke stuks uit bon-total (jeton betaalwijze); zelfde als Overzicht jetons. */
+export function kassaJetonPiecesFromEuroTotal(
+  totalEuro: number,
+  denoms: KassaJetonDenominations,
+): number {
+  const cents = Math.round((Number(totalEuro) || 0) * 100)
+  if (cents <= 0) return 0
+  const breakdown = kassaJetonBreakdownFromCents(cents, denoms)
+  if (!breakdown) return 0
+  return kassaJetonPieceCount(breakdown)
+}
+
 export type KassaJetonDenominations = {
   blackCents: number
   whiteCents: number

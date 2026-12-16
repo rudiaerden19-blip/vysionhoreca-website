@@ -15,7 +15,12 @@ import {
   omzetPaymentsTableShowsJetonColumn,
   sumOmzetPaymentRows,
 } from '@/lib/omzet-payments-table'
+import {
+  normalizeKassaJetonDenominations,
+  type KassaJetonDenominations,
+} from '@/lib/kassa-jeton-math'
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
+import { supabase } from '@/lib/supabase'
 import { useLanguage } from '@/i18n'
 
 function addMonths(d: Date, n: number) {
@@ -57,6 +62,9 @@ export function OmzetPaymentsPanel({
   const [ordersLocal, setOrdersLocal] = useState<Order[]>([])
   const [openingHoursLocal, setOpeningHoursLocal] = useState<TenantHourRow[]>([])
   const [loadingLocal, setLoadingLocal] = useState(true)
+  const [jetonDenoms, setJetonDenoms] = useState<KassaJetonDenominations>(() =>
+    normalizeKassaJetonDenominations(null, null),
+  )
 
   const paymentPeriod = paymentPeriodProp ?? paymentPeriodLocal
   const selectedMonth = selectedMonthProp ?? selectedMonthLocal
@@ -92,6 +100,28 @@ export function OmzetPaymentsPanel({
       cancelled = true
     }
   }, [tenantSlug, usesShared])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!supabase) return
+    void supabase
+      .from('tenant_settings')
+      .select('kassa_jeton_black_cents,kassa_jeton_white_cents')
+      .eq('tenant_slug', tenantSlug)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return
+        setJetonDenoms(
+          normalizeKassaJetonDenominations(
+            data?.kassa_jeton_black_cents,
+            data?.kassa_jeton_white_cents,
+          ),
+        )
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tenantSlug])
 
   useEffect(() => {
     if (usesShared) return
@@ -139,10 +169,25 @@ export function OmzetPaymentsPanel({
         selectedMonth.getMonth(),
         tenantSlug,
         openingHours,
+        jetonDenoms,
       )
     }
-    return buildOmzetPaymentsYearRows(orders, selectedYear, tenantSlug, openingHours)
-  }, [orders, paymentPeriod, selectedMonth, selectedYear, tenantSlug, openingHours])
+    return buildOmzetPaymentsYearRows(
+      orders,
+      selectedYear,
+      tenantSlug,
+      openingHours,
+      jetonDenoms,
+    )
+  }, [
+    orders,
+    paymentPeriod,
+    selectedMonth,
+    selectedYear,
+    tenantSlug,
+    openingHours,
+    jetonDenoms,
+  ])
 
   const periodTotals = useMemo(() => sumOmzetPaymentRows(paymentsData), [paymentsData])
   const showJetonCol = omzetPaymentsTableShowsJetonColumn(paymentsData)
@@ -154,6 +199,13 @@ export function OmzetPaymentsPanel({
       <span className={strong ? '' : salesUi ? '' : 'text-gray-800'}>{fmt(amount)}</span>
     ) : (
       <span className="text-[#9ca3af]">{fmt(0)}</span>
+    )
+
+  const jetonPiecesCell = (pieces: number) =>
+    pieces > 0 ? (
+      <span className="tabular-nums">{pieces.toLocaleString('nl-BE')}</span>
+    ) : (
+      <span className="text-[#9ca3af]">0</span>
     )
 
   const periodLabel =
@@ -337,7 +389,7 @@ export function OmzetPaymentsPanel({
                   </td>
                   {showJetonCol ? (
                     <td className={`px-4 py-3 text-right tabular-nums ${salesUi ? '' : 'px-6 py-4 text-sm text-right'}`}>
-                      {moneyCell(row.jeton)}
+                      {jetonPiecesCell(row.jeton)}
                     </td>
                   ) : null}
                   <td
@@ -364,7 +416,7 @@ export function OmzetPaymentsPanel({
                 </td>
                 {showJetonCol ? (
                   <td className={`px-4 py-3 text-right ${salesUi ? '' : 'px-6 py-4 text-sm text-gray-800'}`}>
-                    {fmt(periodTotals.jeton)}
+                    {jetonPiecesCell(periodTotals.jeton)}
                   </td>
                 ) : null}
                 <td className={`px-4 py-3 text-right ${salesUi ? 'text-[#111827]' : 'px-6 py-4 text-sm text-gray-900'}`}>
