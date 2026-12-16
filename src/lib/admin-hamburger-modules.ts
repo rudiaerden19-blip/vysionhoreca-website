@@ -26,6 +26,16 @@ import { salesReportSubmenuVisible } from '@/lib/sales-report-submenu'
 /** Omzet-overzicht — niet per tenant uitzetten in superadmin. */
 export const SUBMENU_IDS_ALWAYS_ON = new Set<string>(['sm_rpt_overzicht'])
 
+/** Rood «(nieuw)» in hamburger-submenu. */
+export const SUBMENU_IDS_HAMBURGER_NEW_BADGE = new Set<string>([
+  'sm_rpt_overzicht',
+  'sm_rpt_verkoop',
+])
+
+export function adminHamburgerItemShowsNewBadge(itemId: string): boolean {
+  return SUBMENU_IDS_HAMBURGER_NEW_BADGE.has(itemId)
+}
+
 /** GKS Z-rapport — alleen bij actieve kassa-POS, niet online-only. */
 export const SUBMENU_IDS_REQUIRE_KASSA_POS = new Set(['sm_rpt_z'])
 

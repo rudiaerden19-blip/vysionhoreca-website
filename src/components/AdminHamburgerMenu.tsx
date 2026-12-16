@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { AdminHamburgerItemLabel } from '@/components/AdminHamburgerItemLabel'
 import { useLanguage } from '@/i18n'
 import { AccountMenuSessionBlock } from '@/components/AccountMenuSessionBlock'
 import {
@@ -187,7 +188,7 @@ export function AdminHamburgerMenu({
                   }
                   className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 text-sm text-gray-700 transition-colors hover:bg-blue-50"
                 >
-                  <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
+                  <AdminHamburgerItemLabel item={item} />
                 </Link>
               ))}
               {activeMod.rowKey === 'account' && (

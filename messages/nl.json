@@ -5461,6 +5461,7 @@
     }
   },
   "adminHamburger": {
+    "badgeNew": "(nieuw)",
     "rows": {
       "bestellingen": "Bestellingen",
       "shop_instellingen": "Shop instellingen",
