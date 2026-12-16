@@ -32,4 +32,30 @@ describe('omzet payments fiscal', () => {
     expect(friday?.total).toBe(40)
     expect(saturday?.total).toBe(0)
   })
+
+  it('jeton apart van PIN (zoals verkooprapport producten)', () => {
+    const orders = [
+      {
+        order_type: 'DINE_IN',
+        status: 'completed',
+        payment_status: 'paid',
+        payment_method: 'jeton',
+        total: 50,
+        created_at: '2026-12-12T14:00:00+01:00',
+      },
+      {
+        order_type: 'DINE_IN',
+        status: 'completed',
+        payment_status: 'paid',
+        payment_method: 'pin',
+        total: 20,
+        created_at: '2026-12-12T15:00:00+01:00',
+      },
+    ] as unknown as Order[]
+    const rows = buildOmzetPaymentsMonthRows(orders, 2026, 11, 'demo', [])
+    const day12 = rows.find((r) => r.label.startsWith('12 '))
+    expect(day12?.jeton).toBe(50)
+    expect(day12?.card).toBe(20)
+    expect(day12?.total).toBe(70)
+  })
 })

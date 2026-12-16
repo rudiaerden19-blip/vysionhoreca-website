@@ -46,7 +46,26 @@ export type OmzetPaymentRow = {
   receipts: number
   cash: number
   card: number
+  /** Betaalwijze jeton (zelfde als verkooprapport producten); niet meer in PIN-kolom. */
+  jeton: number
   total: number
+}
+
+function isJetonPaymentOrder(order: Pick<Order, 'payment_method'>): boolean {
+  return String(order.payment_method || '').toLowerCase() === 'jeton'
+}
+
+function emptyOmzetPaymentBucket(): {
+  receipts: number
+  cash: number
+  card: number
+  jeton: number
+} {
+  return { receipts: 0, cash: 0, card: 0, jeton: 0 }
+}
+
+export function omzetPaymentsTableShowsJetonColumn(rows: OmzetPaymentRow[]): boolean {
+  return rows.some((r) => r.jeton > 0)
 }
 
 function daysInMonth(y: number, m: number): number {
@@ -73,17 +92,24 @@ export function buildOmzetPaymentsMonthRows(
   hours: TenantHourRow[] = [],
 ): OmzetPaymentRow[] {
   const valid = validOmzetOrders(orders)
-  const byFiscal = new Map<string, { receipts: number; cash: number; card: number }>()
+  const byFiscal = new Map<
+    string,
+    { receipts: number; cash: number; card: number; jeton: number }
+  >()
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`
 
   for (const o of valid) {
     const fiscal = fiscalYmdForOrder(tenantSlug, o, hours)
     if (!fiscal || !fiscal.startsWith(monthPrefix)) continue
-    const split = distributeOrderPaymentForZRaport(o)
-    const cur = byFiscal.get(fiscal) ?? { receipts: 0, cash: 0, card: 0 }
+    const cur = byFiscal.get(fiscal) ?? emptyOmzetPaymentBucket()
     cur.receipts += 1
-    cur.cash += split.cash
-    cur.card += split.card + split.online
+    if (isJetonPaymentOrder(o)) {
+      cur.jeton += Number(o.total) || 0
+    } else {
+      const split = distributeOrderPaymentForZRaport(o)
+      cur.cash += split.cash
+      cur.card += split.card + split.online
+    }
     byFiscal.set(fiscal, cur)
   }
 
@@ -96,12 +122,14 @@ export function buildOmzetPaymentsMonthRows(
     const hit = byFiscal.get(ymd)
     const cash = hit?.cash ?? 0
     const card = hit?.card ?? 0
+    const jeton = hit?.jeton ?? 0
     return {
       label: `${dayNum} ${NL_MONTHS[month]}`,
       receipts: hit?.receipts ?? 0,
       cash,
       card,
-      total: cash + card,
+      jeton,
+      total: cash + card + jeton,
     }
   })
 }
@@ -121,9 +149,10 @@ export function buildOmzetPaymentsYearRows(
         receipts: acc.receipts + r.receipts,
         cash: acc.cash + r.cash,
         card: acc.card + r.card,
+        jeton: acc.jeton + r.jeton,
         total: acc.total + r.total,
       }),
-      { label: `${NL_MONTHS[mIdx]} ${year}`, receipts: 0, cash: 0, card: 0, total: 0 },
+      { label: `${NL_MONTHS[mIdx]} ${year}`, receipts: 0, cash: 0, card: 0, jeton: 0, total: 0 },
     )
   })
 }
@@ -134,9 +163,10 @@ export function sumOmzetPaymentRows(rows: OmzetPaymentRow[]): OmzetPaymentRow {
       receipts: a.receipts + r.receipts,
       cash: a.cash + r.cash,
       card: a.card + r.card,
+      jeton: a.jeton + r.jeton,
       total: a.total + r.total,
     }),
-    { receipts: 0, cash: 0, card: 0, total: 0 },
+    { receipts: 0, cash: 0, card: 0, jeton: 0, total: 0 },
   )
   return { label: 'Totaal', ...t }
 }

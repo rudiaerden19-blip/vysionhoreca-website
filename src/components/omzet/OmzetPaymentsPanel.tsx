@@ -12,6 +12,7 @@ import {
   buildOmzetPaymentsYearRows,
   getOmzetPaymentsFetchUtcRange,
   NL_MONTHS,
+  omzetPaymentsTableShowsJetonColumn,
   sumOmzetPaymentRows,
 } from '@/lib/omzet-payments-table'
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
@@ -144,8 +145,16 @@ export function OmzetPaymentsPanel({
   }, [orders, paymentPeriod, selectedMonth, selectedYear, tenantSlug, openingHours])
 
   const periodTotals = useMemo(() => sumOmzetPaymentRows(paymentsData), [paymentsData])
+  const showJetonCol = omzetPaymentsTableShowsJetonColumn(paymentsData)
 
   const fmt = (n: number) => formatSalesReportEuro(n)
+
+  const moneyCell = (amount: number, strong = false) =>
+    amount > 0 ? (
+      <span className={strong ? '' : salesUi ? '' : 'text-gray-800'}>{fmt(amount)}</span>
+    ) : (
+      <span className="text-[#9ca3af]">{fmt(0)}</span>
+    )
 
   const periodLabel =
     paymentPeriod === 'month'
@@ -281,6 +290,9 @@ export function OmzetPaymentsPanel({
                     ['receipts', 'salesReportMonth.cols.receipts', 'center'],
                     ['cash', 'salesReportMonth.cols.cash', 'right'],
                     ['card', 'salesReportMonth.cols.card', 'right'],
+                    ...(showJetonCol
+                      ? ([['jeton', 'salesReportMonth.cols.jeton', 'right']] as const)
+                      : []),
                     ['total', 'salesReportMonth.cols.total', 'right'],
                   ] as const
                 ).map(([key, labelKey, align]) => (
@@ -318,19 +330,16 @@ export function OmzetPaymentsPanel({
                     {row.receipts}
                   </td>
                   <td className={`px-4 py-3 text-right tabular-nums ${salesUi ? '' : 'px-6 py-4 text-sm text-right'}`}>
-                    {row.cash > 0 ? (
-                      <span className={salesUi ? '' : 'text-gray-800'}>{fmt(row.cash)}</span>
-                    ) : (
-                      <span className="text-[#9ca3af]">{fmt(0)}</span>
-                    )}
+                    {moneyCell(row.cash)}
                   </td>
                   <td className={`px-4 py-3 text-right tabular-nums ${salesUi ? '' : 'px-6 py-4 text-sm text-right'}`}>
-                    {row.card > 0 ? (
-                      <span className={salesUi ? '' : 'text-gray-800'}>{fmt(row.card)}</span>
-                    ) : (
-                      <span className="text-[#9ca3af]">{fmt(0)}</span>
-                    )}
+                    {moneyCell(row.card)}
                   </td>
+                  {showJetonCol ? (
+                    <td className={`px-4 py-3 text-right tabular-nums ${salesUi ? '' : 'px-6 py-4 text-sm text-right'}`}>
+                      {moneyCell(row.jeton)}
+                    </td>
+                  ) : null}
                   <td
                     className={`px-4 py-3 text-right font-medium tabular-nums ${
                       salesUi ? 'text-[#111827]' : 'px-6 py-4 text-sm text-gray-900'
@@ -353,6 +362,11 @@ export function OmzetPaymentsPanel({
                 <td className={`px-4 py-3 text-right ${salesUi ? '' : 'px-6 py-4 text-sm text-gray-800'}`}>
                   {fmt(periodTotals.card)}
                 </td>
+                {showJetonCol ? (
+                  <td className={`px-4 py-3 text-right ${salesUi ? '' : 'px-6 py-4 text-sm text-gray-800'}`}>
+                    {fmt(periodTotals.jeton)}
+                  </td>
+                ) : null}
                 <td className={`px-4 py-3 text-right ${salesUi ? 'text-[#111827]' : 'px-6 py-4 text-sm text-gray-900'}`}>
                   {fmt(periodTotals.total)}
                 </td>
