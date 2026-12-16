@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -30,6 +31,11 @@ import {
   type SalesReportPayload,
   type SalesReportVatFilter,
 } from '@/lib/sales-report/types'
+import { SalesReportPdfSource } from '@/components/sales-report/SalesReportPdfSource'
+import {
+  downloadSalesReportPdfFromElement,
+  salesReportPdfFilename,
+} from '@/lib/sales-report/download-pdf'
 import { useLanguage } from '@/i18n'
 
 type ColumnId =
@@ -75,6 +81,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [pdfExporting, setPdfExporting] = useState(false)
+  const pdfRef = useRef<HTMLDivElement>(null)
   const [sortKey, setSortKey] = useState<SortKey>('gross')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [showColumnMenu, setShowColumnMenu] = useState(false)
@@ -222,55 +229,70 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     }
   }
 
+  const pdfLabels = useMemo(
+    () => ({
+      product: t('salesReport.cols.product'),
+      sales: t('salesReport.cols.sales'),
+      gross: t('salesReport.cols.gross'),
+      net: t('salesReport.cols.net'),
+      catalogUnit: t('salesReport.cols.catalogUnit'),
+      avgUnit: t('salesReport.cols.avgUnit'),
+      purchaseUnit: t('salesReport.cols.purchaseUnit'),
+      marginUnit: t('salesReport.cols.marginUnit'),
+      quantity: t('salesReport.cols.quantity'),
+      vatSection: t('salesReport.vatSubtotals.title'),
+      vatRate: t('salesReport.vatSubtotals.rate'),
+      paymentsSection: t('salesReport.payments.title'),
+      paymentMethod: t('salesReport.payments.method'),
+      paymentOrders: t('salesReport.payments.receipts'),
+      paymentAmount: t('salesReport.payments.amount'),
+    }),
+    [t],
+  )
+
   const exportBlob = async (format: 'csv' | 'pdf') => {
-    const filename =
-      format === 'pdf'
-        ? `vysion-verkooprapport-${from === to ? from : `${from}-${to}`}.pdf`
-        : `vysion-verkooprapport-${from}-${to}.csv`
-
-    try {
-      if (format === 'pdf') {
-        if (loading || !data || data.meta.from !== from || data.meta.to !== to) {
-          setError(t('salesReport.pdfWaitForLoad'))
-          return
-        }
-        setPdfExporting(true)
+  if (format === 'pdf') {
+      if (loading || !data || data.meta.from !== from || data.meta.to !== to) {
+        setError(t('salesReport.pdfWaitForLoad'))
+        return
       }
+      if (!pdfRef.current) {
+        setError(t('salesReport.pdfExportFailed'))
+        return
+      }
+      setPdfExporting(true)
+      setError('')
+      try {
+        await downloadSalesReportPdfFromElement(
+          pdfRef.current,
+          salesReportPdfFilename(from, to),
+        )
+      } catch {
+        setError(t('salesReport.pdfExportFailed'))
+      } finally {
+        setPdfExporting(false)
+      }
+      return
+    }
 
-      const res =
-        format === 'pdf'
-          ? await authFetch('/api/reports/sales/pdf', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                tenantSlug: tenant,
-                dimension,
-                vatFilter,
-                payload: data,
-              }),
-            })
-          : await authFetch(
-              `/api/reports/sales?${new URLSearchParams({
-                tenantSlug: tenant,
-                from,
-                to,
-                dimension,
-                vat: String(vatFilter),
-                timeGrain: 'total',
-                format: 'csv',
-              }).toString()}`,
-            )
-
+    const filename = `vysion-verkooprapport-${from}-${to}.csv`
+    try {
+      const res = await authFetch(
+        `/api/reports/sales?${new URLSearchParams({
+          tenantSlug: tenant,
+          from,
+          to,
+          dimension,
+          vat: String(vatFilter),
+          timeGrain: 'total',
+          format: 'csv',
+        }).toString()}`,
+      )
       if (!res.ok) {
         const errJson = (await res.json().catch(() => null)) as { error?: string } | null
-        throw new Error(errJson?.error || t('salesReport.pdfExportFailed'))
+        throw new Error(errJson?.error || t('salesReport.errorLoad'))
       }
-      let blob: Blob
-      try {
-        blob = await res.blob()
-      } catch {
-        throw new Error(t('salesReport.errorLoadNetwork'))
-      }
+      const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -281,15 +303,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       const network =
         e instanceof TypeError &&
         (e.message === 'Load failed' || e.message === 'Failed to fetch')
-      setError(
-        network
-          ? t('salesReport.errorLoadNetwork')
-          : e instanceof Error
-            ? e.message
-            : t('salesReport.pdfExportFailed'),
-      )
-    } finally {
-      if (format === 'pdf') setPdfExporting(false)
+      setError(network ? t('salesReport.errorLoadNetwork') : e instanceof Error ? e.message : t('salesReport.errorLoad'))
     }
   }
 
@@ -658,6 +672,22 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             </>
           )}
         </div>
+
+        {data && !loading && data.meta.from === from && data.meta.to === to ? (
+          <div
+            ref={pdfRef}
+            className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] opacity-0"
+            aria-hidden
+          >
+            <SalesReportPdfSource
+              data={data}
+              title={t('salesReport.title')}
+              periodLabel={from === to ? from : `${from} – ${to}`}
+              vatLabel={vatLabel}
+              labels={pdfLabels}
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   )

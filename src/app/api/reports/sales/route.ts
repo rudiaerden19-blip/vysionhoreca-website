@@ -2,12 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
 import { verifyTenantOrSuperAdmin } from '@/lib/verify-tenant-access'
-import {
-  loadSalesReportPayload,
-  salesReportCsv,
-  loadSalesReportPdfMeta,
-} from '@/lib/sales-report/server'
-import { renderSalesReportPdf, salesReportPdfFilename } from '@/lib/sales-report/sales-report-pdf'
+import { loadSalesReportPayload, salesReportCsv } from '@/lib/sales-report/server'
 import type { SalesReportDimension, SalesReportVatFilter } from '@/lib/sales-report/types'
 
 const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -27,6 +22,7 @@ const DimensionSchema = z.enum([
 const VatSchema = z.enum(['all', '6', '12', '19', '21'])
 const TimeGrainSchema = z.enum(['total', 'day', 'month'])
 
+export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function GET(request: NextRequest) {
@@ -105,20 +101,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (format === 'pdf') {
-    try {
-      const pdfMeta = await loadSalesReportPdfMeta(client, tenantSlug, from, to, dimension, vatFilter)
-      const pdf = await renderSalesReportPdf(payload, pdfMeta, dimension === 'products')
-      const filename = salesReportPdfFilename(from, to)
-      return new NextResponse(new Uint8Array(pdf), {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${filename}"`,
-        },
-      })
-    } catch (e) {
-      console.error('sales-report pdf:', e)
-      return NextResponse.json({ error: 'PDF kon niet worden gemaakt.' }, { status: 500 })
-    }
+    return NextResponse.json(
+      { error: 'PDF-export gebeurt in de browser na het laden van het rapport.' },
+      { status: 410 },
+    )
   }
 
   return NextResponse.json(payload)

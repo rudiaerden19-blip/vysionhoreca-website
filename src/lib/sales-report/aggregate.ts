@@ -10,7 +10,11 @@ import {
 import type { ZReportVatContext } from '@/lib/z-report-vat-context'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
 import { salesReportOrderInPeriod } from '@/lib/sales-report/fiscal-scope'
-import { buildSalesReportPaymentSummary } from '@/lib/sales-report/payments'
+import {
+  createSalesReportPaymentAccumulator,
+  finalizeSalesReportPaymentSummary,
+  ingestSalesReportPaymentOrder,
+} from '@/lib/sales-report/payments'
 import type {
   SalesReportDimension,
   SalesReportMoneyRow,
@@ -153,46 +157,12 @@ function bucketForDimension(
   return emptyBucket('grp:misc', 'Diversen')
 }
 
-function buildVatSubtotals(
-  orders: Order[],
-  tenantSlug: string,
-  hours: TenantHourRow[],
-  query: Pick<SalesReportQuery, 'from' | 'to' | 'weekday' | 'staffId'>,
-  tenantDefaultBtw: number,
-  vatCtx: ZReportVatContext | null,
-): SalesReportVatSubtotal[] {
-  const acc = new Map<number, SalesReportVatSubtotal>()
-
-  for (const order of orders) {
-    const orderType = normalizeOrderTypeForVat(order.order_type)
-    for (const raw of parseItems((order as { items?: unknown }).items)) {
-      if (!raw || typeof raw !== 'object') continue
-      const line = raw as Record<string, unknown>
-      const rate = resolveVatRateForOrderItem(line, tenantDefaultBtw, orderType, vatCtx)
-      const gross = orderItemLineTotalEur(line)
-      if (gross <= 0) continue
-      const net = gross / (1 + rate / 100)
-      const q = Number(line.quantity) || 1
-      const cur = acc.get(rate) ?? {
-        vatRate: rate,
-        salesIncl: 0,
-        grossIncl: 0,
-        netExcl: 0,
-        quantity: 0,
-      }
-      cur.salesIncl = round2(cur.salesIncl + gross)
-      cur.grossIncl = round2(cur.grossIncl + gross)
-      cur.netExcl = round2(cur.netExcl + net)
-      cur.quantity += q
-      acc.set(rate, cur)
-    }
-  }
-
-  return [...acc.values()].sort((a, b) => a.vatRate - b.vatRate)
+export type SalesReportAccumulator = {
+  ingestOrder: (order: Order) => void
+  finalize: () => SalesReportPayload
 }
 
-export function buildSalesReport(
-  orders: Order[],
+export function createSalesReportAccumulator(
   products: SalesReportProductRow[],
   categories: SalesReportCategoryRow[],
   tenantSlug: string,
@@ -200,7 +170,7 @@ export function buildSalesReport(
   query: SalesReportQuery,
   tenantDefaultBtw: number,
   vatCtx: ZReportVatContext | null,
-): SalesReportPayload {
+): SalesReportAccumulator {
   const productById = new Map(products.map((p) => [p.id, p]))
   const categoryById = new Map(categories.map((c) => [c.id, c]))
   const categoryNameByProduct = new Map<string, string>()
@@ -211,13 +181,16 @@ export function buildSalesReport(
   }
 
   const grain = query.timeGrain ?? 'total'
-  const scopedOrders = orders.filter((order) =>
-    salesReportOrderInPeriod(order, tenantSlug, hours, query),
-  )
   const buckets = new Map<string, LineBucket>()
   const orderIdsGlobal = new Set<string>()
+  const vatAcc = new Map<number, SalesReportVatSubtotal>()
+  const paymentAcc = createSalesReportPaymentAccumulator()
 
-  for (const order of scopedOrders) {
+  const ingestOrder = (order: Order) => {
+    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) return
+
+    ingestSalesReportPaymentOrder(paymentAcc, order)
+
     const created = String(order.created_at || '')
     const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)!
     const orderId = String(order.id || created)
@@ -228,12 +201,25 @@ export function buildSalesReport(
       if (!raw || typeof raw !== 'object') continue
       const line = raw as Record<string, unknown>
       const rate = resolveVatRateForOrderItem(line, tenantDefaultBtw, orderType, vatCtx)
-      if (!vatRateMatchesLine(rate, query.vatFilter)) continue
-
       const gross = orderItemLineTotalEur(line)
       if (gross <= 0) continue
       const net = gross / (1 + rate / 100)
       const q = Number(line.quantity) || 1
+
+      const vatCur = vatAcc.get(rate) ?? {
+        vatRate: rate,
+        salesIncl: 0,
+        grossIncl: 0,
+        netExcl: 0,
+        quantity: 0,
+      }
+      vatCur.salesIncl = round2(vatCur.salesIncl + gross)
+      vatCur.grossIncl = round2(vatCur.grossIncl + gross)
+      vatCur.netExcl = round2(vatCur.netExcl + net)
+      vatCur.quantity += q
+      vatAcc.set(rate, vatCur)
+
+      if (!vatRateMatchesLine(rate, query.vatFilter)) continue
 
       const bucket = bucketForDimension(
         query.dimension,
@@ -259,6 +245,7 @@ export function buildSalesReport(
     }
   }
 
+  const finalize = (): SalesReportPayload => {
   type RowBuild = {
     bucket: LineBucket
     periodKey: string | null
@@ -373,16 +360,8 @@ export function buildSalesReport(
     marginPerUnit: null,
   }
 
-  const vatSubtotals = buildVatSubtotals(
-    scopedOrders,
-    tenantSlug,
-    hours,
-    query,
-    tenantDefaultBtw,
-    vatCtx,
-  )
-
-  const paymentSummary = buildSalesReportPaymentSummary(scopedOrders, tenantSlug, hours, query)
+  const vatSubtotals = [...vatAcc.values()].sort((a, b) => a.vatRate - b.vatRate)
+  const paymentSummary = finalizeSalesReportPaymentSummary(paymentAcc)
 
   return {
     rows,
@@ -391,4 +370,30 @@ export function buildSalesReport(
     paymentSummary,
     meta: { from: query.from, to: query.to, orderCount: uniqueOrderCount },
   }
+  }
+
+  return { ingestOrder, finalize }
+}
+
+export function buildSalesReport(
+  orders: Order[],
+  products: SalesReportProductRow[],
+  categories: SalesReportCategoryRow[],
+  tenantSlug: string,
+  hours: TenantHourRow[],
+  query: SalesReportQuery,
+  tenantDefaultBtw: number,
+  vatCtx: ZReportVatContext | null,
+): SalesReportPayload {
+  const acc = createSalesReportAccumulator(
+    products,
+    categories,
+    tenantSlug,
+    hours,
+    query,
+    tenantDefaultBtw,
+    vatCtx,
+  )
+  for (const order of orders) acc.ingestOrder(order)
+  return acc.finalize()
 }

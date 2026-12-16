@@ -58,48 +58,59 @@ function labelForKey(key: string): string {
 
 type Bucket = { amount: number; orderCount: number }
 
-export function buildSalesReportPaymentSummary(
-  orders: Order[],
-  tenantSlug: string,
-  hours: TenantHourRow[],
-  query: Pick<SalesReportQuery, 'from' | 'to' | 'weekday' | 'staffId'>,
-): SalesReportPaymentSummary {
-  const buckets = new Map<string, Bucket>()
-  let orderCount = 0
-  let totalIncl = 0
+export type SalesReportPaymentAccumulator = {
+  buckets: Map<string, Bucket>
+  orderCount: number
+  totalIncl: number
+}
 
-  const bump = (key: string, amount: number, countOrder: boolean) => {
-    if (!(amount > 0)) return
-    const cur = buckets.get(key) ?? { amount: 0, orderCount: 0 }
-    cur.amount = round2(cur.amount + amount)
-    if (countOrder) cur.orderCount += 1
-    buckets.set(key, cur)
-  }
+export function createSalesReportPaymentAccumulator(): SalesReportPaymentAccumulator {
+  return { buckets: new Map(), orderCount: 0, totalIncl: 0 }
+}
 
-  for (const order of orders) {
-    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
-    const total = Number(order.total) || 0
-    if (total <= 0) continue
-    orderCount += 1
-    totalIncl = round2(totalIncl + total)
+function bumpPayment(
+  buckets: Map<string, Bucket>,
+  key: string,
+  amount: number,
+  countOrder: boolean,
+) {
+  if (!(amount > 0)) return
+  const cur = buckets.get(key) ?? { amount: 0, orderCount: 0 }
+  cur.amount = round2(cur.amount + amount)
+  if (countOrder) cur.orderCount += 1
+  buckets.set(key, cur)
+}
 
-    const pm = String(order.payment_method || '').toLowerCase()
-    if (pm === 'split') {
-      const sc = Number(order.payment_split_cash)
-      const sd = Number(order.payment_split_card)
-      if (Number.isFinite(sc) && sc > 0) bump('cash', sc, true)
-      if (Number.isFinite(sd) && sd > 0) bump('card', sd, true)
-      if ((!Number.isFinite(sc) || sc <= 0) && (!Number.isFinite(sd) || sd <= 0)) {
-        bump('unknown', total, true)
-      }
-      continue
+/** Eén bon (reeds binnen fiscale scope) naar betaling-buckets. */
+export function ingestSalesReportPaymentOrder(
+  acc: SalesReportPaymentAccumulator,
+  order: Order,
+): void {
+  const total = Number(order.total) || 0
+  if (total <= 0) return
+  acc.orderCount += 1
+  acc.totalIncl = round2(acc.totalIncl + total)
+
+  const pm = String(order.payment_method || '').toLowerCase()
+  if (pm === 'split') {
+    const sc = Number(order.payment_split_cash)
+    const sd = Number(order.payment_split_card)
+    if (Number.isFinite(sc) && sc > 0) bumpPayment(acc.buckets, 'cash', sc, true)
+    if (Number.isFinite(sd) && sd > 0) bumpPayment(acc.buckets, 'card', sd, true)
+    if ((!Number.isFinite(sc) || sc <= 0) && (!Number.isFinite(sd) || sd <= 0)) {
+      bumpPayment(acc.buckets, 'unknown', total, true)
     }
-
-    const key = canonicalPaymentKey(pm)
-    bump(key, total, true)
+    return
   }
 
-  const lines: SalesReportPaymentLine[] = [...buckets.entries()]
+  const key = canonicalPaymentKey(pm)
+  bumpPayment(acc.buckets, key, total, true)
+}
+
+export function finalizeSalesReportPaymentSummary(
+  acc: SalesReportPaymentAccumulator,
+): SalesReportPaymentSummary {
+  const lines: SalesReportPaymentLine[] = [...acc.buckets.entries()]
     .map(([key, b]) => ({
       key,
       label: labelForKey(key),
@@ -115,5 +126,19 @@ export function buildSalesReportPaymentSummary(
       return b.amountIncl - a.amountIncl
     })
 
-  return { lines, totalIncl, orderCount }
+  return { lines, totalIncl: acc.totalIncl, orderCount: acc.orderCount }
+}
+
+export function buildSalesReportPaymentSummary(
+  orders: Order[],
+  tenantSlug: string,
+  hours: TenantHourRow[],
+  query: Pick<SalesReportQuery, 'from' | 'to' | 'weekday' | 'staffId'>,
+): SalesReportPaymentSummary {
+  const acc = createSalesReportPaymentAccumulator()
+  for (const order of orders) {
+    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
+    ingestSalesReportPaymentOrder(acc, order)
+  }
+  return finalizeSalesReportPaymentSummary(acc)
 }

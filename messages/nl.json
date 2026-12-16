@@ -5540,6 +5540,7 @@
     "pdfExporting": "PDF maken…",
     "pdfExportFailed": "PDF kon niet worden gemaakt. Wacht tot het rapport geladen is en probeer opnieuw.",
     "pdfWaitForLoad": "Wacht tot het rapport volledig geladen is voordat je PDF maakt.",
+    "pdfExportTimeout": "PDF duurde te lang. Probeer opnieuw of gebruik Afdrukken → Bewaar als PDF.",
     "loadingLongPeriod": "Grote periode laden — even geduld…",
     "close": "Sluiten",
     "actions": {

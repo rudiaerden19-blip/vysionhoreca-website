@@ -1,13 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { fetchAllOrdersInCreatedAtRange } from '@/lib/admin-api-order-operations'
+import { forEachOrdersInCreatedAtRange } from '@/lib/admin-api-order-operations'
 import type { Order } from '@/lib/admin-api-order-helpers'
 import { getTenantBusinessDayBounds } from '@/lib/tenant-business-day'
 import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
 import { fetchZReportVatContextFromSupabase } from '@/lib/z-report-vat-context'
-import { buildSalesReport, type SalesReportCategoryRow, type SalesReportProductRow } from '@/lib/sales-report/aggregate'
-import type { SalesReportPayload, SalesReportQuery, SalesReportVatFilter } from '@/lib/sales-report/types'
-import type { SalesReportPdfMeta } from '@/lib/sales-report/sales-report-pdf'
+import {
+  createSalesReportAccumulator,
+  type SalesReportCategoryRow,
+  type SalesReportProductRow,
+} from '@/lib/sales-report/aggregate'
+import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
+
+const SALES_REPORT_ORDER_COLUMNS =
+  'id, total, order_type, status, payment_status, payment_method, payment_split_cash, payment_split_card, items, created_at, kassa_staff_id'
 
 async function fetchMenuProducts(
   client: SupabaseClient,
@@ -57,14 +63,7 @@ export async function loadSalesReportPayload(
   const start = getTenantBusinessDayBounds(query.from, hours).startUTC
   const end = getTenantBusinessDayBounds(query.to, hours).endUTC
 
-  const [ordersRaw, products, categories, settings, vatCtx] = await Promise.all([
-    fetchAllOrdersInCreatedAtRange(
-      client,
-      tenantSlug,
-      start,
-      end,
-      'id, total, order_type, status, payment_status, payment_method, payment_split_cash, payment_split_card, items, created_at, kassa_staff_id',
-    ),
+  const [products, categories, settings, vatCtx] = await Promise.all([
     fetchMenuProducts(client, tenantSlug),
     fetchMenuCategories(client, tenantSlug),
     client.from('tenant_settings').select('btw_percentage').eq('tenant_slug', tenantSlug).maybeSingle(),
@@ -77,8 +76,7 @@ export async function loadSalesReportPayload(
     6,
   )
 
-  return buildSalesReport(
-    ordersRaw as unknown as Order[],
+  const acc = createSalesReportAccumulator(
     products,
     categories,
     tenantSlug,
@@ -87,33 +85,19 @@ export async function loadSalesReportPayload(
     defaultBtw,
     vatCtx,
   )
-}
 
-const SALES_REPORT_DIMENSION_LABELS: Record<string, string> = {
-  products: 'Producten',
-  revenue_groups: 'Omzetgroepen',
-}
+  await forEachOrdersInCreatedAtRange(
+    client,
+    tenantSlug,
+    start,
+    end,
+    SALES_REPORT_ORDER_COLUMNS,
+    (chunk) => {
+      for (const raw of chunk) acc.ingestOrder(raw as unknown as Order)
+    },
+  )
 
-export async function loadSalesReportPdfMeta(
-  client: SupabaseClient,
-  tenantSlug: string,
-  from: string,
-  to: string,
-  dimension: string,
-  vatFilter: SalesReportVatFilter,
-): Promise<SalesReportPdfMeta> {
-  const { data } = await client
-    .from('tenant_settings')
-    .select('business_name')
-    .eq('tenant_slug', tenantSlug)
-    .maybeSingle()
-  const businessName =
-    (data as { business_name?: string } | null)?.business_name?.trim() || tenantSlug
-  const periodLabel = from === to ? from : `${from} – ${to}`
-  const vatLabel =
-    vatFilter === 'all' ? 'Alle BTW-tarieven' : `BTW ${vatFilter}%`
-  const dimensionLabel = SALES_REPORT_DIMENSION_LABELS[dimension] ?? 'Verkoop'
-  return { businessName, periodLabel, vatLabel, dimensionLabel }
+  return acc.finalize()
 }
 
 export async function updateSalesReportProductCostPrice(

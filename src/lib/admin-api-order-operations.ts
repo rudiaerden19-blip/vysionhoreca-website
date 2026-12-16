@@ -47,14 +47,15 @@ const ANALYTICS_ORDER_STATUS_EXCLUDE =
  * Haalt alle orders voor tenant binnen [startUTC, endUTC] op (stabiele sortering voor range-paginatie).
  * Gebruikt voor maandrapport en Z-herberekening — voorkomt stilzwijgend afsnijden na 1000 orders.
  */
-export async function fetchAllOrdersInCreatedAtRange(
+/** Pagina bonnen binnen het venster; geen alles-in-geheugen array. */
+export async function forEachOrdersInCreatedAtRange(
   client: SupabaseClient,
   tenantSlug: string,
   startUTC: string,
   endUTC: string,
-  selectColumns: string
-): Promise<Record<string, unknown>[]> {
-  const all: Record<string, unknown>[] = []
+  selectColumns: string,
+  onPage: (chunk: Record<string, unknown>[]) => void | Promise<void>,
+): Promise<void> {
   let from = 0
   for (let page = 0; page < ORDERS_ANALYTICS_MAX_PAGES; page++) {
     const { data, error } = await client
@@ -69,14 +70,35 @@ export async function fetchAllOrdersInCreatedAtRange(
       .range(from, from + ORDERS_ANALYTICS_PAGE_SIZE - 1)
 
     if (error) {
-      console.error('fetchAllOrdersInCreatedAtRange:', error)
+      console.error('forEachOrdersInCreatedAtRange:', error)
       break
     }
     const chunk = (data || []) as unknown as Record<string, unknown>[]
-    all.push(...chunk)
+    if (chunk.length === 0) break
+    await onPage(chunk)
     if (chunk.length < ORDERS_ANALYTICS_PAGE_SIZE) break
     from += ORDERS_ANALYTICS_PAGE_SIZE
   }
+}
+
+export async function fetchAllOrdersInCreatedAtRange(
+  client: SupabaseClient,
+  tenantSlug: string,
+  startUTC: string,
+  endUTC: string,
+  selectColumns: string
+): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = []
+  await forEachOrdersInCreatedAtRange(
+    client,
+    tenantSlug,
+    startUTC,
+    endUTC,
+    selectColumns,
+    (chunk) => {
+      all.push(...chunk)
+    },
+  )
   return all
 }
 
