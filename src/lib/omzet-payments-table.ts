@@ -3,11 +3,8 @@ import {
   orderCountsTowardRevenueAndZReport,
   type Order,
 } from '@/lib/admin-api-order-helpers'
-import {
-  kassaJetonPiecesFromEuroTotal,
-  normalizeKassaJetonDenominations,
-  type KassaJetonDenominations,
-} from '@/lib/kassa-jeton-math'
+import { salesReportJetonPiecesFromEuro } from '@/lib/sales-report/jeton-pieces-simple'
+import type { KassaJetonDenominations } from '@/lib/kassa-jeton-math'
 import { resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
 import { monthBoundsUtcForYearMonth } from '@/lib/revenue-fiscal-stats'
 import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
@@ -51,8 +48,10 @@ export type OmzetPaymentRow = {
   receipts: number
   cash: number
   card: number
-  /** Fysieke jetons (stuks), niet euro — wit/zwart uit tenant-nominalen. */
+  /** Fysieke jetons (stuks) = jeton-omzet € ÷ 3. */
   jeton: number
+  /** Omzet betaald met jeton (€), voor periodetotaal. */
+  jetonEuro: number
   total: number
 }
 
@@ -64,10 +63,9 @@ function emptyOmzetPaymentBucket(): {
   receipts: number
   cash: number
   card: number
-  jetonPieces: number
   jetonEuro: number
 } {
-  return { receipts: 0, cash: 0, card: 0, jetonPieces: 0, jetonEuro: 0 }
+  return { receipts: 0, cash: 0, card: 0, jetonEuro: 0 }
 }
 
 export function omzetPaymentsTableShowsJetonColumn(rows: OmzetPaymentRow[]): boolean {
@@ -96,9 +94,8 @@ export function buildOmzetPaymentsMonthRows(
   month: number,
   tenantSlug: string,
   hours: TenantHourRow[] = [],
-  jetonDenoms?: KassaJetonDenominations | null,
+  _jetonDenoms?: KassaJetonDenominations | null,
 ): OmzetPaymentRow[] {
-  const denoms = jetonDenoms ?? normalizeKassaJetonDenominations(null, null)
   const valid = validOmzetOrders(orders)
   const byFiscal = new Map<string, ReturnType<typeof emptyOmzetPaymentBucket>>()
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`
@@ -111,7 +108,6 @@ export function buildOmzetPaymentsMonthRows(
     if (isJetonPaymentOrder(o)) {
       const euros = Number(o.total) || 0
       cur.jetonEuro += euros
-      cur.jetonPieces += kassaJetonPiecesFromEuroTotal(euros, denoms)
     } else {
       const split = distributeOrderPaymentForZRaport(o)
       cur.cash += split.cash
@@ -129,14 +125,14 @@ export function buildOmzetPaymentsMonthRows(
     const hit = byFiscal.get(ymd)
     const cash = hit?.cash ?? 0
     const card = hit?.card ?? 0
-    const jetonPieces = hit?.jetonPieces ?? 0
     const jetonEuro = hit?.jetonEuro ?? 0
     return {
       label: `${dayNum} ${NL_MONTHS[month]}`,
       receipts: hit?.receipts ?? 0,
       cash,
       card,
-      jeton: jetonPieces,
+      jetonEuro,
+      jeton: salesReportJetonPiecesFromEuro(jetonEuro),
       total: cash + card + jetonEuro,
     }
   })
@@ -159,17 +155,30 @@ export function buildOmzetPaymentsYearRows(
       hours,
       jetonDenoms,
     )
-    return rows.reduce(
-      (acc, r) => ({
+    const acc = rows.reduce(
+      (a, r) => ({
         label: `${NL_MONTHS[mIdx]} ${year}`,
-        receipts: acc.receipts + r.receipts,
-        cash: acc.cash + r.cash,
-        card: acc.card + r.card,
-        jeton: acc.jeton + r.jeton,
-        total: acc.total + r.total,
+        receipts: a.receipts + r.receipts,
+        cash: a.cash + r.cash,
+        card: a.card + r.card,
+        jetonEuro: a.jetonEuro + r.jetonEuro,
+        jeton: 0,
+        total: a.total + r.total,
       }),
-      { label: `${NL_MONTHS[mIdx]} ${year}`, receipts: 0, cash: 0, card: 0, jeton: 0, total: 0 },
+      {
+        label: `${NL_MONTHS[mIdx]} ${year}`,
+        receipts: 0,
+        cash: 0,
+        card: 0,
+        jetonEuro: 0,
+        jeton: 0,
+        total: 0,
+      },
     )
+    return {
+      ...acc,
+      jeton: salesReportJetonPiecesFromEuro(acc.jetonEuro),
+    }
   })
 }
 
@@ -179,12 +188,16 @@ export function sumOmzetPaymentRows(rows: OmzetPaymentRow[]): OmzetPaymentRow {
       receipts: a.receipts + r.receipts,
       cash: a.cash + r.cash,
       card: a.card + r.card,
-      jeton: a.jeton + r.jeton,
+      jetonEuro: a.jetonEuro + r.jetonEuro,
       total: a.total + r.total,
     }),
-    { receipts: 0, cash: 0, card: 0, jeton: 0, total: 0 },
+    { receipts: 0, cash: 0, card: 0, jetonEuro: 0, total: 0 },
   )
-  return { label: 'Totaal', ...t }
+  return {
+    label: 'Totaal',
+    ...t,
+    jeton: salesReportJetonPiecesFromEuro(t.jetonEuro),
+  }
 }
 
 export { NL_MONTHS }

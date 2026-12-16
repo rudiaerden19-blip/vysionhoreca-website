@@ -15,7 +15,7 @@ describe('sales-report payment jeton display', () => {
             label: 'Jeton',
             amountIncl: 50,
             orderCount: 2,
-            jetonPieces: 20,
+            jetonPieces: 16,
           },
         ],
         totalIncl: 60,

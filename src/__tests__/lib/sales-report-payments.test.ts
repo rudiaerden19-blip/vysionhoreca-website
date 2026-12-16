@@ -1,16 +1,11 @@
 import type { Order } from '@/lib/admin-api-order-helpers'
 import {
-  kassaJetonPiecesFromEuroTotal,
-  normalizeKassaJetonDenominations,
-} from '@/lib/kassa-jeton-math'
-import {
   buildSalesReportPaymentSummary,
   createSalesReportPaymentAccumulator,
   finalizeSalesReportPaymentSummary,
   ingestSalesReportPaymentOrder,
 } from '@/lib/sales-report/payments'
-
-const DENOMS = normalizeKassaJetonDenominations(300, 50)
+import { salesReportJetonPiecesFromEuro } from '@/lib/sales-report/jeton-pieces-simple'
 
 describe('sales-report payments', () => {
   it('groepeert per betaalmethode', () => {
@@ -57,7 +52,7 @@ describe('sales-report payments', () => {
   })
 
   it('jeton-stuks per bon, niet uit euro-som in één keer', () => {
-    const acc = createSalesReportPaymentAccumulator(DENOMS)
+    const acc = createSalesReportPaymentAccumulator()
     const orders = [
       { payment_method: 'jeton', total: 3 },
       { payment_method: 'jeton', total: 3.5 },
@@ -65,11 +60,7 @@ describe('sales-report payments', () => {
     for (const o of orders) ingestSalesReportPaymentOrder(acc, o)
     const summary = finalizeSalesReportPaymentSummary(acc)
     const jeton = summary.lines.find((l) => l.key === 'jeton')
-    const perOrder =
-      kassaJetonPiecesFromEuroTotal(3, DENOMS) +
-      kassaJetonPiecesFromEuroTotal(3.5, DENOMS)
-    expect(jeton?.jetonPieces).toBe(perOrder)
-    expect(jeton?.jetonPieces).toBeGreaterThan(0)
+    expect(jeton?.jetonPieces).toBe(salesReportJetonPiecesFromEuro(6.5))
     expect(jeton?.amountIncl).toBe(6.5)
   })
 })

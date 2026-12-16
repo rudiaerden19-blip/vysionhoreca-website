@@ -64,7 +64,7 @@ describe('omzet payments fiscal', () => {
     ] as unknown as Order[]
     const rows = buildOmzetPaymentsMonthRows(orders, 2026, 11, 'demo', [], DENOMS)
     const day12 = rows.find((r) => r.label.startsWith('12 '))
-    expect(day12?.jeton).toBe(20)
+    expect(day12?.jeton).toBe(16)
     expect(day12?.card).toBe(20)
     expect(day12?.total).toBe(70)
   })
