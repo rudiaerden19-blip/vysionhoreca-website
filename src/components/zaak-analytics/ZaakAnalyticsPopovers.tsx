@@ -65,6 +65,52 @@ function PopoverShell({
   )
 }
 
+function PopoverFooterActions({
+  clearLabel,
+  onClear,
+  onCancel,
+  onApply,
+  cancelLabel,
+  applyLabel,
+}: {
+  clearLabel?: string
+  onClear?: () => void
+  onCancel: () => void
+  onApply: () => void
+  cancelLabel: string
+  applyLabel: string
+}) {
+  return (
+    <div className="mt-3 space-y-3 border-t border-[#e5e7eb] pt-3">
+      {clearLabel && onClear ? (
+        <button
+          type="button"
+          className="block text-left text-sm font-medium text-[#6366f1] hover:text-[#4338ca]"
+          onClick={onClear}
+        >
+          {clearLabel}
+        </button>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          className="rounded-full border border-[#111827] px-4 py-2 text-sm font-medium whitespace-nowrap"
+          onClick={onCancel}
+        >
+          {cancelLabel}
+        </button>
+        <button
+          type="button"
+          className="rounded-full bg-[#6366f1] px-4 py-2 text-sm font-medium text-white whitespace-nowrap hover:bg-[#4f46e5]"
+          onClick={onApply}
+        >
+          {applyLabel}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ymdToUtcNoon(ymd: string): Date {
   const [y, m, d] = ymd.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
@@ -282,7 +328,11 @@ export function ZaakAnalyticsComparePopover({
   ]
 
   return (
-    <PopoverShell open={open} onClose={onClose} className="w-[320px] p-2">
+    <PopoverShell
+      open={open}
+      onClose={onClose}
+      className="w-[min(calc(100vw-1.5rem),22rem)] p-3 sm:w-[24rem]"
+    >
       <ul className="text-sm">
         {modes.map((m) => (
           <li key={m}>
@@ -298,34 +348,17 @@ export function ZaakAnalyticsComparePopover({
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex items-center justify-between border-t border-[#e5e7eb] px-2 pt-3">
-        <button
-          type="button"
-          className="text-sm font-medium text-[#6366f1]"
-          onClick={() => setDraft(null)}
-        >
-          {t('zaakAnalytics.compare.clear')}
-        </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="rounded-full border border-[#111827] px-4 py-2 text-sm"
-            onClick={onClose}
-          >
-            {t('zaakAnalytics.actions.cancel')}
-          </button>
-          <button
-            type="button"
-            className="rounded-full bg-[#6366f1] px-4 py-2 text-sm font-medium text-white"
-            onClick={() => {
-              onApply(draft)
-              onClose()
-            }}
-          >
-            {t('zaakAnalytics.actions.apply')}
-          </button>
-        </div>
-      </div>
+      <PopoverFooterActions
+        clearLabel={t('zaakAnalytics.compare.clear')}
+        onClear={() => setDraft(null)}
+        onCancel={onClose}
+        onApply={() => {
+          onApply(draft)
+          onClose()
+        }}
+        cancelLabel={t('zaakAnalytics.actions.cancel')}
+        applyLabel={t('zaakAnalytics.actions.apply')}
+      />
     </PopoverShell>
   )
 }
@@ -346,7 +379,7 @@ export function ZaakAnalyticsIntervalPopover({
   const opts: ZaakAnalyticsInterval[] = ['hour', 'day', 'week', 'month']
 
   return (
-    <PopoverShell open={open} onClose={onClose} className="w-[280px] p-4">
+    <PopoverShell open={open} onClose={onClose} className="w-[min(calc(100vw-1.5rem),20rem)] p-4">
       <p className="text-sm font-semibold text-[#111827]">{t('zaakAnalytics.interval.title')}</p>
       <p className="mt-1 text-xs text-[#6b7280]">{t('zaakAnalytics.interval.hint')}</p>
       <ul className="mt-3 space-y-2">
@@ -365,25 +398,15 @@ export function ZaakAnalyticsIntervalPopover({
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          className="rounded-full border border-[#111827] px-4 py-2 text-sm"
-          onClick={onClose}
-        >
-          {t('zaakAnalytics.actions.cancel')}
-        </button>
-        <button
-          type="button"
-          className="rounded-full bg-[#6366f1] px-4 py-2 text-sm font-medium text-white"
-          onClick={() => {
-            onApply(draft)
-            onClose()
-          }}
-        >
-          {t('zaakAnalytics.actions.apply')}
-        </button>
-      </div>
+      <PopoverFooterActions
+        onCancel={onClose}
+        onApply={() => {
+          onApply(draft)
+          onClose()
+        }}
+        cancelLabel={t('zaakAnalytics.actions.cancel')}
+        applyLabel={t('zaakAnalytics.actions.apply')}
+      />
     </PopoverShell>
   )
 }
@@ -407,7 +430,7 @@ export function ZaakAnalyticsWeekdayPopover({
   }
 
   return (
-    <PopoverShell open={open} onClose={onClose} className="w-[260px] p-4">
+    <PopoverShell open={open} onClose={onClose} className="w-[min(calc(100vw-1.5rem),20rem)] p-4">
       <ul className="space-y-2 text-sm">
         {WEEKDAYS.map((_, i) => (
           <li key={i}>
@@ -423,34 +446,17 @@ export function ZaakAnalyticsWeekdayPopover({
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center justify-between">
-        <button
-          type="button"
-          className="text-sm font-medium text-[#6366f1]"
-          onClick={() => setDraft([])}
-        >
-          {t('zaakAnalytics.weekday.clear')}
-        </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="rounded-full border border-[#111827] px-3 py-1.5 text-sm"
-            onClick={onClose}
-          >
-            {t('zaakAnalytics.actions.cancel')}
-          </button>
-          <button
-            type="button"
-            className="rounded-full bg-[#6366f1] px-3 py-1.5 text-sm font-medium text-white"
-            onClick={() => {
-              onApply(draft)
-              onClose()
-            }}
-          >
-            {t('zaakAnalytics.actions.apply')}
-          </button>
-        </div>
-      </div>
+      <PopoverFooterActions
+        clearLabel={t('zaakAnalytics.weekday.clear')}
+        onClear={() => setDraft([])}
+        onCancel={onClose}
+        onApply={() => {
+          onApply(draft)
+          onClose()
+        }}
+        cancelLabel={t('zaakAnalytics.actions.cancel')}
+        applyLabel={t('zaakAnalytics.actions.apply')}
+      />
     </PopoverShell>
   )
 }
