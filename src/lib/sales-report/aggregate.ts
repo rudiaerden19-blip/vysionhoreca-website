@@ -18,6 +18,7 @@ import type {
   SalesReportMoneyRow,
   SalesReportPayload,
   SalesReportQuery,
+  SalesReportTimeGrain,
   SalesReportVatFilter,
   SalesReportVatSubtotal,
 } from '@/lib/sales-report/types'
@@ -92,6 +93,24 @@ function vatRateMatchesLine(
   if (wanted == null) return true
   if (filter === 19) return lineRate === 21
   return lineRate === wanted
+}
+
+function periodKeyForFiscal(fiscalYmd: string, grain: SalesReportTimeGrain): string {
+  if (grain === 'day') return fiscalYmd
+  if (grain === 'month') return fiscalYmd.slice(0, 7)
+  return 'total'
+}
+
+function formatPeriodLabel(periodKey: string, grain: SalesReportTimeGrain): string {
+  if (grain === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(periodKey)) {
+    const [y, m, d] = periodKey.split('-')
+    return `${d}-${m}-${y}`
+  }
+  if (grain === 'month' && /^\d{4}-\d{2}$/.test(periodKey)) {
+    const [y, m] = periodKey.split('-')
+    return `${m}-${y}`
+  }
+  return periodKey
 }
 
 function emptyBucket(key: string, label: string): LineBucket {
@@ -205,8 +224,9 @@ export function buildSalesReport(
     if (cat) categoryNameByProduct.set(p.id, cat.name)
   }
 
+  const grain = query.timeGrain ?? 'total'
   const buckets = new Map<string, LineBucket>()
-  let totalOrders = new Set<string>()
+  const orderIdsGlobal = new Set<string>()
 
   for (const order of orders) {
     if (!orderCountsTowardRevenueAndZReport(order)) continue
@@ -222,9 +242,8 @@ export function buildSalesReport(
     }
 
     const orderId = String(order.id || created)
-    totalOrders.add(orderId)
+    const periodKey = periodKeyForFiscal(fiscal, grain)
     const orderType = normalizeOrderTypeForVat(order.order_type)
-    let orderHadLine = false
 
     for (const raw of parseItems((order as { items?: unknown }).items)) {
       if (!raw || typeof raw !== 'object') continue
@@ -244,26 +263,76 @@ export function buildSalesReport(
         productById,
         categoryNameByProduct,
       )
-      const cur = buckets.get(bucket.key) ?? emptyBucket(bucket.key, bucket.label)
+      const compositeKey =
+        grain === 'total' ? bucket.key : `${periodKey}|${bucket.key}`
+      const cur =
+        buckets.get(compositeKey) ??
+        emptyBucket(
+          compositeKey,
+          grain === 'total' ? bucket.label : bucket.label,
+        )
       cur.grossIncl = round2(cur.grossIncl + gross)
       cur.netExcl = round2(cur.netExcl + net)
       cur.quantity += q
       cur.orderIds.add(orderId)
-      buckets.set(bucket.key, cur)
-      orderHadLine = true
+      buckets.set(compositeKey, cur)
+      orderIdsGlobal.add(orderId)
     }
+  }
 
-    if (!orderHadLine) totalOrders.delete(orderId)
+  type RowBuild = {
+    bucket: LineBucket
+    periodKey: string | null
+    groupKey: string
+    groupLabel: string
+  }
+
+  const builds: RowBuild[] = []
+  for (const [compositeKey, b] of buckets) {
+    if (grain === 'total') {
+      builds.push({
+        bucket: b,
+        periodKey: null,
+        groupKey: compositeKey,
+        groupLabel: b.label,
+      })
+      continue
+    }
+    const pipe = compositeKey.indexOf('|')
+    const pKey = pipe >= 0 ? compositeKey.slice(0, pipe) : compositeKey
+    const gKey = pipe >= 0 ? compositeKey.slice(pipe + 1) : compositeKey
+    builds.push({
+      bucket: b,
+      periodKey: pKey,
+      groupKey: gKey,
+      groupLabel: b.label,
+    })
+  }
+
+  const pctScope = new Map<string, { gross: number; orders: Set<string>; qty: number }>()
+  for (const row of builds) {
+    const scope = row.periodKey ?? 'total'
+    const cur = pctScope.get(scope) ?? { gross: 0, orders: new Set<string>(), qty: 0 }
+    cur.gross = round2(cur.gross + row.bucket.grossIncl)
+    for (const oid of row.bucket.orderIds) cur.orders.add(oid)
+    cur.qty += row.bucket.quantity
+    pctScope.set(scope, cur)
   }
 
   const totalGross = round2([...buckets.values()].reduce((s, b) => s + b.grossIncl, 0))
   const totalNet = round2([...buckets.values()].reduce((s, b) => s + b.netExcl, 0))
   const totalQty = [...buckets.values()].reduce((s, b) => s + b.quantity, 0)
-  const uniqueOrderCount = totalOrders.size
+  const uniqueOrderCount = orderIdsGlobal.size
 
-  const rows: SalesReportMoneyRow[] = [...buckets.values()]
-    .map((b) => {
-      const pid = b.key.startsWith('p:') ? b.key.slice(2) : null
+  const rows: SalesReportMoneyRow[] = builds
+    .map((row) => {
+      const b = row.bucket
+      const scope = pctScope.get(row.periodKey ?? 'total')
+      const scopeGross = scope?.gross ?? totalGross
+      const scopeOrders = scope?.orders.size ?? uniqueOrderCount
+      const scopeQty = scope?.qty ?? totalQty
+
+      const pid = row.groupKey.startsWith('p:') ? row.groupKey.slice(2) : null
       const product = pid ? productById.get(pid) : undefined
       const catalog = product ? Number(product.price) || null : null
       const purchase = product?.cost_price != null ? Number(product.cost_price) : null
@@ -273,13 +342,20 @@ export function buildSalesReport(
           ? round2(avgSale - purchase)
           : null
 
+      const periodLabel =
+        row.periodKey && grain !== 'total'
+          ? formatPeriodLabel(row.periodKey, grain)
+          : null
+      const label =
+        periodLabel != null ? `${periodLabel} · ${row.groupLabel}` : row.groupLabel
+
       return {
         key: b.key,
-        label: b.label,
-        pctGrossShare: totalGross > 0 ? round2((b.grossIncl / totalGross) * 100) : 0,
-        pctOrders:
-          uniqueOrderCount > 0 ? round2((b.orderIds.size / uniqueOrderCount) * 100) : 0,
-        pctQuantity: totalQty > 0 ? round2((b.quantity / totalQty) * 100) : 0,
+        periodKey: row.periodKey,
+        label,
+        pctGrossShare: scopeGross > 0 ? round2((b.grossIncl / scopeGross) * 100) : 0,
+        pctOrders: scopeOrders > 0 ? round2((b.orderIds.size / scopeOrders) * 100) : 0,
+        pctQuantity: scopeQty > 0 ? round2((b.quantity / scopeQty) * 100) : 0,
         salesIncl: b.grossIncl,
         grossIncl: b.grossIncl,
         netExcl: b.netExcl,
@@ -291,10 +367,16 @@ export function buildSalesReport(
         marginPerUnit: margin,
       }
     })
-    .sort((a, b) => b.grossIncl - a.grossIncl)
+    .sort((a, b) => {
+      if (a.periodKey && b.periodKey && a.periodKey !== b.periodKey) {
+        return a.periodKey < b.periodKey ? 1 : -1
+      }
+      return b.grossIncl - a.grossIncl
+    })
 
   const totals: SalesReportMoneyRow = {
     key: 'total',
+    periodKey: null,
     label: 'Totaal',
     pctGrossShare: totalGross > 0 ? 100 : 0,
     pctOrders: uniqueOrderCount > 0 ? 100 : 0,

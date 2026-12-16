@@ -12,6 +12,7 @@ import {
   type SalesReportMoneyRow,
   type SalesReportPayload,
   type SalesReportPeriodPreset,
+  type SalesReportTimeGrain,
   type SalesReportVatFilter,
 } from '@/lib/sales-report/types'
 import { useLanguage } from '@/i18n'
@@ -59,12 +60,18 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const today = getBelgiumDateString()
   const [viewPreset, setViewPreset] = useState<SalesReportPeriodPreset>('ytd')
   const [periodLabel, setPeriodLabel] = useState(periodRangeForPreset('ytd', today).label)
-  const [from, setFrom] = useState(periodRangeForPreset('ytd', today).from)
-  const [to, setTo] = useState(periodRangeForPreset('ytd', today).to)
+  const [rangeFrom, setRangeFrom] = useState(periodRangeForPreset('ytd', today).from)
+  const [rangeTo, setRangeTo] = useState(periodRangeForPreset('ytd', today).to)
   const [dimension, setDimension] = useState<SalesReportDimension>('revenue_groups')
   const [vatFilter, setVatFilter] = useState<SalesReportVatFilter>('all')
   const [staffId, setStaffId] = useState<string>('all')
   const [weekday, setWeekday] = useState<string>('all')
+  const [timeGrain, setTimeGrain] = useState<SalesReportTimeGrain>('total')
+  const [singleDate, setSingleDate] = useState(today)
+  const [useSingleDate, setUseSingleDate] = useState(false)
+  const from = useSingleDate ? singleDate : rangeFrom
+  const to = useSingleDate ? singleDate : rangeTo
+  const effectiveTimeGrain: SalesReportTimeGrain = useSingleDate ? 'day' : timeGrain
   const [staffOptions, setStaffOptions] = useState<StaffOption[]>([])
   const [data, setData] = useState<SalesReportPayload | null>(null)
   const [loading, setLoading] = useState(true)
@@ -116,6 +123,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         to,
         dimension,
         vat: String(vatFilter),
+        timeGrain: effectiveTimeGrain,
       })
       if (staffId !== 'all') qs.set('staffId', staffId)
       if (weekday !== 'all') qs.set('weekday', weekday)
@@ -127,6 +135,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           rows: [],
           totals: {
             key: 'total',
+            periodKey: null,
             label: 'Totaal',
             pctGrossShare: 0,
             pctOrders: 0,
@@ -153,7 +162,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     } finally {
       setLoading(false)
     }
-  }, [tenant, from, to, dimension, vatFilter, staffId, weekday, t])
+  }, [tenant, from, to, dimension, vatFilter, staffId, weekday, effectiveTimeGrain, t])
 
   useEffect(() => {
     void load()
@@ -162,9 +171,10 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const applyView = (preset: SalesReportPeriodPreset) => {
     setViewPreset(preset)
     const range = periodRangeForPreset(preset, today)
-    setFrom(range.from)
-    setTo(range.to)
+    setRangeFrom(range.from)
+    setRangeTo(range.to)
     setPeriodLabel(range.label)
+    setUseSingleDate(false)
   }
 
   const vatLabel = useMemo(() => {
@@ -238,6 +248,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       to,
       dimension,
       vat: String(vatFilter),
+      timeGrain: effectiveTimeGrain,
       format: 'csv',
     })
     if (staffId !== 'all') qs.set('staffId', staffId)
@@ -258,6 +269,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   }
 
   const showProductCols = dimension === 'products'
+  const showQuantityCol =
+    dimension === 'products' || dimension === 'revenue_groups'
 
   return (
     <div className="sales-report-page min-h-full bg-[#f3f4f6] px-4 py-5 sm:px-8 sm:py-7 print:bg-white print:px-2">
@@ -307,6 +320,21 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           <WeekdayPill value={weekday} onChange={setWeekday} t={t} />
           <StaffPill value={staffId} options={staffOptions} onChange={setStaffId} t={t} />
           <FilterPill label={t('salesReport.filters.shifts')} />
+          <TimeBreakdownPill
+            timeGrain={timeGrain}
+            useSingleDate={useSingleDate}
+            singleDate={singleDate}
+            onCycle={(nextGrain, single) => {
+              setUseSingleDate(single)
+              if (single) {
+                setTimeGrain('day')
+              } else {
+                setTimeGrain(nextGrain)
+              }
+            }}
+            onSingleDate={setSingleDate}
+            t={t}
+          />
           <div className="inline-flex items-center rounded-full border border-[#d1d5db] bg-white text-sm text-[#111827]">
             <button
               type="button"
@@ -431,7 +459,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                       {showProductCols && columns.marginUnit ? (
                         <Th label={t('salesReport.cols.marginUnit')} align="right" />
                       ) : null}
-                      {showProductCols && columns.quantity ? (
+                      {showQuantityCol && columns.quantity ? (
                         <Th
                           label={t('salesReport.cols.quantity')}
                           sortable
@@ -501,7 +529,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                               : '—'}
                           </td>
                         ) : null}
-                        {showProductCols && columns.quantity ? (
+                        {showQuantityCol && columns.quantity ? (
                           <td className="px-4 py-3 text-right">{row.quantity}</td>
                         ) : null}
                         <td className="print:hidden" />
@@ -544,7 +572,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         {showProductCols && columns.avgUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.purchaseUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.marginUnit ? <td className="px-4 py-3" /> : null}
-                        {showProductCols && columns.quantity ? (
+                        {showQuantityCol && columns.quantity ? (
                           <td className="px-4 py-3 text-right">{data.totals.quantity}</td>
                         ) : null}
                         <td className="print:hidden" />
@@ -559,6 +587,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                   columns={columns}
                   setColumns={setColumns}
                   showProductCols={showProductCols}
+                  showQuantityCol={showQuantityCol}
                   t={t}
                   onClose={() => setShowColumnMenu(false)}
                 />
@@ -595,6 +624,61 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function TimeBreakdownPill({
+  timeGrain,
+  useSingleDate,
+  singleDate,
+  onCycle,
+  onSingleDate,
+  t,
+}: {
+  timeGrain: SalesReportTimeGrain
+  useSingleDate: boolean
+  singleDate: string
+  onCycle: (grain: SalesReportTimeGrain, single: boolean) => void
+  onSingleDate: (d: string) => void
+  t: (k: string) => string
+}) {
+  const cycle = () => {
+    if (useSingleDate) {
+      onCycle('total', false)
+      return
+    }
+    if (timeGrain === 'total') onCycle('day', false)
+    else if (timeGrain === 'day') onCycle('month', false)
+    else if (timeGrain === 'month') onCycle('day', true)
+    else onCycle('total', false)
+  }
+
+  const label = useSingleDate
+    ? t('salesReport.time.onDate')
+  : timeGrain === 'day'
+      ? t('salesReport.time.perDay')
+      : timeGrain === 'month'
+        ? t('salesReport.time.perMonth')
+        : t('salesReport.time.periodTotal')
+
+  return (
+    <div className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={cycle}
+        className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
+      >
+        {label}
+      </button>
+      {useSingleDate ? (
+        <input
+          type="date"
+          value={singleDate}
+          onChange={(e) => onSingleDate(e.target.value)}
+          className="rounded-full border border-[#d1d5db] bg-white px-3 py-1.5 text-sm text-[#374151]"
+        />
+      ) : null}
     </div>
   )
 }
@@ -711,12 +795,14 @@ function ColumnMenu({
   columns,
   setColumns,
   showProductCols,
+  showQuantityCol,
   t,
   onClose,
 }: {
   columns: Record<ColumnId, boolean>
   setColumns: Dispatch<SetStateAction<Record<ColumnId, boolean>>>
   showProductCols: boolean
+  showQuantityCol: boolean
   t: (k: string) => string
   onClose: () => void
 }) {
@@ -731,7 +817,7 @@ function ColumnMenu({
     { id: 'avgUnit', label: t('salesReport.cols.avgUnit'), productOnly: true },
     { id: 'purchaseUnit', label: t('salesReport.cols.purchaseUnit'), productOnly: true },
     { id: 'marginUnit', label: t('salesReport.cols.marginUnit'), productOnly: true },
-    { id: 'quantity', label: t('salesReport.cols.quantity'), productOnly: true },
+    { id: 'quantity', label: t('salesReport.cols.quantity') },
   ]
   return (
     <div className="border-t border-[#e5e7eb] bg-[#fafafa] px-4 py-3 print:hidden">
@@ -744,6 +830,7 @@ function ColumnMenu({
       <div className="flex flex-wrap gap-3">
         {entries.map((e) => {
           if (e.productOnly && !showProductCols) return null
+          if (e.id === 'quantity' && !showQuantityCol) return null
           return (
             <label key={e.id} className="flex items-center gap-2 text-sm">
               <input

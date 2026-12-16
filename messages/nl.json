@@ -5548,6 +5548,12 @@
       "weekendsVs": "Weekends t.o.v. vorig jaar",
       "vsLastYear": "T.o.v. vorig jaar"
     },
+    "time": {
+      "periodTotal": "Totaal in periode",
+      "perDay": "Verkocht per dag",
+      "perMonth": "Verkocht per maand",
+      "onDate": "Op datum"
+    },
     "filters": {
       "all": "Alle filters",
       "compare": "Vergelijken met",

@@ -20,6 +20,7 @@ const DimensionSchema = z.enum([
 ])
 
 const VatSchema = z.enum(['all', '6', '12', '19', '21'])
+const TimeGrainSchema = z.enum(['total', 'day', 'month'])
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
   const dimension = (sp.get('dimension') || 'revenue_groups') as SalesReportDimension
   const vatFilter = (sp.get('vat') || 'all') as SalesReportVatFilter
   const staffId = sp.get('staffId') || null
+  const timeGrain = (sp.get('timeGrain') || 'total') as 'total' | 'day' | 'month'
   const weekdayRaw = sp.get('weekday')
   const weekday =
     weekdayRaw != null && weekdayRaw !== '' && Number.isFinite(Number(weekdayRaw))
@@ -44,6 +46,9 @@ export async function GET(request: NextRequest) {
   }
   if (!VatSchema.safeParse(vatFilter).success) {
     return NextResponse.json({ error: 'Ongeldig BTW-filter.' }, { status: 400 })
+  }
+  if (!TimeGrainSchema.safeParse(timeGrain).success) {
+    return NextResponse.json({ error: 'Ongeldige tijdsindeling.' }, { status: 400 })
   }
 
   if (
@@ -75,6 +80,7 @@ export async function GET(request: NextRequest) {
     to,
     vatFilter,
     dimension,
+    timeGrain,
     staffId: staffId && staffId !== 'all' ? staffId : null,
     weekday,
   })

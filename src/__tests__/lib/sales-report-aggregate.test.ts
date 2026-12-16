@@ -27,6 +27,7 @@ describe('sales-report aggregate', () => {
         to: '2026-06-15',
         vatFilter: 'all',
         dimension: 'revenue_groups',
+        timeGrain: 'total',
       },
       21,
       null,

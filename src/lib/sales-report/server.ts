@@ -90,6 +90,7 @@ export async function loadSalesReportPayload(
 
 export function salesReportCsv(payload: SalesReportPayload, dimension: string): string {
   const header = [
+    'Periode',
     'Groep',
     '% brutoverkopen',
     '% bestellingen',
@@ -107,6 +108,7 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
   for (const row of [...payload.rows, payload.totals]) {
     lines.push(
       [
+        row.periodKey ?? '',
         row.label,
         row.pctGrossShare.toFixed(2).replace('.', ','),
         row.pctOrders.toFixed(2).replace('.', ','),

@@ -21,6 +21,9 @@ export type SalesReportPeriodPreset =
   | 'vs_last_year'
   | 'custom'
 
+/** Totaal in periode, of rijen per fiscale dag / kalendermaand. */
+export type SalesReportTimeGrain = 'total' | 'day' | 'month'
+
 export type SalesReportQuery = {
   from: string
   to: string
@@ -30,10 +33,13 @@ export type SalesReportQuery = {
   staffId?: string | null
   vatFilter: SalesReportVatFilter
   dimension: SalesReportDimension
+  timeGrain: SalesReportTimeGrain
 }
 
 export type SalesReportMoneyRow = {
   key: string
+  /** YYYY-MM-DD of YYYY-MM bij dag/maand-weergave. */
+  periodKey: string | null
   label: string
   pctGrossShare: number
   pctOrders: number
