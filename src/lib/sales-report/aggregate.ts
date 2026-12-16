@@ -1,5 +1,6 @@
 import type { Order } from '@/lib/admin-api-order-helpers'
 import { resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
+import { parseOrderItemsFromStorage } from '@/lib/order-items-json'
 import { orderItemDisplayName, orderItemLineTotalEur } from '@/lib/order-items-display'
 import {
   normalizeCategoryVatPercent,
@@ -49,20 +50,6 @@ type LineBucket = {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100
-}
-
-function parseItems(raw: unknown): unknown[] {
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw
-  if (typeof raw === 'string') {
-    try {
-      const p = JSON.parse(raw) as unknown
-      return Array.isArray(p) ? p : []
-    } catch {
-      return []
-    }
-  }
-  return []
 }
 
 function lineProductId(line: Record<string, unknown>): string | null {
@@ -197,7 +184,7 @@ export function createSalesReportAccumulator(
     const periodKey = periodKeyForFiscal(fiscal, grain)
     const orderType = normalizeOrderTypeForVat(order.order_type)
 
-    for (const raw of parseItems((order as { items?: unknown }).items)) {
+    for (const raw of parseOrderItemsFromStorage((order as { items?: unknown }).items)) {
       if (!raw || typeof raw !== 'object') continue
       const line = raw as Record<string, unknown>
       const rate = resolveVatRateForOrderItem(line, tenantDefaultBtw, orderType, vatCtx)

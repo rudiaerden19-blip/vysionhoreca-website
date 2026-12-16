@@ -4,6 +4,7 @@ import {
   type ForEachOrdersInCreatedAtRangeOptions,
 } from '@/lib/admin-api-order-operations'
 import type { Order } from '@/lib/admin-api-order-helpers'
+import { hydrateOrderItemsField } from '@/lib/order-items-json'
 
 const SLIM_PAGE_SIZE = 1000
 const SLIM_MAX_OFFSET_PAGES = 500
@@ -103,7 +104,17 @@ async function forEachSlimOrdersPages(
   }
 }
 
-/** Bonnen voor verkooprapport: slim RPC indien gemigreerd, anders parallelle volledige select. */
+function emitSalesReportOrders(
+  chunk: Record<string, unknown>[],
+  onOrder: (order: Order) => void,
+): void {
+  for (const raw of chunk) {
+    hydrateOrderItemsField(raw)
+    onOrder(raw as unknown as Order)
+  }
+}
+
+/** Bonnen voor verkooprapport: slim RPC (genormaliseerde items in DB) + canonieke TS-parse. */
 export async function forEachSalesReportOrders(
   client: SupabaseClient,
   tenantSlug: string,
@@ -114,7 +125,7 @@ export async function forEachSalesReportOrders(
 ): Promise<void> {
   const concurrent = options?.concurrentPages ?? 1
   const onPage = (chunk: Record<string, unknown>[]) => {
-    for (const raw of chunk) onOrder(raw as unknown as Order)
+    emitSalesReportOrders(chunk, onOrder)
   }
 
   const useSlim = await slimSalesReportRpcReady(client)
