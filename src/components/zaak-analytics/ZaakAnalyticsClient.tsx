@@ -63,6 +63,8 @@ import {
 const EMPTY_ZAAK_METRICS = zaakAnalyticsComputeMetrics([])
 const EMPTY_DOW = new Array(7).fill(0) as number[]
 const EMPTY_HOURS = new Array(24).fill(0) as number[]
+/** Tweede volledige verkooprapport-scan — alleen korte periodes, ná hoofdbundle (alle tenants). */
+const ZAAK_REVENUE_GROUPS_MAX_DAYS = 45
 
 const chartAxis = {
   tick: { fontSize: 11, fill: ZAAK_ANALYTICS_CHART.tick },
@@ -137,41 +139,54 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    setRevenueGroupsLoading(true)
     setServerBundle(null)
+    setRevenueGroups([])
     void (async () => {
       try {
-        const [bundle, revenueRows] = await Promise.all([
-          fetchZaakAnalyticsBundle(
-            tenant,
-            range.startYmd,
-            range.endYmd,
-            interval,
-            compareRange?.startYmd ?? null,
-            compareRange?.endYmd ?? null,
-            weekdayFilter,
-          ),
-          fetchZaakAnalyticsRevenueGroups(
-            tenant,
-            range.startYmd,
-            range.endYmd,
-            weekdaySingle,
-          ),
-        ])
-        if (cancelled) return
-        setServerBundle(bundle)
-        setRevenueGroups(zaakAnalyticsTopFromSalesRows(revenueRows))
+        const bundle = await fetchZaakAnalyticsBundle(
+          tenant,
+          range.startYmd,
+          range.endYmd,
+          interval,
+          compareRange?.startYmd ?? null,
+          compareRange?.endYmd ?? null,
+          weekdayFilter,
+        )
+        if (!cancelled) setServerBundle(bundle)
       } finally {
-        if (!cancelled) {
-          setLoading(false)
-          setRevenueGroupsLoading(false)
-        }
+        if (!cancelled) setLoading(false)
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [tenant, range, compareRange, interval, weekdayFilter, weekdaySingle])
+  }, [tenant, range, compareRange, interval, weekdayFilter])
+
+  useEffect(() => {
+    if (loading) return
+    let cancelled = false
+    if (zaakAnalyticsDaysInclusive(range) > ZAAK_REVENUE_GROUPS_MAX_DAYS) {
+      setRevenueGroupsLoading(false)
+      return
+    }
+    setRevenueGroupsLoading(true)
+    void (async () => {
+      try {
+        const rows = await fetchZaakAnalyticsRevenueGroups(
+          tenant,
+          range.startYmd,
+          range.endYmd,
+          weekdaySingle,
+        )
+        if (!cancelled) setRevenueGroups(zaakAnalyticsTopFromSalesRows(rows))
+      } finally {
+        if (!cancelled) setRevenueGroupsLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [loading, tenant, range, weekdaySingle])
 
   const cur = serverBundle?.metrics ?? EMPTY_ZAAK_METRICS
   const prev = serverBundle?.compareMetrics ?? EMPTY_ZAAK_METRICS
