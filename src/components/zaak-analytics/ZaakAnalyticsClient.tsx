@@ -11,6 +11,7 @@ import {
 } from '@/components/zaak-analytics/ZaakAnalyticsPopovers'
 import { useLanguage } from '@/i18n'
 import { fetchTenantOrdersForOmzetOverview, type Order } from '@/lib/admin-api'
+import { fetchZaakAnalyticsRevenueGroups } from '@/lib/zaak-analytics/fetch-revenue-groups'
 import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
 import {
   zaakAnalyticsComparisonRange,
@@ -35,6 +36,9 @@ import {
   zaakAnalyticsHourTotals,
   zaakAnalyticsPctChange,
   zaakAnalyticsSeriesGross,
+  zaakAnalyticsTopFromSalesRows,
+  zaakAnalyticsTopOrderProfiles,
+  type ZaakAnalyticsTopRow,
 } from '@/lib/zaak-analytics/metrics'
 
 const chartAxis = {
@@ -68,6 +72,8 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   const [popCompare, setPopCompare] = useState(false)
   const [popInterval, setPopInterval] = useState(false)
   const [popWeekday, setPopWeekday] = useState(false)
+  const [revenueGroups, setRevenueGroups] = useState<ZaakAnalyticsTopRow[]>([])
+  const [revenueGroupsLoading, setRevenueGroupsLoading] = useState(false)
 
   const compareRange = useMemo(() => {
     if (!compareMode) return null
@@ -109,9 +115,39 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   }, [tenant, range, compareRange])
 
   const weekdayFilter = weekdays.length > 0 && weekdays.length < 7 ? weekdays : null
+  const weekdaySingle =
+    weekdayFilter && weekdayFilter.length === 1 ? weekdayFilter[0]! : null
+
+  useEffect(() => {
+    let cancelled = false
+    setRevenueGroupsLoading(true)
+    void (async () => {
+      try {
+        const rows = await fetchZaakAnalyticsRevenueGroups(
+          tenant,
+          range.startYmd,
+          range.endYmd,
+          weekdaySingle,
+        )
+        if (!cancelled) {
+          setRevenueGroups(zaakAnalyticsTopFromSalesRows(rows))
+        }
+      } finally {
+        if (!cancelled) setRevenueGroupsLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [tenant, range.startYmd, range.endYmd, weekdaySingle])
+
   const currentOrders = useMemo(
     () => zaakAnalyticsFilterOrders(orders, range, weekdayFilter),
     [orders, range, weekdayFilter],
+  )
+  const orderProfiles = useMemo(
+    () => zaakAnalyticsTopOrderProfiles(currentOrders),
+    [currentOrders],
   )
   const previousOrders = useMemo(() => {
     if (!compareRange) return [] as Order[]
@@ -461,8 +497,20 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
           <EmptySection title={t('zaakAnalytics.sections.discounts')} />
           <EmptySection title={t('zaakAnalytics.sections.cancellations')} />
           <EmptySection title={t('zaakAnalytics.sections.tips')} />
-          <EmptySection title={t('zaakAnalytics.sections.revenueGroups')} subtitle={t('zaakAnalytics.top5')} />
-          <EmptySection title={t('zaakAnalytics.sections.orderProfiles')} subtitle={t('zaakAnalytics.top5')} />
+          <TopFiveSection
+            title={t('zaakAnalytics.sections.revenueGroups')}
+            rows={revenueGroups}
+            loading={revenueGroupsLoading}
+          />
+          <TopFiveSection
+            title={t('zaakAnalytics.sections.orderProfiles')}
+            rows={orderProfiles}
+            labelKey={(key) =>
+              key.startsWith('custom:')
+                ? key.slice(7)
+                : t(`zaakAnalytics.orderTypes.${key}`)
+            }
+          />
           <UnpaidSection range={range} compareRange={compareRange} t={t} compare={!!compareMode} />
           <EmptySection title={t('zaakAnalytics.sections.taxes')} />
         </div>
@@ -567,6 +615,58 @@ function MetricsTable({
           </tbody>
         </table>
       </div>
+    </div>
+  )
+}
+
+function TopFiveSection({
+  title,
+  rows,
+  loading = false,
+  labelKey,
+}: {
+  title: string
+  rows: ZaakAnalyticsTopRow[]
+  loading?: boolean
+  labelKey?: (key: string) => string
+}) {
+  const { t } = useLanguage()
+  const resolve = labelKey ?? ((k: string) => k)
+  const total = rows.reduce((s, r) => s + r.amount, 0)
+  return (
+    <div className="rounded-lg border border-[#e5e7eb] bg-white p-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
+          <p className="text-sm text-[#6b7280]">{t('zaakAnalytics.top5')}</p>
+        </div>
+        <span className="text-[#6366f1]">›</span>
+      </div>
+      {loading ? (
+        <p className="mt-6 text-sm text-[#6b7280]">{t('zaakAnalytics.loading')}</p>
+      ) : rows.length === 0 ? (
+        <>
+          <p className="mt-6 text-sm font-medium text-[#111827]">{t('zaakAnalytics.empty.title')}</p>
+          <p className="mt-1 text-sm text-[#6b7280]">{t('zaakAnalytics.empty.hint')}</p>
+        </>
+      ) : (
+        <ul className="mt-4 divide-y divide-[#f3f4f6]">
+          {rows.map((row) => {
+            const pct = total > 0 ? Math.round((row.amount / total) * 1000) / 10 : 0
+            return (
+              <li key={row.key} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <span className="min-w-0 truncate font-medium text-[#111827]">
+                  {labelKey ? resolve(row.key) : row.label}
+                </span>
+                <span className="shrink-0 text-[#6b7280]">{pct}%</span>
+                <span className="shrink-0 font-medium text-[#111827]">
+                  {formatSalesReportEuro(row.amount)}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

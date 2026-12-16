@@ -301,6 +301,52 @@ export function zaakAnalyticsDowTotals(orders: Order[]): number[] {
   return buckets.map(round2)
 }
 
+export type ZaakAnalyticsTopRow = { key: string; label: string; amount: number }
+
+const ORDER_PROFILE_KEYS: Record<string, string> = {
+  DINE_IN: 'dineIn',
+  TAKEAWAY: 'takeaway',
+  DELIVERY: 'delivery',
+  pickup: 'pickup',
+  delivery: 'deliveryWeb',
+  group: 'group',
+}
+
+export function zaakAnalyticsOrderTypeKey(orderType: string | null | undefined): string {
+  const raw = String(orderType ?? '').trim()
+  if (ORDER_PROFILE_KEYS[raw]) return ORDER_PROFILE_KEYS[raw]
+  const lower = raw.toLowerCase()
+  if (ORDER_PROFILE_KEYS[lower]) return ORDER_PROFILE_KEYS[lower]
+  return raw ? `custom:${lower}` : 'other'
+}
+
+export function zaakAnalyticsTopOrderProfiles(orders: Order[]): ZaakAnalyticsTopRow[] {
+  const map = new Map<string, number>()
+  for (const o of orders) {
+    if (!orderCountsTowardRevenueAndZReport(o)) continue
+    const key = zaakAnalyticsOrderTypeKey(o.order_type)
+    map.set(key, (map.get(key) ?? 0) + (Number(o.total) || 0))
+  }
+  return [...map.entries()]
+    .map(([key, amount]) => ({ key, label: key, amount: round2(amount) }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5)
+}
+
+export function zaakAnalyticsTopFromSalesRows(
+  rows: { label: string; grossIncl: number; key?: string }[],
+): ZaakAnalyticsTopRow[] {
+  return rows
+    .filter((r) => (Number(r.grossIncl) || 0) > 0)
+    .map((r) => ({
+      key: r.key ?? r.label,
+      label: r.label,
+      amount: round2(Number(r.grossIncl) || 0),
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5)
+}
+
 export function zaakAnalyticsHourTotals(orders: Order[]): number[] {
   const buckets = new Array(24).fill(0) as number[]
   for (const o of orders) {

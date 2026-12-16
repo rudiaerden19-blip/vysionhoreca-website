@@ -5664,6 +5664,15 @@
     "empty": {
       "title": "Geen gegevens gevonden",
       "hint": "Probeer het datumbereik aan te passen voor meer resultaten."
+    },
+    "orderTypes": {
+      "dineIn": "Ter plaatse",
+      "takeaway": "Afhalen",
+      "delivery": "Bezorging (kassa)",
+      "pickup": "Afhalen (webshop)",
+      "deliveryWeb": "Bezorging (webshop)",
+      "group": "Groepsbestelling",
+      "other": "Overig"
     }
   },
   "salesReportMonth": {
