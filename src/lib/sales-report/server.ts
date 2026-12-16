@@ -17,7 +17,7 @@ import {
 } from '@/lib/sales-report/product-cost'
 
 /** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
-const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 5
+const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 8
 
 async function fetchMenuProducts(
   client: SupabaseClient,
@@ -63,11 +63,8 @@ export async function loadSalesReportPayload(
   tenantSlug: string,
   query: SalesReportQuery,
 ): Promise<SalesReportPayload> {
-  const hours = await fetchTenantFiscalOpeningHours(client, tenantSlug)
-  const start = getTenantBusinessDayBounds(query.from, hours).startUTC
-  const end = getTenantBusinessDayBounds(query.to, hours).endUTC
-
-  const [products, categories, settings, vatCtx] = await Promise.all([
+  const [hours, products, categories, settings, vatCtx] = await Promise.all([
+    fetchTenantFiscalOpeningHours(client, tenantSlug),
     fetchMenuProducts(client, tenantSlug),
     fetchMenuCategories(client, tenantSlug),
     client
@@ -77,6 +74,9 @@ export async function loadSalesReportPayload(
       .maybeSingle(),
     fetchZReportVatContextFromSupabase(client, tenantSlug),
   ])
+
+  const start = getTenantBusinessDayBounds(query.from, hours).startUTC
+  const end = getTenantBusinessDayBounds(query.to, hours).endUTC
 
   const defaultBtw = resolveTenantBtwPercentage(
     tenantSlug,

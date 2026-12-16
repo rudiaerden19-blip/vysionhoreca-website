@@ -59,16 +59,19 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
   const calendarToday = getBelgiumDateString()
   const [businessToday, setBusinessToday] = useState(calendarToday)
+  const [periodAnchorReady, setPeriodAnchorReady] = useState(false)
   const [periodMode, setPeriodMode] = useState<SalesReportPeriodMode>('today')
   const [pickDate, setPickDate] = useState(calendarToday)
 
   useEffect(() => {
     let cancelled = false
+    setPeriodAnchorReady(false)
     void getOpeningHoursForFiscalReports(tenant).then((hours) => {
       if (cancelled) return
       const fiscal = getCurrentBusinessDay(new Date(), hours)
       setBusinessToday(fiscal)
       setPickDate((prev) => (prev === calendarToday ? fiscal : prev))
+      setPeriodAnchorReady(true)
     })
     return () => {
       cancelled = true
@@ -101,65 +104,77 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     quantity: true,
   })
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const qs = new URLSearchParams({
-        tenantSlug: tenant,
-        from,
-        to,
-        dimension,
-        vat: String(vatFilter),
-        timeGrain: 'total',
-      })
-      const res = await authFetch(`/api/reports/sales?${qs.toString()}`)
-      const json = (await res.json()) as SalesReportPayload & { error?: string; comingSoon?: boolean }
-      if (!res.ok) throw new Error(json.error || t('salesReport.errorLoad'))
-      if (json.comingSoon) {
-        setData({
-          rows: [],
-          totals: {
-            key: 'total',
-            productId: null,
-            periodKey: null,
-            label: 'Totaal',
-            pctGrossShare: 0,
-            pctOrders: 0,
-            pctQuantity: 0,
-            salesIncl: 0,
-            grossIncl: 0,
-            netExcl: 0,
-            orderCount: 0,
-            quantity: 0,
-            catalogUnitPrice: null,
-            avgSaleUnitPrice: null,
-            purchaseUnitPrice: null,
-            marginPerUnit: null,
-          },
-          vatSubtotals: [],
-          paymentSummary: { lines: [], totalIncl: 0, orderCount: 0 },
-          meta: { from, to, orderCount: 0 },
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!periodAnchorReady) return
+      setLoading(true)
+      setError('')
+      try {
+        const qs = new URLSearchParams({
+          tenantSlug: tenant,
+          from,
+          to,
+          dimension,
+          vat: String(vatFilter),
+          timeGrain: 'total',
         })
-      } else {
-        setData(json)
+        const res = await authFetch(`/api/reports/sales?${qs.toString()}`, { signal })
+        const json = (await res.json()) as SalesReportPayload & { error?: string; comingSoon?: boolean }
+        if (!res.ok) throw new Error(json.error || t('salesReport.errorLoad'))
+        if (json.comingSoon) {
+          setData({
+            rows: [],
+            totals: {
+              key: 'total',
+              productId: null,
+              periodKey: null,
+              label: 'Totaal',
+              pctGrossShare: 0,
+              pctOrders: 0,
+              pctQuantity: 0,
+              salesIncl: 0,
+              grossIncl: 0,
+              netExcl: 0,
+              orderCount: 0,
+              quantity: 0,
+              catalogUnitPrice: null,
+              avgSaleUnitPrice: null,
+              purchaseUnitPrice: null,
+              marginPerUnit: null,
+            },
+            vatSubtotals: [],
+            paymentSummary: { lines: [], totalIncl: 0, orderCount: 0 },
+            meta: { from, to, orderCount: 0 },
+          })
+        } else {
+          setData(json)
+        }
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return
+        const network =
+          e instanceof TypeError &&
+          (e.message === 'Load failed' || e.message === 'Failed to fetch')
+        setError(
+          network ? t('salesReport.errorLoadNetwork') : e instanceof Error ? e.message : t('salesReport.errorLoad'),
+        )
+        setData(null)
+      } finally {
+        if (!signal?.aborted) setLoading(false)
       }
-    } catch (e) {
-      const network =
-        e instanceof TypeError &&
-        (e.message === 'Load failed' || e.message === 'Failed to fetch')
-      setError(
-        network ? t('salesReport.errorLoadNetwork') : e instanceof Error ? e.message : t('salesReport.errorLoad'),
-      )
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [tenant, from, to, dimension, vatFilter, t])
+    },
+    [tenant, from, to, dimension, vatFilter, t, periodAnchorReady],
+  )
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (!periodAnchorReady) return
+    const ac = new AbortController()
+    const timeout = setTimeout(() => ac.abort(), 55_000)
+    void load(ac.signal)
+    return () => {
+      clearTimeout(timeout)
+      ac.abort()
+    }
+  }, [load, periodAnchorReady])
 
   const vatLabel = useMemo(() => {
     if (vatFilter === 'all') return t('salesReport.filters.vatAll')
