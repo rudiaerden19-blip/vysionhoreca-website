@@ -10,6 +10,7 @@ describe('sales-report payments', () => {
         payment_status: 'paid',
         payment_method: 'CASH',
         total: 10,
+        created_at: '2026-06-15T12:00:00+02:00',
       },
       {
         order_type: 'DINE_IN',
@@ -17,6 +18,7 @@ describe('sales-report payments', () => {
         payment_status: 'paid',
         payment_method: 'BANCONTACT',
         total: 25,
+        created_at: '2026-06-15T13:00:00+02:00',
       },
       {
         order_type: 'DINE_IN',
@@ -26,9 +28,13 @@ describe('sales-report payments', () => {
         payment_split_cash: 5,
         payment_split_card: 15,
         total: 20,
+        created_at: '2026-06-15T14:00:00+02:00',
       },
     ] as unknown as Order[]
-    const summary = buildSalesReportPaymentSummary(orders)
+    const summary = buildSalesReportPaymentSummary(orders, 'demo', [], {
+      from: '2026-06-15',
+      to: '2026-06-15',
+    })
     expect(summary.orderCount).toBe(3)
     expect(summary.totalIncl).toBe(55)
     const cash = summary.lines.find((l) => l.key === 'cash')

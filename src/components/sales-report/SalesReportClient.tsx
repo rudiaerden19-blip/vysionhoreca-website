@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
+import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
+import { getCurrentBusinessDay } from '@/lib/tenant-business-day'
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
 import {
   formatMenuProductCostDraft,
@@ -38,9 +40,23 @@ type SortDir = 'asc' | 'desc'
 
 export function SalesReportClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
-  const today = getBelgiumDateString()
+  const calendarToday = getBelgiumDateString()
+  const [businessToday, setBusinessToday] = useState(calendarToday)
   const [periodMode, setPeriodMode] = useState<SalesReportPeriodMode>('today')
-  const [pickDate, setPickDate] = useState(today)
+  const [pickDate, setPickDate] = useState(calendarToday)
+
+  useEffect(() => {
+    let cancelled = false
+    void getOpeningHoursForFiscalReports(tenant).then((hours) => {
+      if (cancelled) return
+      const fiscal = getCurrentBusinessDay(new Date(), hours)
+      setBusinessToday(fiscal)
+      setPickDate((prev) => (prev === calendarToday ? fiscal : prev))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [tenant, calendarToday])
   const { from, to } = useMemo(
     () => salesReportPeriodBounds(periodMode, pickDate),
     [periodMode, pickDate],
@@ -273,12 +289,12 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
           <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827]">
             <span className="text-[#6b7280]">{t('salesReport.period.todayLabel')}</span>
-            <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(today)}</span>
+            <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(businessToday)}</span>
           </div>
           <input
             type="date"
             value={pickDate}
-            onChange={(e) => setPickDate(e.target.value || today)}
+            onChange={(e) => setPickDate(e.target.value || businessToday)}
             className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#374151]"
             aria-label={t('salesReport.period.pickDate')}
           />

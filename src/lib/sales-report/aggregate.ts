@@ -1,8 +1,4 @@
-import {
-  orderCountsTowardRevenueAndZReport,
-  type Order,
-} from '@/lib/admin-api-order-helpers'
-import { getBelgiumWeekdayMon0 } from '@/lib/belgium-date-bounds'
+import type { Order } from '@/lib/admin-api-order-helpers'
 import { resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
 import { orderItemDisplayName, orderItemLineTotalEur } from '@/lib/order-items-display'
 import {
@@ -13,6 +9,7 @@ import {
 } from '@/lib/order-vat'
 import type { ZReportVatContext } from '@/lib/z-report-vat-context'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
+import { salesReportOrderInPeriod } from '@/lib/sales-report/fiscal-scope'
 import { buildSalesReportPaymentSummary } from '@/lib/sales-report/payments'
 import type {
   SalesReportDimension,
@@ -167,17 +164,7 @@ function buildVatSubtotals(
   const acc = new Map<number, SalesReportVatSubtotal>()
 
   for (const order of orders) {
-    if (!orderCountsTowardRevenueAndZReport(order)) continue
-    const created = String(order.created_at || '')
-    const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)
-    if (!fiscal || fiscal < query.from || fiscal > query.to) continue
-    const staffOnOrder = String((order as { kassa_staff_id?: string | null }).kassa_staff_id || '')
-    if (query.staffId && staffOnOrder !== query.staffId) continue
-    if (query.weekday != null) {
-      const [y, m, d] = fiscal.split('-').map(Number)
-      const dow = getBelgiumWeekdayMon0(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
-      if (dow !== query.weekday) continue
-    }
+    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
 
     const orderType = normalizeOrderTypeForVat(order.order_type)
     for (const raw of parseItems((order as { items?: unknown }).items)) {
@@ -230,18 +217,9 @@ export function buildSalesReport(
   const orderIdsGlobal = new Set<string>()
 
   for (const order of orders) {
-    if (!orderCountsTowardRevenueAndZReport(order)) continue
+    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
     const created = String(order.created_at || '')
-    const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)
-    if (!fiscal || fiscal < query.from || fiscal > query.to) continue
-    const staffOnOrder = String((order as { kassa_staff_id?: string | null }).kassa_staff_id || '')
-    if (query.staffId && staffOnOrder !== query.staffId) continue
-    if (query.weekday != null) {
-      const [y, m, d] = fiscal.split('-').map(Number)
-      const dow = getBelgiumWeekdayMon0(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
-      if (dow !== query.weekday) continue
-    }
-
+    const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)!
     const orderId = String(order.id || created)
     const periodKey = periodKeyForFiscal(fiscal, grain)
     const orderType = normalizeOrderTypeForVat(order.order_type)
@@ -404,7 +382,7 @@ export function buildSalesReport(
     vatCtx,
   )
 
-  const paymentSummary = buildSalesReportPaymentSummary(orders)
+  const paymentSummary = buildSalesReportPaymentSummary(orders, tenantSlug, hours, query)
 
   return {
     rows,

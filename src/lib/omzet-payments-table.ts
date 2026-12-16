@@ -3,7 +3,9 @@ import {
   orderCountsTowardRevenueAndZReport,
   type Order,
 } from '@/lib/admin-api-order-helpers'
-import { getDateBoundsForBelgium } from '@/lib/belgium-date-bounds'
+import { resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
+import { monthBoundsUtcForYearMonth } from '@/lib/revenue-fiscal-stats'
+import { getTenantBusinessDayBounds, type TenantHourRow } from '@/lib/tenant-business-day'
 
 /** Geen `items` — te zwaar voor lijst/dashboard; betalingentabel gebruikt alleen totalen. */
 export const OMZET_OVERVIEW_ORDER_COLS =
@@ -13,18 +15,15 @@ export function getOmzetPaymentsFetchUtcRange(
   period: 'month' | 'year',
   year: number,
   monthIndex: number,
+  hours: TenantHourRow[] = [],
 ): { startUTC: string; endUTC: string } {
   if (period === 'year') {
-    const start = getDateBoundsForBelgium(`${year}-01-01`)
-    const end = getDateBoundsForBelgium(`${year}-12-31`)
-    return { startUTC: start.startUTC, endUTC: end.endUTC }
+    const start = getTenantBusinessDayBounds(`${year}-01-01`, hours).startUTC
+    const end = getTenantBusinessDayBounds(`${year}-12-31`, hours).endUTC
+    return { startUTC: start, endUTC: end }
   }
-  const mm = String(monthIndex + 1).padStart(2, '0')
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate()
-  const dd = String(lastDay).padStart(2, '0')
-  const start = getDateBoundsForBelgium(`${year}-${mm}-01`)
-  const end = getDateBoundsForBelgium(`${year}-${mm}-${dd}`)
-  return { startUTC: start.startUTC, endUTC: end.endUTC }
+  const { startUTC, endUTC } = monthBoundsUtcForYearMonth(year, monthIndex + 1, undefined, hours)
+  return { startUTC, endUTC }
 }
 
 const NL_MONTHS = [
@@ -54,33 +53,47 @@ function daysInMonth(y: number, m: number): number {
   return new Date(y, m + 1, 0).getDate()
 }
 
-function localYmd(y: number, m: number, day: number): string {
-  return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+function fiscalYmdForOrder(
+  tenantSlug: string,
+  order: Order,
+  hours: TenantHourRow[],
+): string | null {
+  return resolveTenantFiscalDay(tenantSlug, String(order.created_at || ''), hours)
 }
 
 function validOmzetOrders(orders: Order[]): Order[] {
   return orders.filter((o) => orderCountsTowardRevenueAndZReport(o))
 }
 
-export function buildOmzetPaymentsMonthRows(orders: Order[], year: number, month: number): OmzetPaymentRow[] {
+export function buildOmzetPaymentsMonthRows(
+  orders: Order[],
+  year: number,
+  month: number,
+  tenantSlug: string,
+  hours: TenantHourRow[] = [],
+): OmzetPaymentRow[] {
   const valid = validOmzetOrders(orders)
-  const byYmd = new Map<string, { receipts: number; cash: number; card: number }>()
+  const byFiscal = new Map<string, { receipts: number; cash: number; card: number }>()
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`
+
   for (const o of valid) {
-    const t = new Date(o.created_at || '')
-    if (Number.isNaN(t.getTime())) continue
-    const ymd = localYmd(t.getFullYear(), t.getMonth(), t.getDate())
+    const fiscal = fiscalYmdForOrder(tenantSlug, o, hours)
+    if (!fiscal || !fiscal.startsWith(monthPrefix)) continue
     const split = distributeOrderPaymentForZRaport(o)
-    const cur = byYmd.get(ymd) || { receipts: 0, cash: 0, card: 0 }
+    const cur = byFiscal.get(fiscal) ?? { receipts: 0, cash: 0, card: 0 }
     cur.receipts += 1
     cur.cash += split.cash
     cur.card += split.card + split.online
-    byYmd.set(ymd, cur)
+    byFiscal.set(fiscal, cur)
   }
+
   const days = daysInMonth(year, month)
   return Array.from({ length: days }, (_, i) => {
     const dayNum = days - i
-    const ymd = localYmd(year, month, dayNum)
-    const hit = byYmd.get(ymd)
+    const mm = String(month + 1).padStart(2, '0')
+    const dd = String(dayNum).padStart(2, '0')
+    const ymd = `${year}-${mm}-${dd}`
+    const hit = byFiscal.get(ymd)
     const cash = hit?.cash ?? 0
     const card = hit?.card ?? 0
     return {
@@ -93,10 +106,15 @@ export function buildOmzetPaymentsMonthRows(orders: Order[], year: number, month
   })
 }
 
-export function buildOmzetPaymentsYearRows(orders: Order[], year: number): OmzetPaymentRow[] {
+export function buildOmzetPaymentsYearRows(
+  orders: Order[],
+  year: number,
+  tenantSlug: string,
+  hours: TenantHourRow[] = [],
+): OmzetPaymentRow[] {
   return Array.from({ length: 12 }, (_, i) => {
     const mIdx = 11 - i
-    const rows = buildOmzetPaymentsMonthRows(orders, year, mIdx)
+    const rows = buildOmzetPaymentsMonthRows(orders, year, mIdx, tenantSlug, hours)
     return rows.reduce(
       (acc, r) => ({
         label: `${NL_MONTHS[mIdx]} ${year}`,

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchTenantOrdersForOmzetOverview } from '@/lib/admin-api'
 import type { Order } from '@/lib/admin-api-order-helpers'
+import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
 import {
   buildOmzetPaymentsMonthRows,
   buildOmzetPaymentsYearRows,
@@ -10,6 +11,7 @@ import {
   NL_MONTHS,
   sumOmzetPaymentRows,
 } from '@/lib/omzet-payments-table'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
 
 function fmt(n: number) {
   return `€${n.toFixed(2)}`
@@ -26,13 +28,29 @@ export function OmzetPaymentsPanel({ tenantSlug }: { tenantSlug: string }) {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date())
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear())
   const [orders, setOrders] = useState<Order[]>([])
+  const [openingHours, setOpeningHours] = useState<TenantHourRow[]>([])
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    void getOpeningHoursForFiscalReports(tenantSlug).then((hours) => {
+      if (!cancelled) setOpeningHours(hours)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [tenantSlug])
 
   useEffect(() => {
     let cancelled = false
     const periodYear = paymentPeriod === 'month' ? selectedMonth.getFullYear() : selectedYear
     const periodMonth = paymentPeriod === 'month' ? selectedMonth.getMonth() : 0
-    const { startUTC, endUTC } = getOmzetPaymentsFetchUtcRange(paymentPeriod, periodYear, periodMonth)
+    const { startUTC, endUTC } = getOmzetPaymentsFetchUtcRange(
+      paymentPeriod,
+      periodYear,
+      periodMonth,
+      openingHours,
+    )
 
     async function load() {
       setLoading(true)
@@ -51,7 +69,7 @@ export function OmzetPaymentsPanel({ tenantSlug }: { tenantSlug: string }) {
     return () => {
       cancelled = true
     }
-  }, [tenantSlug, paymentPeriod, selectedMonth, selectedYear])
+  }, [tenantSlug, paymentPeriod, selectedMonth, selectedYear, openingHours])
 
   const paymentsData = useMemo(() => {
     if (paymentPeriod === 'month') {
@@ -59,10 +77,12 @@ export function OmzetPaymentsPanel({ tenantSlug }: { tenantSlug: string }) {
         orders,
         selectedMonth.getFullYear(),
         selectedMonth.getMonth(),
+        tenantSlug,
+        openingHours,
       )
     }
-    return buildOmzetPaymentsYearRows(orders, selectedYear)
-  }, [orders, paymentPeriod, selectedMonth, selectedYear])
+    return buildOmzetPaymentsYearRows(orders, selectedYear, tenantSlug, openingHours)
+  }, [orders, paymentPeriod, selectedMonth, selectedYear, tenantSlug, openingHours])
 
   const periodTotals = useMemo(() => sumOmzetPaymentRows(paymentsData), [paymentsData])
 

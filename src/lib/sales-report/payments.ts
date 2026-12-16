@@ -1,8 +1,11 @@
-import {
-  orderCountsTowardRevenueAndZReport,
-  type Order,
-} from '@/lib/admin-api-order-helpers'
-import type { SalesReportPaymentLine, SalesReportPaymentSummary } from '@/lib/sales-report/types'
+import type { Order } from '@/lib/admin-api-order-helpers'
+import { salesReportOrderInPeriod } from '@/lib/sales-report/fiscal-scope'
+import type {
+  SalesReportPaymentLine,
+  SalesReportPaymentSummary,
+  SalesReportQuery,
+} from '@/lib/sales-report/types'
+import type { TenantHourRow } from '@/lib/tenant-business-day'
 
 const METHOD_LABELS: Record<string, string> = {
   cash: 'Contant',
@@ -55,7 +58,12 @@ function labelForKey(key: string): string {
 
 type Bucket = { amount: number; orderCount: number }
 
-export function buildSalesReportPaymentSummary(orders: Order[]): SalesReportPaymentSummary {
+export function buildSalesReportPaymentSummary(
+  orders: Order[],
+  tenantSlug: string,
+  hours: TenantHourRow[],
+  query: Pick<SalesReportQuery, 'from' | 'to' | 'weekday' | 'staffId'>,
+): SalesReportPaymentSummary {
   const buckets = new Map<string, Bucket>()
   let orderCount = 0
   let totalIncl = 0
@@ -69,7 +77,7 @@ export function buildSalesReportPaymentSummary(orders: Order[]): SalesReportPaym
   }
 
   for (const order of orders) {
-    if (!orderCountsTowardRevenueAndZReport(order)) continue
+    if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) continue
     const total = Number(order.total) || 0
     if (total <= 0) continue
     orderCount += 1
