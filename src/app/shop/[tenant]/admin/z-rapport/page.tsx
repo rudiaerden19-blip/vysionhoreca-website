@@ -1390,14 +1390,14 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
   return (
       <div className="max-w-4xl mx-auto">
       {/* Maandmail boekhouder */}
-      <div className="mb-6 p-5 bg-indigo-50 border border-indigo-200 rounded-2xl print:hidden">
-        <h2 className="text-lg font-bold text-indigo-900 mb-1">{t('zReport.monthSendTitle')}</h2>
-        <p className="text-sm text-indigo-800 mb-4">{t('zReport.monthSendIntro')}</p>
+      <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm print:hidden">
+        <h2 className="mb-1 text-lg font-bold text-gray-900">{t('zReport.monthSendTitle')}</h2>
+        <p className="mb-4 text-sm text-gray-600">{t('zReport.monthSendIntro')}</p>
         {!zReportArticlesLockedOff ? (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-4 py-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-indigo-950">{t('zReport.sendArticlesToAccountant')}</p>
-              <p className="mt-0.5 text-xs text-indigo-700">{t('zReport.sendArticlesToAccountantHint')}</p>
+              <p className="text-sm font-semibold text-gray-900">{t('zReport.sendArticlesToAccountant')}</p>
+              <p className="mt-0.5 text-xs text-gray-500">{t('zReport.sendArticlesToAccountantHint')}</p>
             </div>
             <button
               type="button"
@@ -1437,7 +1437,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
           </div>
         ) : null}
         <div className="mb-3">
-          <label className="block text-sm font-medium text-indigo-900 mb-2">
+          <label className="mb-2 block text-sm font-medium text-gray-800">
             {t('zReport.monthSelectLabel')}
           </label>
           <input
@@ -1447,15 +1447,15 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
             onChange={(e) => {
               if (e.target.value) selectMonthForView(e.target.value)
             }}
-            className="w-full sm:w-auto px-4 py-3 border border-indigo-200 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 font-medium focus:border-transparent focus:ring-2 focus:ring-gray-400 sm:w-auto"
           />
-          <p className="text-xs text-indigo-700 mt-2">{t('zReport.monthSelectHint')}</p>
+          <p className="mt-2 text-xs text-gray-500">{t('zReport.monthSelectHint')}</p>
         </div>
-        <p className="text-sm text-indigo-900 mb-4">
+        <p className="mb-4 text-sm text-gray-800">
           <strong>{selectedMonthLabel}</strong>
         </p>
         <div className="mb-3">
-          <label className="block text-sm font-medium text-indigo-900 mb-2">
+          <label className="mb-2 block text-sm font-medium text-gray-800">
             {t('zReport.monthAccountantEmail')}
           </label>
           <input
@@ -1463,7 +1463,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
             value={monthAccountantEmail}
             onChange={(e) => setMonthAccountantEmail(e.target.value)}
             placeholder={t('zReport.monthAccountantEmailPlaceholder')}
-            className="w-full px-4 py-3 border border-indigo-200 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 focus:border-transparent focus:ring-2 focus:ring-gray-400"
           />
         </div>
         {monthSentEntry ? (
@@ -1480,7 +1480,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
         <button
           onClick={sendMonthToAccountant}
           disabled={sendingMonthEmail || !monthAccountantEmail.trim()}
-          className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-100 px-5 py-3 font-medium text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 sm:w-auto"
         >
           {sendingMonthEmail ? (
             <>
@@ -1502,8 +1502,10 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 ${
-              showHistory ? 'bg-blue-100 text-blue-600': 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 font-medium ${
+              showHistory
+                ? 'bg-gray-200 text-gray-800'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
              {t('zReport.history')}
@@ -1524,14 +1526,14 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
               setShowEmailModal(true)
             }}
             disabled={!stats || stats.orderCount === 0}
-            className="px-4 py-2 bg-purple-100 hover:bg-purple-200 text-purple-600 rounded-xl font-medium flex items-center gap-2 disabled:opacity-50"
+            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-medium flex items-center gap-2 disabled:opacity-50"
           >
              E-mail
           </button>
           <button
             onClick={refreshData}
             disabled={loading}
-            className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-600 rounded-xl font-medium flex items-center gap-2"
+            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-medium flex items-center gap-2 disabled:opacity-50"
           >
              {t('zReport.refresh')}
           </button>
@@ -1540,11 +1542,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
             onClick={() => { setKassaForm({ cash: '', card: '', online: ''}); setShowKassaModal(true) }}
             disabled={isDayClosed}
             title={isDayClosed ? t('zReport.kassaButtonTitleClosed') : undefined}
-            className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 ${
-              isDayClosed
-                ? 'bg-orange-300 text-white cursor-not-allowed opacity-60'
-                : 'bg-orange-500 hover:bg-orange-600 text-white'
-            }`}
+            className="flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2 font-medium text-gray-600 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
              {t('zReport.kassaEntryButton')}
           </button>
@@ -1553,7 +1551,7 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
             onClick={syncReport}
             disabled={syncing || !stats || stats.orderCount === 0 || isDayClosed}
             title={isDayClosed ? 'Dag is afgesloten — kan niet meer gewijzigd worden': 'Rapport opslaan in archief'}
-            className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-xl font-medium flex items-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2 font-medium text-gray-600 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {syncing ? '' : ''} {t('zReport.sync')}
           </button>
@@ -1875,22 +1873,6 @@ export default function ZRapportPage({ params }: { params: { tenant: string } })
             />
           ) : null}
 
-          {/* Instructies */}
-          {reportViewMode === 'day' && (
-          <div className="mt-6 p-6 bg-blue-50 border border-blue-200 rounded-2xl print:hidden">
-            <h3 className="font-semibold text-blue-900 mb-3"> {t('zReport.howToUse')}</h3>
-            <ol className="text-blue-800 space-y-2 text-sm">
-              <li>1. {t('zReport.step1')}</li>
-              <li>2. {t('zReport.step2')}</li>
-              <li>3. {t('zReport.step3')} <strong>{stats ? formatCurrency(stats.total) : '€0.00'}</strong></li>
-              <li>4. {t('zReport.step4')} ({btwPercentage}%)</li>
-              <li>5. Klik op <strong>"Dag afsluiten"</strong> na je shift om de fiscale dag te vergrendelen</li>
-            </ol>
-            <p className="text-blue-600 text-xs mt-4">
-               Werkdag = openingsuren van deze zaak · {t('zReport.retention')}
-            </p>
-          </div>
-          )}
         </div>
 
         {/* Sidebar — Archief */}
