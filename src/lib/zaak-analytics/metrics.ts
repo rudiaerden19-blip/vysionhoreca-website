@@ -10,7 +10,14 @@ import {
   getBelgiumWeekdayMon0,
 } from '@/lib/belgium-date-bounds'
 import type { ZaakAnalyticsInterval, ZaakAnalyticsYmdRange } from '@/lib/zaak-analytics/period'
-import { zaakAnalyticsOrderInYmdRange } from '@/lib/zaak-analytics/period'
+import {
+  zaakAnalyticsMonthBucketLabel,
+  zaakAnalyticsWeekBucketLabel,
+} from '@/lib/zaak-analytics/chart-format'
+import {
+  zaakAnalyticsDaysInclusive,
+  zaakAnalyticsOrderInYmdRange,
+} from '@/lib/zaak-analytics/period'
 
 export type ZaakAnalyticsPeriodMetrics = {
   grossSales: number
@@ -127,6 +134,108 @@ function hourBucket(hm: string): number {
   return Number(hm.slice(0, 2)) || 0
 }
 
+function sumOrdersBetween(list: Order[], startYmd: string, endYmd: string): number {
+  let total = 0
+  for (const o of list) {
+    const ymd = getBelgiumDateString(new Date(o.created_at || ''))
+    if (ymd >= startYmd && ymd <= endYmd) total += Number(o.total) || 0
+  }
+  return round2(total)
+}
+
+function seriesByWeek(
+  current: Order[],
+  previous: Order[],
+  range: ZaakAnalyticsYmdRange,
+  compareRange: ZaakAnalyticsYmdRange,
+): ZaakAnalyticsChartPoint[] {
+  const points: ZaakAnalyticsChartPoint[] = []
+  let d = range.startYmd
+  let p = compareRange.startYmd
+  while (d <= range.endYmd) {
+    let weekEnd = d
+    for (let i = 0; i < 6; i++) {
+      const next = addDaysToBelgiumYMD(weekEnd, 1)
+      if (next > range.endYmd) break
+      weekEnd = next
+    }
+    let pEnd = p
+    for (let i = 0; i < 6; i++) {
+      const next = addDaysToBelgiumYMD(pEnd, 1)
+      if (next > compareRange.endYmd) break
+      pEnd = next
+    }
+    points.push({
+      key: d,
+      label: zaakAnalyticsWeekBucketLabel(d, weekEnd),
+      current: sumOrdersBetween(current, d, weekEnd),
+      previous: sumOrdersBetween(previous, p, pEnd),
+    })
+    if (weekEnd >= range.endYmd) break
+    d = addDaysToBelgiumYMD(weekEnd, 1)
+    p = addDaysToBelgiumYMD(pEnd, 1)
+  }
+  return points
+}
+
+function seriesByMonth(
+  current: Order[],
+  previous: Order[],
+  range: ZaakAnalyticsYmdRange,
+  compareRange: ZaakAnalyticsYmdRange,
+): ZaakAnalyticsChartPoint[] {
+  const months: string[] = []
+  let ym = range.startYmd.slice(0, 7)
+  const endYm = range.endYmd.slice(0, 7)
+  while (ym <= endYm) {
+    months.push(ym)
+    const [y, m] = ym.split('-').map(Number)
+    const nextM = m === 12 ? 1 : m + 1
+    const nextY = m === 12 ? y + 1 : y
+    ym = `${nextY}-${String(nextM).padStart(2, '0')}`
+  }
+  const compareMonths: string[] = []
+  let cym = compareRange.startYmd.slice(0, 7)
+  const cEndYm = compareRange.endYmd.slice(0, 7)
+  while (cym <= cEndYm) {
+    compareMonths.push(cym)
+    const [y, m] = cym.split('-').map(Number)
+    const nextM = m === 12 ? 1 : m + 1
+    const nextY = m === 12 ? y + 1 : y
+    cym = `${nextY}-${String(nextM).padStart(2, '0')}`
+  }
+  return months.map((ymKey, idx) => {
+    const cYm = compareMonths[idx] ?? compareMonths[compareMonths.length - 1] ?? ymKey
+    const sumMonth = (list: Order[], prefix: string, r: ZaakAnalyticsYmdRange) => {
+      let t = 0
+      for (const o of list) {
+        const ymd = getBelgiumDateString(new Date(o.created_at || ''))
+        if (!ymd.startsWith(prefix)) continue
+        if (ymd < r.startYmd || ymd > r.endYmd) continue
+        t += Number(o.total) || 0
+      }
+      return round2(t)
+    }
+    return {
+      key: ymKey,
+      label: zaakAnalyticsMonthBucketLabel(`${ymKey}-01`),
+      current: sumMonth(current, ymKey, range),
+      previous: sumMonth(previous, cYm, compareRange),
+    }
+  })
+}
+
+export function zaakAnalyticsEffectiveChartInterval(
+  interval: ZaakAnalyticsInterval,
+  range: ZaakAnalyticsYmdRange,
+): ZaakAnalyticsInterval {
+  if (interval === 'hour' || interval === 'week' || interval === 'month') return interval
+  const days = zaakAnalyticsDaysInclusive(range)
+  if (days > 35) return 'week'
+  if (days > 120) return 'month'
+  return 'day'
+}
+
 export function zaakAnalyticsSeriesGross(
   current: Order[],
   previous: Order[],
@@ -153,20 +262,25 @@ export function zaakAnalyticsSeriesGross(
     }))
   }
 
-  if (interval === 'day') {
+  const effective = zaakAnalyticsEffectiveChartInterval(interval, range)
+
+  if (effective === 'week') {
+    return seriesByWeek(current, previous, range, compareRange)
+  }
+  if (effective === 'month') {
+    return seriesByMonth(current, previous, range, compareRange)
+  }
+
+  if (effective === 'day') {
     const points: ZaakAnalyticsChartPoint[] = []
     let d = range.startYmd
     let p = compareRange.startYmd
     while (d <= range.endYmd && p <= compareRange.endYmd) {
-      const sumFor = (list: Order[], ymd: string) =>
-        list
-          .filter((o) => getBelgiumDateString(new Date(o.created_at || '')) === ymd)
-          .reduce((s, o) => s + (Number(o.total) || 0), 0)
       points.push({
         key: d,
         label: String(Number(d.slice(8, 10))),
-        current: round2(sumFor(current, d)),
-        previous: round2(sumFor(previous, p)),
+        current: sumOrdersBetween(current, d, d),
+        previous: sumOrdersBetween(previous, p, p),
       })
       if (d === range.endYmd) break
       d = addDaysToBelgiumYMD(d, 1)

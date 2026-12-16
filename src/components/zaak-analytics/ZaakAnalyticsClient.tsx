@@ -1,16 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   ZaakAnalyticsComparePopover,
   ZaakAnalyticsDateRangePopover,
@@ -33,6 +24,10 @@ import {
   type ZaakAnalyticsYmdRange,
 } from '@/lib/zaak-analytics/period'
 import {
+  formatChartAxisEuro,
+  ZAAK_ANALYTICS_CHART,
+} from '@/lib/zaak-analytics/chart-format'
+import {
   zaakAnalyticsComputeMetrics,
   type ZaakAnalyticsPeriodMetrics,
   zaakAnalyticsDowTotals,
@@ -41,6 +36,18 @@ import {
   zaakAnalyticsPctChange,
   zaakAnalyticsSeriesGross,
 } from '@/lib/zaak-analytics/metrics'
+
+const chartAxis = {
+  tick: { fontSize: 11, fill: ZAAK_ANALYTICS_CHART.tick },
+  axisLine: false,
+  tickLine: false,
+} as const
+
+const chartTooltipStyle = {
+  borderRadius: 8,
+  border: '1px solid #e5e7eb',
+  fontSize: 13,
+}
 type ViewTab = 'standard' | 'prev_month_yoy' | 'more'
 
 export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
@@ -293,65 +300,130 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
           )}
         </div>
 
-        <div className="mt-6 rounded-lg border border-[#e5e7eb] bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="mt-6 rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-[#111827]">{t('zaakAnalytics.charts.grossTitle')}</h2>
               <p className="text-sm text-[#6b7280]">
                 {t('zaakAnalytics.charts.updated').replace('{time}', updatedLabel)}
               </p>
             </div>
-            <span className="rounded-full border border-[#e5e7eb] px-3 py-1 text-sm">
-              {t('zaakAnalytics.charts.grossTitle')}
+            <span className="rounded-full border border-[#e5e7eb] bg-white px-3 py-1.5 text-sm text-[#374151] shadow-sm">
+              {t('zaakAnalytics.charts.grossTitle')} ▾
             </span>
           </div>
-          {compareMode && compareRange ? (
-            <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#6b7280]">
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-sm bg-[#1d4ed8]" />
-                {zaakAnalyticsFormatRangeShort(range)} · {formatSalesReportEuro(cur.grossSales)}
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#374151]">
+            {compareMode && compareRange ? (
+              <>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                    style={{ backgroundColor: ZAAK_ANALYTICS_CHART.barCurrent }}
+                  />
+                  <span>
+                    {zaakAnalyticsFormatRangeShort(range)} ·{' '}
+                    <span className="font-medium text-[#111827]">
+                      {formatSalesReportEuro(cur.grossSales)}
+                    </span>
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                    style={{ backgroundColor: ZAAK_ANALYTICS_CHART.barCompare }}
+                  />
+                  <span>
+                    {zaakAnalyticsFormatRangeShort(compareRange)} ·{' '}
+                    <span className="font-medium text-[#111827]">
+                      {formatSalesReportEuro(prev.grossSales)}
+                    </span>
+                  </span>
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                  style={{ backgroundColor: ZAAK_ANALYTICS_CHART.barCurrent }}
+                />
+                <span>
+                  {zaakAnalyticsFormatRangeShort(range)} ·{' '}
+                  <span className="font-medium text-[#111827]">
+                    {formatSalesReportEuro(cur.grossSales)}
+                  </span>
+                </span>
               </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-sm bg-[#93c5fd]" />
-                {zaakAnalyticsFormatRangeShort(compareRange)} · {formatSalesReportEuro(prev.grossSales)}
-              </span>
-            </div>
-          ) : null}
-          <div className="mt-4 h-[280px] w-full">
+            )}
+          </div>
+          <div className="mt-4 h-[320px] w-full">
             {loading ? (
               <div className="flex h-full items-center justify-center text-sm text-[#6b7280]">
                 {t('zaakAnalytics.loading')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `€ ${v}`} />
-                  <Tooltip formatter={(v) => formatSalesReportEuro(Number(v ?? 0))} />
+                <BarChart
+                  data={series}
+                  margin={{ top: 12, right: 12, left: 4, bottom: 4 }}
+                  barCategoryGap={compareMode ? '18%' : '28%'}
+                  barGap={2}
+                >
+                  <CartesianGrid
+                    vertical={false}
+                    stroke={ZAAK_ANALYTICS_CHART.grid}
+                    strokeDasharray="0"
+                  />
+                  <XAxis dataKey="label" interval={0} angle={series.length > 12 ? -35 : 0} textAnchor={series.length > 12 ? 'end' : 'middle'} height={series.length > 12 ? 56 : 28} {...chartAxis} />
+                  <YAxis
+                    width={72}
+                    tickFormatter={formatChartAxisEuro}
+                    {...chartAxis}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(76, 142, 245, 0.06)' }}
+                    contentStyle={chartTooltipStyle}
+                    formatter={(v) => formatSalesReportEuro(Number(v ?? 0))}
+                  />
                   {compareMode ? (
                     <>
-                      <Bar dataKey="previous" fill="#93c5fd" name={t('zaakAnalytics.charts.compare')} />
-                      <Bar dataKey="current" fill="#1d4ed8" name={t('zaakAnalytics.charts.current')} />
-                      <Legend />
+                      <Bar
+                        dataKey="previous"
+                        fill={ZAAK_ANALYTICS_CHART.barCompare}
+                        maxBarSize={10}
+                        name={t('zaakAnalytics.charts.compare')}
+                      />
+                      <Bar
+                        dataKey="current"
+                        fill={ZAAK_ANALYTICS_CHART.barCurrent}
+                        maxBarSize={10}
+                        name={t('zaakAnalytics.charts.current')}
+                      />
                     </>
                   ) : (
-                    <Bar dataKey="current" fill="#1d4ed8" name={t('zaakAnalytics.charts.current')} />
+                    <Bar
+                      dataKey="current"
+                      fill={ZAAK_ANALYTICS_CHART.barCurrent}
+                      maxBarSize={14}
+                      radius={[2, 2, 0, 0]}
+                      name={t('zaakAnalytics.charts.current')}
+                    />
                   )}
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="mt-8 grid gap-8 border-t border-[#f3f4f6] pt-8 lg:grid-cols-2">
             <MiniBarChart
               title={t('zaakAnalytics.charts.byWeekday')}
               labels={['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']}
               values={dow}
+              maxBarSize={32}
             />
             <MiniBarChart
               title={t('zaakAnalytics.charts.byHour')}
-              labels={hours.map((_, i) => (i % 3 === 0 ? String(i) : ''))}
+              labels={Array.from({ length: 24 }, (_, i) => (i % 2 === 1 ? String(i).padStart(2, '0') : ''))}
               values={hours}
+              maxBarSize={6}
             />
           </div>
         </div>
@@ -403,22 +475,40 @@ function MiniBarChart({
   title,
   labels,
   values,
+  maxBarSize = 24,
 }: {
   title: string
   labels: string[]
   values: number[]
+  maxBarSize?: number
 }) {
-  const data = values.map((v, i) => ({ label: labels[i] || String(i), v }))
+  const data = values.map((v, i) => ({ label: labels[i] ?? String(i).padStart(2, '0'), v }))
   const max = Math.max(...values, 1)
   return (
     <div>
-      <h3 className="text-sm font-semibold text-[#111827]">{title}</h3>
-      <div className="mt-2 h-[140px]">
+      <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
+      <div className="mt-3 h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-            <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-            <YAxis hide domain={[0, max]} />
-            <Bar dataKey="v" fill="#93c5fd" radius={[2, 2, 0, 0]} />
+          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+            <CartesianGrid vertical={false} stroke={ZAAK_ANALYTICS_CHART.grid} strokeDasharray="0" />
+            <XAxis dataKey="label" interval={0} {...chartAxis} />
+            <YAxis
+              width={64}
+              tickFormatter={formatChartAxisEuro}
+              domain={[0, max * 1.08]}
+              {...chartAxis}
+            />
+            <Tooltip
+              cursor={{ fill: 'rgba(107, 163, 245, 0.08)' }}
+              contentStyle={chartTooltipStyle}
+              formatter={(v) => formatSalesReportEuro(Number(v ?? 0))}
+            />
+            <Bar
+              dataKey="v"
+              fill={ZAAK_ANALYTICS_CHART.barMini}
+              maxBarSize={maxBarSize}
+              radius={[2, 2, 0, 0]}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
