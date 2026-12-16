@@ -22,7 +22,7 @@ export function SalesReportMonthClient({ tenant }: { tenant: string }) {
             hours: monthOrders.openingHours,
             hoursReady: monthOrders.hoursReady,
             quickReady: monthOrders.quickReady,
-            monthStatsReady: !monthOrders.panelLoading,
+            monthStatsReady: monthOrders.statsReady,
           }
         : null,
     [

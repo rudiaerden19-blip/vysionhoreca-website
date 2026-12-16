@@ -7,6 +7,7 @@ import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
 import { getOmzetPaymentsFetchUtcRange } from '@/lib/omzet-payments-table'
 import {
   filterOrdersInCreatedAtRange,
+  unionUtcRanges,
   utcRangeCovers,
 } from '@/lib/omzet-overview-range'
 import {
@@ -31,6 +32,7 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
     endUTC: string
   } | null>(null)
   const [quickReady, setQuickReady] = useState(false)
+  const [statsReady, setStatsReady] = useState(false)
   const [panelOrders, setPanelOrders] = useState<Order[]>([])
   const [panelLoading, setPanelLoading] = useState(true)
   const [openingHours, setOpeningHours] = useState<TenantHourRow[]>([])
@@ -54,6 +56,7 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
     if (!enabled || !hoursReady) return
     let cancelled = false
     setQuickReady(false)
+    setStatsReady(false)
     setDashboardOrders([])
     setDashboardRange(null)
 
@@ -62,6 +65,18 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
     const statsDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_STATS_FISCAL_DAYS)
     const quickRange = fetchRangeUtcForFiscalDays(quickDays, openingHours)
     const statsRange = fetchRangeUtcForFiscalDays(statsDays, openingHours)
+    const periodYear = paymentPeriod === 'month' ? selectedMonth.getFullYear() : selectedYear
+    const periodMonth = paymentPeriod === 'month' ? selectedMonth.getMonth() : 0
+    const panelFetchRange = getOmzetPaymentsFetchUtcRange(
+      paymentPeriod,
+      periodYear,
+      periodMonth,
+      openingHours,
+    )
+    const extendedRange =
+      paymentPeriod === 'month'
+        ? unionUtcRanges(statsRange, panelFetchRange)
+        : statsRange
 
     void (async () => {
       try {
@@ -76,25 +91,27 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
         setQuickReady(true)
 
         if (
-          quickRange.startUTC !== statsRange.startUTC ||
-          quickRange.endUTC !== statsRange.endUTC
+          extendedRange.startUTC !== quickRange.startUTC ||
+          extendedRange.endUTC !== quickRange.endUTC
         ) {
-          const statsRows = (await fetchTenantOrdersForOmzetOverview(
+          const extendedRows = (await fetchTenantOrdersForOmzetOverview(
             tenant,
-            statsRange.startUTC,
-            statsRange.endUTC,
+            extendedRange.startUTC,
+            extendedRange.endUTC,
           )) as unknown as Order[]
           if (!cancelled) {
-            setDashboardOrders(statsRows)
-            setDashboardRange(statsRange)
+            setDashboardOrders(extendedRows)
+            setDashboardRange(extendedRange)
           }
         } else if (!cancelled) {
-          setDashboardRange(statsRange)
+          setDashboardRange(extendedRange)
         }
+        if (!cancelled) setStatsReady(true)
       } catch {
         if (!cancelled) {
           setDashboardOrders([])
           setQuickReady(true)
+          setStatsReady(true)
         }
       }
     })()
@@ -178,6 +195,7 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
   return {
     quickOrders: dashboardOrders,
     quickReady,
+    statsReady,
     panelOrders,
     panelLoading,
     monthStatsOrders: dashboardOrders,
