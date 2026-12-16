@@ -5585,7 +5585,8 @@
       "pickDate": "Kies datum",
       "today": "Vandaag",
       "week": "Deze week",
-      "month": "Deze maand"
+      "month": "Deze maand",
+      "selectedRange": "Geselecteerde periode"
     },
     "filters": {
       "all": "Alle filters",

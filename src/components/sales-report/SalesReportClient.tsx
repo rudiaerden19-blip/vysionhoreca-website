@@ -91,6 +91,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [sortKey, setSortKey] = useState<SortKey>('gross')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [showColumnMenu, setShowColumnMenu] = useState(false)
+  const loadGenRef = useRef(0)
+
   const [columns, setColumns] = useState<Record<ColumnId, boolean>>({
     label: true,
     sales: true,
@@ -105,22 +107,36 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     quantity: true,
   })
 
+  const selectedPeriodLabel = useMemo(() => {
+    if (from === to) return formatSalesReportBelgiumDate(from)
+    return `${formatSalesReportBelgiumDate(from)} – ${formatSalesReportBelgiumDate(to)}`
+  }, [from, to])
+
+  const selectPeriodMode = (mode: SalesReportPeriodMode) => {
+    setPickDate(businessToday)
+    setPeriodMode(mode)
+  }
+
   const load = useCallback(
     async (signal?: AbortSignal) => {
       if (!periodAnchorReady) return
+      const gen = ++loadGenRef.current
+      const reqFrom = from
+      const reqTo = to
       setLoading(true)
       setError('')
       try {
         const qs = new URLSearchParams({
           tenantSlug: tenant,
-          from,
-          to,
+          from: reqFrom,
+          to: reqTo,
           dimension,
           vat: String(vatFilter),
           timeGrain: 'total',
         })
         const res = await authFetch(`/api/reports/sales?${qs.toString()}`, { signal })
         const json = (await res.json()) as SalesReportPayload & { error?: string; comingSoon?: boolean }
+        if (gen !== loadGenRef.current) return
         if (!res.ok) throw new Error(json.error || t('salesReport.errorLoad'))
         if (json.comingSoon) {
           setData({
@@ -145,12 +161,13 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             },
             vatSubtotals: [],
             paymentSummary: { lines: [], totalIncl: 0, orderCount: 0 },
-            meta: { from, to, orderCount: 0 },
+            meta: { from: reqFrom, to: reqTo, orderCount: 0 },
           })
         } else {
           setData(json)
         }
       } catch (e) {
+        if (gen !== loadGenRef.current) return
         if (e instanceof Error && e.name === 'AbortError') return
         const network =
           e instanceof TypeError &&
@@ -160,7 +177,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         )
         setData(null)
       } finally {
-        if (!signal?.aborted) setLoading(false)
+        if (gen === loadGenRef.current) setLoading(false)
       }
     },
     [tenant, from, to, dimension, vatFilter, t, periodAnchorReady],
@@ -168,15 +185,16 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
 
   useEffect(() => {
     if (!periodAnchorReady) return
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur()
-    }
     const ac = new AbortController()
-    const timeout = setTimeout(() => ac.abort(), 55_000)
-    const startLoad = window.setTimeout(() => void load(ac.signal), 0)
+    const timeout = window.setTimeout(() => ac.abort(), 55_000)
+    queueMicrotask(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+      void load(ac.signal)
+    })
     return () => {
-      clearTimeout(timeout)
-      clearTimeout(startLoad)
+      window.clearTimeout(timeout)
       ac.abort()
     }
   }, [load, periodAnchorReady])
@@ -397,6 +415,10 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             <span className="text-[#6b7280]">{t('salesReport.period.todayLabel')}</span>
             <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(businessToday)}</span>
           </div>
+          <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827]">
+            <span className="text-[#6b7280]">{t('salesReport.period.selectedRange')}</span>
+            <span className="ml-2 font-medium capitalize">{selectedPeriodLabel}</span>
+          </div>
           <input
             type="date"
             value={pickDate}
@@ -414,7 +436,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             <button
               key={mode}
               type="button"
-              onClick={() => setPeriodMode(mode)}
+              onClick={() => selectPeriodMode(mode)}
               className={`rounded-full border px-3 py-1.5 text-sm ${
                 periodMode === mode
                   ? 'border-[#4f46e5] bg-[#eef2ff] font-medium text-[#3730a3]'
