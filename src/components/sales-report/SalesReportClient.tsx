@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -167,11 +168,15 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
 
   useEffect(() => {
     if (!periodAnchorReady) return
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
     const ac = new AbortController()
     const timeout = setTimeout(() => ac.abort(), 55_000)
-    void load(ac.signal)
+    const startLoad = window.setTimeout(() => void load(ac.signal), 0)
     return () => {
       clearTimeout(timeout)
+      clearTimeout(startLoad)
       ac.abort()
     }
   }, [load, periodAnchorReady])
@@ -766,50 +771,93 @@ const PurchasePriceCell = memo(function PurchasePriceCell({
   const { t } = useLanguage()
   const [draft, setDraft] = useState(() => formatMenuProductCostDraft(value))
   const [saving, setSaving] = useState(false)
+  const draftRef = useRef(draft)
+  const savedCostRef = useRef<number | null>(value)
+  const persistInFlightRef = useRef<Promise<void> | null>(null)
+
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
 
   useEffect(() => {
     setDraft(formatMenuProductCostDraft(value))
+    savedCostRef.current = value
   }, [productId, value])
+
+  const costsEqual = (a: number | null, b: number | null) =>
+    (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 0.005)
 
   const applyParsedToRow = (parsed: number | null) => {
     const margin = salesReportMarginPerUnit(avgSaleUnitPrice, parsed)
     onSaved(productId, parsed, margin)
   }
 
+  const persistCost = useCallback(
+    async (parsed: number | null) => {
+      if (costsEqual(parsed, savedCostRef.current)) return
+      if (persistInFlightRef.current) {
+        await persistInFlightRef.current
+        if (costsEqual(parsed, savedCostRef.current)) return
+      }
+      setSaving(true)
+      const job = (async () => {
+        try {
+          const res = await authFetch('/api/reports/sales/product-cost', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tenantSlug: tenant,
+              productId,
+              costPrice: parsed,
+            }),
+          })
+          const json = (await res.json()) as { error?: string }
+          if (!res.ok) throw new Error(json.error || t('salesReport.purchaseSaveError'))
+          savedCostRef.current = parsed
+          applyParsedToRow(parsed)
+        } catch {
+          setDraft(formatMenuProductCostDraft(savedCostRef.current))
+          applyParsedToRow(savedCostRef.current)
+        } finally {
+          setSaving(false)
+          persistInFlightRef.current = null
+        }
+      })()
+      persistInFlightRef.current = job
+      await job
+    },
+    [tenant, productId, avgSaleUnitPrice, onSaved, t],
+  )
+
+  useEffect(() => {
+    const parsed = parseMenuProductCostPrice(draft)
+    if (parsed === 'invalid') return
+    if (costsEqual(parsed, savedCostRef.current)) return
+    const timer = window.setTimeout(() => void persistCost(parsed), 400)
+    return () => clearTimeout(timer)
+  }, [draft, persistCost])
+
+  useEffect(() => {
+    return () => {
+      const parsed = parseMenuProductCostPrice(draftRef.current)
+      if (parsed === 'invalid') return
+      if (costsEqual(parsed, savedCostRef.current)) return
+      void persistCost(parsed)
+    }
+  }, [persistCost])
+
   const commit = async () => {
     const parsed = parseMenuProductCostPrice(draft)
     if (parsed === 'invalid') {
-      setDraft(formatMenuProductCostDraft(value))
-      applyParsedToRow(value)
+      setDraft(formatMenuProductCostDraft(savedCostRef.current))
+      applyParsedToRow(savedCostRef.current)
       return
     }
-    const same =
-      (parsed == null && value == null) ||
-      (parsed != null && value != null && Math.abs(parsed - value) < 0.005)
-    if (same) {
-      setDraft(formatMenuProductCostDraft(value))
+    if (costsEqual(parsed, savedCostRef.current)) {
+      setDraft(formatMenuProductCostDraft(savedCostRef.current))
       return
     }
-    setSaving(true)
-    try {
-      const res = await authFetch('/api/reports/sales/product-cost', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenantSlug: tenant,
-          productId,
-          costPrice: parsed,
-        }),
-      })
-      const json = (await res.json()) as { error?: string }
-      if (!res.ok) throw new Error(json.error || t('salesReport.purchaseSaveError'))
-      applyParsedToRow(parsed)
-    } catch {
-      setDraft(formatMenuProductCostDraft(value))
-      applyParsedToRow(value)
-    } finally {
-      setSaving(false)
-    }
+    await persistCost(parsed)
   }
 
   const printLabel =
