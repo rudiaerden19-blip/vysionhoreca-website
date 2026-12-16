@@ -19,20 +19,15 @@ import {
   ZaakAnalyticsWeekdayPopover,
 } from '@/components/zaak-analytics/ZaakAnalyticsPopovers'
 import { useLanguage } from '@/i18n'
-import { fetchTenantOrdersForOmzetOverview, type Order } from '@/lib/admin-api'
 import { fetchZaakAnalyticsBundle } from '@/lib/zaak-analytics/fetch-bundle'
 import { fetchZaakAnalyticsRevenueGroups } from '@/lib/zaak-analytics/fetch-revenue-groups'
-import {
-  zaakAnalyticsPreferServerAggregate,
-  type ZaakAnalyticsServerBundle,
-} from '@/lib/zaak-analytics/server-bundle'
+import type { ZaakAnalyticsServerBundle } from '@/lib/zaak-analytics/server-bundle'
 import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
 import {
   zaakAnalyticsComparisonRange,
+  zaakAnalyticsDaysInclusive,
   zaakAnalyticsFormatRangeShort,
-  zaakAnalyticsRangeToUtc,
   zaakAnalyticsResolvePreset,
-  zaakAnalyticsUnionUtc,
   type ZaakAnalyticsCompareMode,
   type ZaakAnalyticsDatePreset,
   type ZaakAnalyticsInterval,
@@ -56,16 +51,15 @@ function chartBarLabelFormatter(value: unknown) {
 }
 import {
   zaakAnalyticsComputeMetrics,
-  type ZaakAnalyticsPeriodMetrics,
-  zaakAnalyticsDowTotals,
-  zaakAnalyticsFilterOrders,
-  zaakAnalyticsHourTotals,
   zaakAnalyticsPctChange,
-  zaakAnalyticsSeriesGross,
   zaakAnalyticsTopFromSalesRows,
-  zaakAnalyticsTopOrderProfiles,
+  type ZaakAnalyticsPeriodMetrics,
   type ZaakAnalyticsTopRow,
 } from '@/lib/zaak-analytics/metrics'
+
+const EMPTY_ZAAK_METRICS = zaakAnalyticsComputeMetrics([])
+const EMPTY_DOW = new Array(7).fill(0) as number[]
+const EMPTY_HOURS = new Array(24).fill(0) as number[]
 
 const chartAxis = {
   tick: { fontSize: 11, fill: ZAAK_ANALYTICS_CHART.tick },
@@ -92,7 +86,6 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   )
   const [interval, setInterval] = useState<ZaakAnalyticsInterval>('day')
   const [weekdays, setWeekdays] = useState<number[]>([])
-  const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [popDate, setPopDate] = useState(false)
   const [popCompare, setPopCompare] = useState(false)
@@ -120,20 +113,15 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   const weekdaySingle =
     weekdayFilter && weekdayFilter.length === 1 ? weekdayFilter[0]! : null
 
-  const useServerAgg = useMemo(
-    () => zaakAnalyticsPreferServerAggregate(range, compareRange),
-    [range, compareRange],
-  )
-
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setRevenueGroupsLoading(true)
     setServerBundle(null)
-    setOrders([])
     void (async () => {
       try {
-        if (useServerAgg) {
-          const bundle = await fetchZaakAnalyticsBundle(
+        const [bundle, revenueRows] = await Promise.all([
+          fetchZaakAnalyticsBundle(
             tenant,
             range.startYmd,
             range.endYmd,
@@ -141,97 +129,35 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
             compareRange?.startYmd ?? null,
             compareRange?.endYmd ?? null,
             weekdayFilter,
-          )
-          if (!cancelled) setServerBundle(bundle)
-        } else {
-          const primaryUtc = zaakAnalyticsRangeToUtc(range)
-          const compareUtc = compareRange ? zaakAnalyticsRangeToUtc(compareRange) : null
-          const fetchUtc = compareUtc
-            ? zaakAnalyticsUnionUtc(primaryUtc, compareUtc)
-            : primaryUtc
-          const rows = (await fetchTenantOrdersForOmzetOverview(
+          ),
+          fetchZaakAnalyticsRevenueGroups(
             tenant,
-            fetchUtc.startUTC,
-            fetchUtc.endUTC,
-          )) as unknown as Order[]
-          if (!cancelled) setOrders(rows)
-        }
+            range.startYmd,
+            range.endYmd,
+            weekdaySingle,
+          ),
+        ])
+        if (cancelled) return
+        setServerBundle(bundle)
+        setRevenueGroups(zaakAnalyticsTopFromSalesRows(revenueRows))
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          setRevenueGroupsLoading(false)
+        }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [tenant, range, compareRange, interval, useServerAgg, weekdayFilter])
+  }, [tenant, range, compareRange, interval, weekdayFilter, weekdaySingle])
 
-  useEffect(() => {
-    if (loading) return
-    let cancelled = false
-    setRevenueGroupsLoading(true)
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const rows = await fetchZaakAnalyticsRevenueGroups(
-            tenant,
-            range.startYmd,
-            range.endYmd,
-            weekdaySingle,
-          )
-          if (!cancelled) {
-            setRevenueGroups(zaakAnalyticsTopFromSalesRows(rows))
-          }
-        } finally {
-          if (!cancelled) setRevenueGroupsLoading(false)
-        }
-      })()
-    }, 80)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [tenant, range.startYmd, range.endYmd, weekdaySingle, loading])
-
-  const currentOrders = useMemo(
-    () => zaakAnalyticsFilterOrders(orders, range, weekdayFilter),
-    [orders, range, weekdayFilter],
-  )
-  const previousOrders = useMemo(() => {
-    if (!compareRange) return [] as Order[]
-    return zaakAnalyticsFilterOrders(orders, compareRange, weekdayFilter)
-  }, [orders, compareRange, weekdayFilter])
-
-  const cur = useMemo(
-    () => serverBundle?.metrics ?? zaakAnalyticsComputeMetrics(currentOrders),
-    [serverBundle, currentOrders],
-  )
-  const prev = useMemo(
-    () =>
-      serverBundle?.compareMetrics ??
-      (compareRange ? zaakAnalyticsComputeMetrics(previousOrders) : zaakAnalyticsComputeMetrics([])),
-    [serverBundle, compareRange, previousOrders],
-  )
-  const orderProfiles = useMemo(
-    () => serverBundle?.orderProfiles ?? zaakAnalyticsTopOrderProfiles(currentOrders),
-    [serverBundle, currentOrders],
-  )
-
-  const series = useMemo(() => {
-    if (serverBundle) return serverBundle.series
-    if (!compareRange) {
-      return zaakAnalyticsSeriesGross(currentOrders, [], interval, range, range)
-    }
-    return zaakAnalyticsSeriesGross(currentOrders, previousOrders, interval, range, compareRange)
-  }, [serverBundle, currentOrders, previousOrders, interval, range, compareRange])
-
-  const dow = useMemo(
-    () => serverBundle?.dow ?? zaakAnalyticsDowTotals(currentOrders),
-    [serverBundle, currentOrders],
-  )
-  const hours = useMemo(
-    () => serverBundle?.hours ?? zaakAnalyticsHourTotals(currentOrders),
-    [serverBundle, currentOrders],
-  )
+  const cur = serverBundle?.metrics ?? EMPTY_ZAAK_METRICS
+  const prev = serverBundle?.compareMetrics ?? EMPTY_ZAAK_METRICS
+  const orderProfiles = serverBundle?.orderProfiles ?? []
+  const series = serverBundle?.series ?? []
+  const dow = serverBundle?.dow ?? EMPTY_DOW
+  const hours = serverBundle?.hours ?? EMPTY_HOURS
 
   const updatedLabel = useMemo(() => {
     const now = new Date()
@@ -242,7 +168,6 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
     setPopDate(false)
     setLoading(true)
     setServerBundle(null)
-    setOrders([])
     startTransition(() => {
       setPreset(p)
       setRange(r)
@@ -466,7 +391,9 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
           <div className="mt-4 h-[320px] w-full">
             {loading ? (
               <div className="flex h-full items-center justify-center text-sm text-[#6b7280]">
-                {useServerAgg ? t('zaakAnalytics.loadingLong') : t('zaakAnalytics.loading')}
+                {zaakAnalyticsDaysInclusive(range) >= 14
+                  ? t('zaakAnalytics.loadingLong')
+                  : t('zaakAnalytics.loading')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
