@@ -6,7 +6,8 @@ import { fetchTenantFiscalOpeningHours } from '@/lib/lagoon-fiscal-day'
 import { resolveTenantBtwPercentage } from '@/lib/lagoon-vat'
 import { fetchZReportVatContextFromSupabase } from '@/lib/z-report-vat-context'
 import { buildSalesReport, type SalesReportCategoryRow, type SalesReportProductRow } from '@/lib/sales-report/aggregate'
-import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
+import type { SalesReportPayload, SalesReportQuery, SalesReportVatFilter } from '@/lib/sales-report/types'
+import type { SalesReportPdfMeta } from '@/lib/sales-report/sales-report-pdf'
 
 async function fetchMenuProducts(
   client: SupabaseClient,
@@ -86,6 +87,33 @@ export async function loadSalesReportPayload(
     defaultBtw,
     vatCtx,
   )
+}
+
+const SALES_REPORT_DIMENSION_LABELS: Record<string, string> = {
+  products: 'Producten',
+  revenue_groups: 'Omzetgroepen',
+}
+
+export async function loadSalesReportPdfMeta(
+  client: SupabaseClient,
+  tenantSlug: string,
+  from: string,
+  to: string,
+  dimension: string,
+  vatFilter: SalesReportVatFilter,
+): Promise<SalesReportPdfMeta> {
+  const { data } = await client
+    .from('tenant_settings')
+    .select('business_name')
+    .eq('tenant_slug', tenantSlug)
+    .maybeSingle()
+  const businessName =
+    (data as { business_name?: string } | null)?.business_name?.trim() || tenantSlug
+  const periodLabel = from === to ? from : `${from} – ${to}`
+  const vatLabel =
+    vatFilter === 'all' ? 'Alle BTW-tarieven' : `BTW ${vatFilter}%`
+  const dimensionLabel = SALES_REPORT_DIMENSION_LABELS[dimension] ?? 'Verkoop'
+  return { businessName, periodLabel, vatLabel, dimensionLabel }
 }
 
 export async function updateSalesReportProductCostPrice(

@@ -5539,6 +5539,7 @@
     "close": "Sluiten",
     "actions": {
       "export": "Exporteren (CSV)",
+      "pdf": "Opslaan als PDF (één pagina)",
       "print": "Afdrukken",
       "cancel": "Wijzigingen annuleren",
       "saveView": "Weergave opslaan"

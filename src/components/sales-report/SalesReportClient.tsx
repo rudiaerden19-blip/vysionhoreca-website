@@ -204,7 +204,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     }
   }
 
-  const exportCsv = async () => {
+  const exportBlob = async (format: 'csv' | 'pdf') => {
     const qs = new URLSearchParams({
       tenantSlug: tenant,
       from,
@@ -212,7 +212,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       dimension,
       vat: String(vatFilter),
       timeGrain: 'total',
-      format: 'csv',
+      format,
     })
     const res = await authFetch(`/api/reports/sales?${qs.toString()}`)
     if (!res.ok) return
@@ -220,7 +220,10 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `vysion-verkooprapport-${from}-${to}.csv`
+    a.download =
+      format === 'pdf'
+        ? `vysion-verkooprapport-${from === to ? from : `${from}-${to}`}.pdf`
+        : `vysion-verkooprapport-${from}-${to}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -251,10 +254,18 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             <button
               type="button"
               className="rounded border border-[#e5e7eb] bg-white px-2.5 py-2 text-[#374151] hover:bg-[#f9fafb]"
-              onClick={exportCsv}
+              onClick={() => void exportBlob('csv')}
               title={t('salesReport.actions.export')}
             >
               ↓
+            </button>
+            <button
+              type="button"
+              className="rounded border border-[#e5e7eb] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb]"
+              onClick={() => void exportBlob('pdf')}
+              title={t('salesReport.actions.pdf')}
+            >
+              PDF
             </button>
             <button
               type="button"
