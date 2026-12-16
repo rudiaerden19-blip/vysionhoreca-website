@@ -1751,6 +1751,11 @@
       "totalRevenue": "Totaal omzet",
       "avgOrder": "Gemiddelde bestelling"
     },
+    "thisMonth": {
+      "title": "Deze maand",
+      "orders": "Bestellingen",
+      "revenue": "Omzet"
+    },
     "status": {
       "pending": "Nieuw",
       "confirmed": "Bevestigd",
@@ -5551,7 +5556,7 @@
     }
   },
   "salesReport": {
-    "title": "Verkoopsrapport producten",
+    "title": "Verkooprapport producten",
     "loading": "Rapport laden…",
     "errorLoad": "Kon verkooprapport niet laden.",
     "errorLoadNetwork": "Verbinding verbroken of time-out. Probeer een kortere periode of ververs de pagina.",
