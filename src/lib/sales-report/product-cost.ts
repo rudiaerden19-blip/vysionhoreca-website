@@ -26,3 +26,49 @@ export function formatMenuProductCostDraft(value: number | null): string {
   if (value == null) return ''
   return String(value).replace('.', ',')
 }
+
+/** Aankoop per stuk × verkocht (regeltotaal). */
+export function salesReportPurchaseLineTotal(
+  purchaseUnitPrice: number | null,
+  quantity: number,
+): number | null {
+  if (purchaseUnitPrice == null || !(quantity > 0)) return null
+  return round2(purchaseUnitPrice * quantity)
+}
+
+/** Marge per stuk × verkocht (regeltotaal). */
+export function salesReportMarginLineTotal(
+  marginPerUnit: number | null,
+  quantity: number,
+): number | null {
+  if (marginPerUnit == null || !(quantity > 0)) return null
+  return round2(marginPerUnit * quantity)
+}
+
+export function sumSalesReportPurchaseAndMarginTotals(
+  rows: Pick<
+    { purchaseUnitPrice: number | null; marginPerUnit: number | null; quantity: number },
+    'purchaseUnitPrice' | 'marginPerUnit' | 'quantity'
+  >[],
+): { purchaseTotal: number | null; marginTotal: number | null } {
+  let purchaseSum = 0
+  let marginSum = 0
+  let anyPurchase = false
+  let anyMargin = false
+  for (const row of rows) {
+    const pt = salesReportPurchaseLineTotal(row.purchaseUnitPrice, row.quantity)
+    if (pt != null) {
+      purchaseSum += pt
+      anyPurchase = true
+    }
+    const mt = salesReportMarginLineTotal(row.marginPerUnit, row.quantity)
+    if (mt != null) {
+      marginSum += mt
+      anyMargin = true
+    }
+  }
+  return {
+    purchaseTotal: anyPurchase ? round2(purchaseSum) : null,
+    marginTotal: anyMargin ? round2(marginSum) : null,
+  }
+}

@@ -1,4 +1,9 @@
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
+import {
+  salesReportMarginLineTotal,
+  salesReportPurchaseLineTotal,
+  sumSalesReportPurchaseAndMarginTotals,
+} from '@/lib/sales-report/product-cost'
 import type { SalesReportMoneyRow, SalesReportPayload } from '@/lib/sales-report/types'
 
 export type SalesReportPdfLabels = {
@@ -9,7 +14,9 @@ export type SalesReportPdfLabels = {
   catalogUnit: string
   avgUnit: string
   purchaseUnit: string
+  purchaseTotal: string
   marginUnit: string
+  marginTotal: string
   quantity: string
   vatSection: string
   vatRate: string
@@ -39,17 +46,43 @@ type Col = {
   cell: (row: SalesReportMoneyRow) => string
 }
 
-function buildCols(labels: SalesReportPdfLabels): Col[] {
+function buildCols(
+  labels: SalesReportPdfLabels,
+  totalsKey: string,
+  purchaseMarginSums: ReturnType<typeof sumSalesReportPurchaseAndMarginTotals>,
+): Col[] {
   return [
-    { title: labels.product, w: 52, align: 'left', cell: (r) => r.label },
-    { title: labels.sales, w: 22, align: 'right', cell: (r) => euroCell(r.salesIncl) },
-    { title: labels.gross, w: 22, align: 'right', cell: (r) => euroCell(r.grossIncl) },
-    { title: labels.net, w: 22, align: 'right', cell: (r) => euroCell(r.netExcl) },
-    { title: labels.catalogUnit, w: 20, align: 'right', cell: (r) => euroCell(r.catalogUnitPrice) },
-    { title: labels.avgUnit, w: 20, align: 'right', cell: (r) => euroCell(r.avgSaleUnitPrice) },
-    { title: labels.purchaseUnit, w: 20, align: 'right', cell: (r) => euroCell(r.purchaseUnitPrice) },
-    { title: labels.marginUnit, w: 20, align: 'right', cell: (r) => euroCell(r.marginPerUnit) },
-    { title: labels.quantity, w: 16, align: 'right', cell: (r) => String(r.quantity) },
+    { title: labels.product, w: 44, align: 'left', cell: (r) => r.label },
+    { title: labels.sales, w: 20, align: 'right', cell: (r) => euroCell(r.salesIncl) },
+    { title: labels.gross, w: 20, align: 'right', cell: (r) => euroCell(r.grossIncl) },
+    { title: labels.net, w: 20, align: 'right', cell: (r) => euroCell(r.netExcl) },
+    { title: labels.catalogUnit, w: 18, align: 'right', cell: (r) => euroCell(r.catalogUnitPrice) },
+    { title: labels.avgUnit, w: 18, align: 'right', cell: (r) => euroCell(r.avgSaleUnitPrice) },
+    { title: labels.purchaseUnit, w: 18, align: 'right', cell: (r) => euroCell(r.purchaseUnitPrice) },
+    {
+      title: labels.purchaseTotal,
+      w: 18,
+      align: 'right',
+      cell: (r) =>
+        euroCell(
+          r.key === totalsKey
+            ? purchaseMarginSums.purchaseTotal
+            : salesReportPurchaseLineTotal(r.purchaseUnitPrice, r.quantity),
+        ),
+    },
+    { title: labels.marginUnit, w: 18, align: 'right', cell: (r) => euroCell(r.marginPerUnit) },
+    {
+      title: labels.marginTotal,
+      w: 18,
+      align: 'right',
+      cell: (r) =>
+        euroCell(
+          r.key === totalsKey
+            ? purchaseMarginSums.marginTotal
+            : salesReportMarginLineTotal(r.marginPerUnit, r.quantity),
+        ),
+    },
+    { title: labels.quantity, w: 14, align: 'right', cell: (r) => String(r.quantity) },
   ]
 }
 
@@ -66,7 +99,8 @@ export async function buildSalesReportPdfBlob(
   const margin = 8
   const left = margin
   const bottom = pageH - margin
-  const cols = buildCols(labels)
+  const purchaseMarginSums = sumSalesReportPurchaseAndMarginTotals(data.rows)
+  const cols = buildCols(labels, data.totals.key, purchaseMarginSums)
   const tableW = cols.reduce((s, c) => s + c.w, 0)
 
   let y = margin

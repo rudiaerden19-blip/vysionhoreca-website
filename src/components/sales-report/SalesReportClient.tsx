@@ -17,7 +17,10 @@ import { formatSalesReportEuro } from '@/lib/sales-report/format'
 import {
   formatMenuProductCostDraft,
   parseMenuProductCostPrice,
+  salesReportMarginLineTotal,
   salesReportMarginPerUnit,
+  salesReportPurchaseLineTotal,
+  sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import {
   formatSalesReportBelgiumDate,
@@ -44,7 +47,9 @@ type ColumnId =
   | 'catalogUnit'
   | 'avgUnit'
   | 'purchaseUnit'
+  | 'purchaseTotal'
   | 'marginUnit'
+  | 'marginTotal'
   | 'quantity'
 
 type SortKey = ColumnId
@@ -90,7 +95,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     catalogUnit: true,
     avgUnit: true,
     purchaseUnit: true,
+    purchaseTotal: true,
     marginUnit: true,
+    marginTotal: true,
     quantity: true,
   })
 
@@ -180,6 +187,11 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     })
   }, [])
 
+  const purchaseMarginTotals = useMemo(
+    () => sumSalesReportPurchaseAndMarginTotals(data?.rows ?? []),
+    [data?.rows],
+  )
+
   const sortedRows = useMemo(() => {
     if (!data?.rows.length) return []
     const keyOf = (row: SalesReportMoneyRow): number | string => {
@@ -235,7 +247,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       catalogUnit: t('salesReport.cols.catalogUnit'),
       avgUnit: t('salesReport.cols.avgUnit'),
       purchaseUnit: t('salesReport.cols.purchaseUnit'),
+      purchaseTotal: t('salesReport.cols.purchaseTotal'),
       marginUnit: t('salesReport.cols.marginUnit'),
+      marginTotal: t('salesReport.cols.marginTotal'),
       quantity: t('salesReport.cols.quantity'),
       vatSection: t('salesReport.vatSubtotals.title'),
       vatRate: t('salesReport.vatSubtotals.rate'),
@@ -485,8 +499,14 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                       {showProductCols && columns.purchaseUnit ? (
                         <Th label={t('salesReport.cols.purchaseUnit')} align="right" />
                       ) : null}
+                      {showProductCols && columns.purchaseTotal ? (
+                        <Th label={t('salesReport.cols.purchaseTotal')} align="right" />
+                      ) : null}
                       {showProductCols && columns.marginUnit ? (
                         <Th label={t('salesReport.cols.marginUnit')} align="right" />
+                      ) : null}
+                      {showProductCols && columns.marginTotal ? (
+                        <Th label={t('salesReport.cols.marginTotal')} align="right" />
                       ) : null}
                       {showQuantityCol && columns.quantity ? (
                         <Th
@@ -552,11 +572,33 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                             )}
                           </td>
                         ) : null}
+                        {showProductCols && columns.purchaseTotal ? (
+                          <td className="px-4 py-3 text-right">
+                            {(() => {
+                              const total = salesReportPurchaseLineTotal(
+                                row.purchaseUnitPrice,
+                                row.quantity,
+                              )
+                              return total != null ? formatSalesReportEuro(total) : '—'
+                            })()}
+                          </td>
+                        ) : null}
                         {showProductCols && columns.marginUnit ? (
                           <td className="px-4 py-3 text-right">
                             {row.marginPerUnit != null
                               ? formatSalesReportEuro(row.marginPerUnit)
                               : '—'}
+                          </td>
+                        ) : null}
+                        {showProductCols && columns.marginTotal ? (
+                          <td className="px-4 py-3 text-right">
+                            {(() => {
+                              const total = salesReportMarginLineTotal(
+                                row.marginPerUnit,
+                                row.quantity,
+                              )
+                              return total != null ? formatSalesReportEuro(total) : '—'
+                            })()}
                           </td>
                         ) : null}
                         {showQuantityCol && columns.quantity ? (
@@ -586,7 +628,21 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         {showProductCols && columns.catalogUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.avgUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.purchaseUnit ? <td className="px-4 py-3" /> : null}
+                        {showProductCols && columns.purchaseTotal ? (
+                          <td className="px-4 py-3 text-right">
+                            {purchaseMarginTotals.purchaseTotal != null
+                              ? formatSalesReportEuro(purchaseMarginTotals.purchaseTotal)
+                              : '—'}
+                          </td>
+                        ) : null}
                         {showProductCols && columns.marginUnit ? <td className="px-4 py-3" /> : null}
+                        {showProductCols && columns.marginTotal ? (
+                          <td className="px-4 py-3 text-right">
+                            {purchaseMarginTotals.marginTotal != null
+                              ? formatSalesReportEuro(purchaseMarginTotals.marginTotal)
+                              : '—'}
+                          </td>
+                        ) : null}
                         {showQuantityCol && columns.quantity ? (
                           <td className="px-4 py-3 text-right">{data.totals.quantity}</td>
                         ) : null}
@@ -813,7 +869,9 @@ function ColumnMenu({
     { id: 'catalogUnit', label: t('salesReport.cols.catalogUnit'), productOnly: true },
     { id: 'avgUnit', label: t('salesReport.cols.avgUnit'), productOnly: true },
     { id: 'purchaseUnit', label: t('salesReport.cols.purchaseUnit'), productOnly: true },
+    { id: 'purchaseTotal', label: t('salesReport.cols.purchaseTotal'), productOnly: true },
     { id: 'marginUnit', label: t('salesReport.cols.marginUnit'), productOnly: true },
+    { id: 'marginTotal', label: t('salesReport.cols.marginTotal'), productOnly: true },
     { id: 'quantity', label: t('salesReport.cols.quantity') },
   ]
   return (

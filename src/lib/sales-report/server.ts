@@ -10,6 +10,11 @@ import {
   type SalesReportProductRow,
 } from '@/lib/sales-report/aggregate'
 import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
+import {
+  salesReportMarginLineTotal,
+  salesReportPurchaseLineTotal,
+  sumSalesReportPurchaseAndMarginTotals,
+} from '@/lib/sales-report/product-cost'
 
 /** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
 const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 5
@@ -138,10 +143,20 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
     'Verkoop/stuk catalogus',
     'Verkoop/stuk gemiddeld',
     'Aankoop/stuk',
+    'Aankoop totaal',
     'Marge/stuk',
+    'Marge totaal',
   ]
   const lines = [header.join(';')]
+  const marginPurchaseSums = sumSalesReportPurchaseAndMarginTotals(payload.rows)
   for (const row of [...payload.rows, payload.totals]) {
+    const isTotalsRow = row === payload.totals
+    const purchaseLineTotal = isTotalsRow
+      ? marginPurchaseSums.purchaseTotal
+      : salesReportPurchaseLineTotal(row.purchaseUnitPrice, row.quantity)
+    const marginLineTotal = isTotalsRow
+      ? marginPurchaseSums.marginTotal
+      : salesReportMarginLineTotal(row.marginPerUnit, row.quantity)
     lines.push(
       [
         row.periodKey ?? '',
@@ -153,7 +168,9 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
         row.catalogUnitPrice != null ? row.catalogUnitPrice.toFixed(2).replace('.', ',') : '',
         row.avgSaleUnitPrice != null ? row.avgSaleUnitPrice.toFixed(2).replace('.', ',') : '',
         row.purchaseUnitPrice != null ? row.purchaseUnitPrice.toFixed(2).replace('.', ',') : '',
+        purchaseLineTotal != null ? purchaseLineTotal.toFixed(2).replace('.', ',') : '',
         row.marginPerUnit != null ? row.marginPerUnit.toFixed(2).replace('.', ',') : '',
+        marginLineTotal != null ? marginLineTotal.toFixed(2).replace('.', ',') : '',
       ].join(';'),
     )
   }

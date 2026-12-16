@@ -5629,8 +5629,10 @@
       "catalogUnit": "Verkoop per stuk (catalogus)",
       "avgUnit": "Verkoop per stuk (gemiddeld)",
       "purchaseUnit": "Aankoop per stuk",
+      "purchaseTotal": "Aankoop totaal",
       "purchasePlaceholder": "0,00",
       "marginUnit": "Marge per stuk",
+      "marginTotal": "Marge totaal",
       "quantity": "Verkocht",
       "toggle": "Kolommen"
     },
