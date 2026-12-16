@@ -89,5 +89,6 @@ export type SalesReportPayload = {
     from: string
     to: string
     orderCount: number
+    businessName?: string
   }
 }

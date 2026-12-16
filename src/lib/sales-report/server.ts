@@ -66,7 +66,11 @@ export async function loadSalesReportPayload(
   const [products, categories, settings, vatCtx] = await Promise.all([
     fetchMenuProducts(client, tenantSlug),
     fetchMenuCategories(client, tenantSlug),
-    client.from('tenant_settings').select('btw_percentage').eq('tenant_slug', tenantSlug).maybeSingle(),
+    client
+      .from('tenant_settings')
+      .select('btw_percentage, business_name')
+      .eq('tenant_slug', tenantSlug)
+      .maybeSingle(),
     fetchZReportVatContextFromSupabase(client, tenantSlug),
   ])
 
@@ -97,7 +101,14 @@ export async function loadSalesReportPayload(
     },
   )
 
-  return acc.finalize()
+  const payload = acc.finalize()
+  const settingsRow = settings.data as { business_name?: string } | null
+  const businessName = settingsRow?.business_name?.trim()
+  if (!businessName) return payload
+  return {
+    ...payload,
+    meta: { ...payload.meta, businessName },
+  }
 }
 
 export async function updateSalesReportProductCostPrice(

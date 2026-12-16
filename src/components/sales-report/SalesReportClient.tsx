@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -31,9 +30,8 @@ import {
   type SalesReportPayload,
   type SalesReportVatFilter,
 } from '@/lib/sales-report/types'
-import { SalesReportPdfSource } from '@/components/sales-report/SalesReportPdfSource'
 import {
-  downloadSalesReportPdfFromElement,
+  downloadSalesReportPdf,
   salesReportPdfFilename,
 } from '@/lib/sales-report/download-pdf'
 import { useLanguage } from '@/i18n'
@@ -81,11 +79,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [pdfExporting, setPdfExporting] = useState(false)
-  const pdfRef = useRef<HTMLDivElement>(null)
-  const pdfRootId = useMemo(
-    () => `sr-pdf-${tenant}-${from}-${to}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-    [tenant, from, to],
-  )
   const [sortKey, setSortKey] = useState<SortKey>('gross')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [showColumnMenu, setShowColumnMenu] = useState(false)
@@ -260,16 +253,15 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         setError(t('salesReport.pdfWaitForLoad'))
         return
       }
-      if (!pdfRef.current) {
-        setError(t('salesReport.pdfExportFailed'))
-        return
-      }
       setPdfExporting(true)
       setError('')
       try {
-        await downloadSalesReportPdfFromElement(
-          pdfRef.current,
+        await downloadSalesReportPdf(
+          data,
           salesReportPdfFilename(from, to),
+          t('salesReport.title'),
+          vatLabel,
+          pdfLabels,
         )
       } catch {
         setError(t('salesReport.pdfExportFailed'))
@@ -677,22 +669,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           )}
         </div>
 
-        {data && !loading && data.meta.from === from && data.meta.to === to ? (
-          <div
-            ref={pdfRef}
-            data-sales-report-pdf-root={pdfRootId}
-            className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] opacity-0"
-            aria-hidden
-          >
-            <SalesReportPdfSource
-              data={data}
-              title={t('salesReport.title')}
-              periodLabel={from === to ? from : `${from} – ${to}`}
-              vatLabel={vatLabel}
-              labels={pdfLabels}
-            />
-          </div>
-        ) : null}
       </div>
     </div>
   )
