@@ -20,9 +20,7 @@ import {
   parseMenuProductCostPrice,
   salesReportMarginLineTotal,
   salesReportMarginPerUnit,
-  salesReportProfitForProductRow,
   salesReportPurchaseLineTotal,
-  sumSalesReportProfitTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import {
@@ -61,7 +59,6 @@ type ColumnId =
   | 'marginUnit'
   | 'marginTotal'
   | 'quantity'
-  | 'profit'
 
 type SortKey = ColumnId
 type SortDir = 'asc' | 'desc'
@@ -115,7 +112,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     marginUnit: true,
     marginTotal: true,
     quantity: true,
-    profit: true,
   })
 
   const selectedPeriodLabel = useMemo(() => {
@@ -244,11 +240,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     [data?.rows],
   )
 
-  const profitTotal = useMemo(
-    () => sumSalesReportProfitTotal(data?.rows ?? []),
-    [data?.rows],
-  )
-
   const sortedRows = useMemo(() => {
     if (!data?.rows.length) return []
     const keyOf = (row: SalesReportMoneyRow): number | string => {
@@ -271,10 +262,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           return row.marginPerUnit ?? -1
         case 'quantity':
           return row.quantity
-        case 'profit':
-          return (
-            salesReportProfitForProductRow(row) ?? -1
-          )
         default:
           return row.grossIncl
       }
@@ -312,7 +299,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       marginUnit: t('salesReport.cols.marginUnit'),
       marginTotal: t('salesReport.cols.marginTotal'),
       quantity: t('salesReport.cols.quantity'),
-      profit: t('salesReport.cols.profit'),
       vatSection: t('salesReport.vatSubtotals.title'),
       vatRate: t('salesReport.vatSubtotals.rate'),
       paymentsSection: t('salesReport.payments.title'),
@@ -592,14 +578,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                           onSort={() => toggleSort('quantity')}
                         />
                       ) : null}
-                      {showProductCols && columns.profit ? (
-                        <Th
-                          label={t('salesReport.cols.profit')}
-                          sortable
-                          align="right"
-                          onSort={() => toggleSort('profit')}
-                        />
-                      ) : null}
                       <th className="w-10 border-b border-[#e5e7eb] print:hidden">
                         <button
                           type="button"
@@ -688,14 +666,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         {showQuantityCol && columns.quantity ? (
                           <td className="px-4 py-3 text-right">{row.quantity}</td>
                         ) : null}
-                        {showProductCols && columns.profit ? (
-                          <td className="px-4 py-3 text-right">
-                            {(() => {
-                              const p = salesReportProfitForProductRow(row)
-                              return p != null ? formatSalesReportEuro(p) : '—'
-                            })()}
-                          </td>
-                        ) : null}
                         <td className="print:hidden" />
                       </tr>
                     ))}
@@ -738,11 +708,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         {showQuantityCol && columns.quantity ? (
                           <td className="px-4 py-3 text-right">{data.totals.quantity}</td>
                         ) : null}
-                        {showProductCols && columns.profit ? (
-                          <td className="px-4 py-3 text-right">
-                            {profitTotal != null ? formatSalesReportEuro(profitTotal) : '—'}
-                          </td>
-                        ) : null}
                         <td className="print:hidden" />
                       </tr>
                     ) : null}
@@ -780,8 +745,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                           <td className="py-2">{line.label}</td>
                           <td className="py-2 text-right tabular-nums">{line.orderCount}</td>
                           <td className="py-2 text-right tabular-nums">
-                            {line.key === 'jeton' && line.jetonPieces != null ? (
-                              line.jetonPieces > 0 ? (
+                            {line.key === 'jeton' ? (
+                              line.jetonPieces != null && line.jetonPieces > 0 ? (
                                 line.jetonPieces.toLocaleString('nl-BE')
                               ) : (
                                 <span className="text-[#9ca3af]">0</span>
@@ -1041,7 +1006,6 @@ function ColumnMenu({
     { id: 'marginUnit', label: t('salesReport.cols.marginUnit'), productOnly: true },
     { id: 'marginTotal', label: t('salesReport.cols.marginTotal'), productOnly: true },
     { id: 'quantity', label: t('salesReport.cols.quantity') },
-    { id: 'profit', label: t('salesReport.cols.profit'), productOnly: true },
   ]
   return (
     <div className="border-t border-[#e5e7eb] bg-[#fafafa] px-4 py-3 print:hidden">

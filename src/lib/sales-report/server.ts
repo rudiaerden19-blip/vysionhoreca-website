@@ -12,9 +12,7 @@ import {
 import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
 import {
   salesReportMarginLineTotal,
-  salesReportProfitForProductRow,
   salesReportPurchaseLineTotal,
-  sumSalesReportProfitTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import { loadSalesReportProductsViaSql } from '@/lib/sales-report/load-products-sql'
@@ -189,13 +187,11 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
     'Verkoop/stuk gemiddeld',
     'Aankoop/stuk',
     'Aankoop totaal',
-    'Marge/stuk',
-    'Marge totaal',
-    'Winst',
+    'Winst/stuk',
+    'Winst totaal',
   ]
   const lines = [header.join(';')]
   const marginPurchaseSums = sumSalesReportPurchaseAndMarginTotals(payload.rows)
-  const profitSum = sumSalesReportProfitTotal(payload.rows)
   for (const row of [...payload.rows, payload.totals]) {
     const isTotalsRow = row === payload.totals
     const purchaseLineTotal = isTotalsRow
@@ -204,9 +200,6 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
     const marginLineTotal = isTotalsRow
       ? marginPurchaseSums.marginTotal
       : salesReportMarginLineTotal(row.marginPerUnit, row.quantity)
-    const profitLineTotal = isTotalsRow
-      ? profitSum
-      : salesReportProfitForProductRow(row)
     lines.push(
       [
         row.periodKey ?? '',
@@ -221,7 +214,6 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
         purchaseLineTotal != null ? purchaseLineTotal.toFixed(2).replace('.', ',') : '',
         row.marginPerUnit != null ? row.marginPerUnit.toFixed(2).replace('.', ',') : '',
         marginLineTotal != null ? marginLineTotal.toFixed(2).replace('.', ',') : '',
-        profitLineTotal != null ? profitLineTotal.toFixed(2).replace('.', ',') : '',
       ].join(';'),
     )
   }

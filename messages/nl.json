@@ -5636,9 +5636,8 @@
       "purchaseUnit": "Aankoop per stuk",
       "purchaseTotal": "Aankoop totaal",
       "purchasePlaceholder": "0,00",
-      "marginUnit": "Marge per stuk",
-      "marginTotal": "Marge totaal",
-      "profit": "Winst",
+      "marginUnit": "Winst",
+      "marginTotal": "Winst totaal",
       "quantity": "Verkocht",
       "toggle": "Kolommen"
     },

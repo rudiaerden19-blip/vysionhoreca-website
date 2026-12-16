@@ -1,9 +1,7 @@
 import { formatSalesReportEuro } from '@/lib/sales-report/format'
 import {
   salesReportMarginLineTotal,
-  salesReportProfitForProductRow,
   salesReportPurchaseLineTotal,
-  sumSalesReportProfitTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import type { SalesReportMoneyRow, SalesReportPayload } from '@/lib/sales-report/types'
@@ -20,7 +18,6 @@ export type SalesReportPdfLabels = {
   marginUnit: string
   marginTotal: string
   quantity: string
-  profit: string
   vatSection: string
   vatRate: string
   paymentsSection: string
@@ -53,7 +50,6 @@ function buildCols(
   labels: SalesReportPdfLabels,
   totalsKey: string,
   purchaseMarginSums: ReturnType<typeof sumSalesReportPurchaseAndMarginTotals>,
-  profitSum: number | null,
 ): Col[] {
   return [
     { title: labels.product, w: 44, align: 'left', cell: (r) => r.label },
@@ -87,17 +83,6 @@ function buildCols(
         ),
     },
     { title: labels.quantity, w: 14, align: 'right', cell: (r) => String(r.quantity) },
-    {
-      title: labels.profit,
-      w: 18,
-      align: 'right',
-      cell: (r) =>
-        euroCell(
-          r.key === totalsKey
-            ? profitSum
-            : salesReportProfitForProductRow(r),
-        ),
-    },
   ]
 }
 
@@ -115,8 +100,7 @@ export async function buildSalesReportPdfBlob(
   const left = margin
   const bottom = pageH - margin
   const purchaseMarginSums = sumSalesReportPurchaseAndMarginTotals(data.rows)
-  const profitSum = sumSalesReportProfitTotal(data.rows)
-  const cols = buildCols(labels, data.totals.key, purchaseMarginSums, profitSum)
+  const cols = buildCols(labels, data.totals.key, purchaseMarginSums)
   const tableW = cols.reduce((s, c) => s + c.w, 0)
 
   let y = margin

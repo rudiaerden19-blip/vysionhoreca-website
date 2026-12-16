@@ -1,5 +1,3 @@
-import { isJetonSaleItemName } from '@/lib/kassa-jeton-overview'
-
 function round2(n: number): number {
   return Math.round(n * 100) / 100
 }
@@ -38,88 +36,13 @@ export function salesReportPurchaseLineTotal(
   return round2(purchaseUnitPrice * quantity)
 }
 
-/** Marge per stuk × verkocht (regeltotaal). */
+/** Winst per stuk × verkocht (regeltotaal). */
 export function salesReportMarginLineTotal(
   marginPerUnit: number | null,
   quantity: number,
 ): number | null {
   if (marginPerUnit == null || !(quantity > 0)) return null
   return round2(marginPerUnit * quantity)
-}
-
-/** Winst = brutoverkopen − (aankoop per stuk × verkocht). */
-export function salesReportProfitLineTotal(
-  grossIncl: number,
-  purchaseUnitPrice: number | null,
-  quantity: number,
-): number | null {
-  const purchase = salesReportPurchaseLineTotal(purchaseUnitPrice, quantity)
-  if (purchase == null) return null
-  return round2(grossIncl - purchase)
-}
-
-export function salesReportProfitForProductRow(
-  row: Pick<
-    {
-      label: string
-      grossIncl: number
-      profitGrossIncl?: number
-      profitQuantity?: number
-      purchaseUnitPrice: number | null
-      quantity: number
-    },
-    | 'label'
-    | 'grossIncl'
-    | 'profitGrossIncl'
-    | 'profitQuantity'
-    | 'purchaseUnitPrice'
-    | 'quantity'
-  >,
-): number | null {
-  if (isJetonSaleItemName(row.label)) return null
-  if (row.profitGrossIncl != null && row.profitQuantity != null) {
-    if (!(row.profitQuantity > 0) || !(row.profitGrossIncl > 0)) return null
-    return salesReportProfitLineTotal(
-      row.profitGrossIncl,
-      row.purchaseUnitPrice,
-      row.profitQuantity,
-    )
-  }
-  return salesReportProfitLineTotal(
-    row.grossIncl,
-    row.purchaseUnitPrice,
-    row.quantity,
-  )
-}
-
-export function sumSalesReportProfitTotal(
-  rows: Pick<
-    {
-      label: string
-      grossIncl: number
-      profitGrossIncl?: number
-      profitQuantity?: number
-      purchaseUnitPrice: number | null
-      quantity: number
-    },
-    | 'label'
-    | 'grossIncl'
-    | 'profitGrossIncl'
-    | 'profitQuantity'
-    | 'purchaseUnitPrice'
-    | 'quantity'
-  >[],
-): number | null {
-  let sum = 0
-  let any = false
-  for (const row of rows) {
-    const p = salesReportProfitForProductRow(row)
-    if (p != null) {
-      sum += p
-      any = true
-    }
-  }
-  return any ? round2(sum) : null
 }
 
 export function sumSalesReportPurchaseAndMarginTotals(
