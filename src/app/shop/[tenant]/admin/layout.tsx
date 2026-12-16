@@ -145,6 +145,7 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
   }, [adminPath, baseUrl, params.tenant])
 
   useEffect(() => {
+    let cancelled = false
     async function checkTenant() {
       setLoading(true)
       const fromSlug = params.tenant
@@ -152,13 +153,23 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
         .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ')
       setAdminHeaderTitle(fromSlug)
-      const tenantData = await getTenantSettings(params.tenant)
-      setTenantExists(tenantData !== null)
-      const bn = tenantData?.business_name?.trim()
-      setAdminHeaderTitle(bn || fromSlug)
-      setLoading(false)
+      try {
+        const tenantData = await getTenantSettings(params.tenant)
+        if (cancelled) return
+        setTenantExists(tenantData !== null)
+        const bn = tenantData?.business_name?.trim()
+        setAdminHeaderTitle(bn || fromSlug)
+      } catch (err) {
+        console.error('[admin] getTenantSettings failed', err)
+        if (!cancelled) setTenantExists(false)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    checkTenant()
+    void checkTenant()
+    return () => {
+      cancelled = true
+    }
   }, [params.tenant])
 
   useEffect(() => {
@@ -346,6 +357,13 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
     }
   }, [adminAccess, params.tenant, demoPublicUnauthenticated])
 
+  /** Als verify faalt maar redirect niet doorkomt (PWA/iPad): opnieuw naar /login. */
+  useEffect(() => {
+    if (adminAccess !== 'login') return
+    if (typeof window === 'undefined') return
+    redirectToShopOwnerLogin(params.tenant)
+  }, [adminAccess, params.tenant])
+
   /**
    * Welkom-splash (/welkom) wordt getoond vanuit admin/page als `vysion_welcomed_*`ontbreekt.
    * Wie eerst een subpagina opent (b.v. Rapporten) had die flag niet → bij later bezoek aan
@@ -514,7 +532,7 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
     return renderKassaPosChildren()
   }
 
-  if (loading) {
+  if (loading || tenantExists === null) {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
         <div className="text-center">
@@ -540,7 +558,7 @@ function AdminLayoutBody({ children, params }: AdminLayoutProps) {
     )
   }
 
-  if (tenantExists && adminAccess !== 'ok') {
+  if (!demoPublicUnauthenticated && adminAccess !== 'ok') {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
         <div className="text-center">

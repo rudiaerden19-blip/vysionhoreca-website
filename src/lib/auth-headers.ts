@@ -372,6 +372,8 @@ export type VerifyShopAdminSessionResult = 'ok' |  'auth_failed' |  'network_err
  * Controleert headers tegen de database (owner of superadmin).
  * Bij `auth_failed`: geen netwerkfout — caller kan `clearTenantOwnerSession`+ opnieuw proberen.
  */
+const VERIFY_TENANT_SESSION_TIMEOUT_MS = 12_000
+
 export async function verifyShopAdminApiSession(
   tenantSlug: string
 ): Promise<VerifyShopAdminSessionResult> {
@@ -386,6 +388,7 @@ export async function verifyShopAdminApiSession(
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ tenant: tenantSlug }),
         cache: 'no-store',
+        signal: AbortSignal.timeout(VERIFY_TENANT_SESSION_TIMEOUT_MS),
       })
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean }
       if (res.ok && data.ok === true) return 'ok'
