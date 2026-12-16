@@ -83,6 +83,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
   const calendarToday = getBelgiumDateString()
   const [businessToday, setBusinessToday] = useState(calendarToday)
+  const [fiscalDayReady, setFiscalDayReady] = useState(false)
   const [tab, setTab] = useState<ViewTab>('standard')
   const [preset, setPreset] = useState<ZaakAnalyticsDatePreset>('last_7_days')
   const [range, setRange] = useState<ZaakAnalyticsYmdRange>(() =>
@@ -109,9 +110,11 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
 
   useEffect(() => {
     let cancelled = false
+    setFiscalDayReady(false)
     void getOpeningHoursForFiscalReports(tenant).then((hours) => {
       if (cancelled) return
       setBusinessToday(getCurrentBusinessDay(new Date(), hours))
+      setFiscalDayReady(true)
     })
     return () => {
       cancelled = true
@@ -119,9 +122,9 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   }, [tenant])
 
   useEffect(() => {
-    if (preset === 'custom') return
+    if (!fiscalDayReady || preset === 'custom') return
     setRange(zaakAnalyticsResolvePreset(preset, { businessTodayYmd: businessToday }))
-  }, [preset, businessToday])
+  }, [preset, businessToday, fiscalDayReady])
 
   useEffect(() => {
     if (tab === 'prev_month_yoy') {
@@ -137,6 +140,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
     weekdayFilter && weekdayFilter.length === 1 ? weekdayFilter[0]! : null
 
   useEffect(() => {
+    if (!fiscalDayReady) return
     let cancelled = false
     setLoading(true)
     setServerBundle(null)
@@ -160,7 +164,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
     return () => {
       cancelled = true
     }
-  }, [tenant, range, compareRange, interval, weekdayFilter])
+  }, [tenant, range, compareRange, interval, weekdayFilter, fiscalDayReady])
 
   useEffect(() => {
     if (loading) return
