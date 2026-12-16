@@ -11,7 +11,6 @@ import {
   type SalesReportDimension,
   type SalesReportMoneyRow,
   type SalesReportPayload,
-  type SalesReportPeriodPreset,
   type SalesReportTimeGrain,
   type SalesReportVatFilter,
 } from '@/lib/sales-report/types'
@@ -46,20 +45,12 @@ const DIMENSION_TABS: { id: SalesReportDimension; ready: boolean }[] = [
   { id: 'products', ready: true },
 ]
 
-const VIEW_TABS: { id: SalesReportPeriodPreset; labelKey: string }[] = [
-  { id: 'ytd', labelKey: 'salesReport.views.standard' },
-  { id: 'weekends_this_year', labelKey: 'salesReport.views.weekendsYear' },
-  { id: 'weekends_vs_last_year', labelKey: 'salesReport.views.weekendsVs' },
-  { id: 'vs_last_year', labelKey: 'salesReport.views.vsLastYear' },
-]
-
 type StaffOption = { id: string; name: string }
 
 export function SalesReportClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
   const today = getBelgiumDateString()
-  const [viewPreset, setViewPreset] = useState<SalesReportPeriodPreset>('ytd')
-  const [periodLabel, setPeriodLabel] = useState(periodRangeForPreset('ytd', today).label)
+  const [periodLabel] = useState(periodRangeForPreset('ytd', today).label)
   const [rangeFrom, setRangeFrom] = useState(periodRangeForPreset('ytd', today).from)
   const [rangeTo, setRangeTo] = useState(periodRangeForPreset('ytd', today).to)
   const [dimension, setDimension] = useState<SalesReportDimension>('revenue_groups')
@@ -167,15 +158,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   useEffect(() => {
     void load()
   }, [load])
-
-  const applyView = (preset: SalesReportPeriodPreset) => {
-    setViewPreset(preset)
-    const range = periodRangeForPreset(preset, today)
-    setRangeFrom(range.from)
-    setRangeTo(range.to)
-    setPeriodLabel(range.label)
-    setUseSingleDate(false)
-  }
 
   const vatLabel = useMemo(() => {
     if (vatFilter === 'all') return t('salesReport.filters.vatAll')
@@ -311,9 +293,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           </div>
         </div>
 
-        <ViewTabs viewPreset={viewPreset} onSelect={applyView} t={t} />
-
-        <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
+        <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
           <FilterPill label={t('salesReport.filters.all')} />
           <FilterPill label={periodLabel} />
           <FilterPill label={t('salesReport.filters.compare')} />
@@ -843,35 +823,6 @@ function ColumnMenu({
           )
         })}
       </div>
-    </div>
-  )
-}
-
-function ViewTabs({
-  viewPreset,
-  onSelect,
-  t,
-}: {
-  viewPreset: SalesReportPeriodPreset
-  onSelect: (p: SalesReportPeriodPreset) => void
-  t: (k: string) => string
-}) {
-  return (
-    <div className="mt-5 flex flex-wrap gap-6 border-b border-[#e5e7eb] print:hidden">
-      {VIEW_TABS.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          onClick={() => onSelect(tab.id)}
-          className={`pb-2 text-sm font-medium ${
-            viewPreset === tab.id
-              ? 'border-b-2 border-[#4f46e5] text-[#111827]'
-              : 'text-[#6b7280] hover:text-[#111827]'
-          }`}
-        >
-          {t(tab.labelKey)}
-        </button>
-      ))}
     </div>
   )
 }
