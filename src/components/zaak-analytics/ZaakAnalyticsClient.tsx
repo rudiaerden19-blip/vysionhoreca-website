@@ -1,0 +1,572 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import {
+  ZaakAnalyticsComparePopover,
+  ZaakAnalyticsDateRangePopover,
+  ZaakAnalyticsFilterPill,
+  ZaakAnalyticsIntervalPopover,
+  ZaakAnalyticsWeekdayPopover,
+} from '@/components/zaak-analytics/ZaakAnalyticsPopovers'
+import { useLanguage } from '@/i18n'
+import { fetchTenantOrdersForOmzetOverview, type Order } from '@/lib/admin-api'
+import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
+import {
+  zaakAnalyticsComparisonRange,
+  zaakAnalyticsFormatRangeShort,
+  zaakAnalyticsRangeToUtc,
+  zaakAnalyticsResolvePreset,
+  zaakAnalyticsUnionUtc,
+  type ZaakAnalyticsCompareMode,
+  type ZaakAnalyticsDatePreset,
+  type ZaakAnalyticsInterval,
+  type ZaakAnalyticsYmdRange,
+} from '@/lib/zaak-analytics/period'
+import {
+  zaakAnalyticsComputeMetrics,
+  type ZaakAnalyticsPeriodMetrics,
+  zaakAnalyticsDowTotals,
+  zaakAnalyticsFilterOrders,
+  zaakAnalyticsHourTotals,
+  zaakAnalyticsPctChange,
+  zaakAnalyticsSeriesGross,
+} from '@/lib/zaak-analytics/metrics'
+type ViewTab = 'standard' | 'prev_month_yoy' | 'more'
+
+export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
+  const { t } = useLanguage()
+  const [tab, setTab] = useState<ViewTab>('standard')
+  const [preset, setPreset] = useState<ZaakAnalyticsDatePreset>('last_7_days')
+  const [range, setRange] = useState<ZaakAnalyticsYmdRange>(() =>
+    zaakAnalyticsResolvePreset('last_7_days'),
+  )
+  const [compareMode, setCompareMode] = useState<ZaakAnalyticsCompareMode | null>(
+    'same_days_prev_year',
+  )
+  const [interval, setInterval] = useState<ZaakAnalyticsInterval>('day')
+  const [weekdays, setWeekdays] = useState<number[]>([])
+  const [orders, setOrders] = useState<Order[]>([])
+  const [loading, setLoading] = useState(true)
+  const [popDate, setPopDate] = useState(false)
+  const [popCompare, setPopCompare] = useState(false)
+  const [popInterval, setPopInterval] = useState(false)
+  const [popWeekday, setPopWeekday] = useState(false)
+
+  const compareRange = useMemo(() => {
+    if (!compareMode) return null
+    return zaakAnalyticsComparisonRange(range, compareMode)
+  }, [range, compareMode])
+
+  useEffect(() => {
+    if (tab === 'prev_month_yoy') {
+      const r = zaakAnalyticsResolvePreset('last_month')
+      setPreset('last_month')
+      setRange(r)
+      setCompareMode('same_dates_prev_year')
+    }
+  }, [tab])
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    const primaryUtc = zaakAnalyticsRangeToUtc(range)
+    const compareUtc = compareRange ? zaakAnalyticsRangeToUtc(compareRange) : null
+    const fetchUtc = compareUtc
+      ? zaakAnalyticsUnionUtc(primaryUtc, compareUtc)
+      : primaryUtc
+    void (async () => {
+      try {
+        const rows = (await fetchTenantOrdersForOmzetOverview(
+          tenant,
+          fetchUtc.startUTC,
+          fetchUtc.endUTC,
+        )) as unknown as Order[]
+        if (!cancelled) setOrders(rows)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [tenant, range, compareRange])
+
+  const weekdayFilter = weekdays.length > 0 && weekdays.length < 7 ? weekdays : null
+  const currentOrders = useMemo(
+    () => zaakAnalyticsFilterOrders(orders, range, weekdayFilter),
+    [orders, range, weekdayFilter],
+  )
+  const previousOrders = useMemo(() => {
+    if (!compareRange) return [] as Order[]
+    return zaakAnalyticsFilterOrders(orders, compareRange, weekdayFilter)
+  }, [orders, compareRange, weekdayFilter])
+
+  const cur = useMemo(() => zaakAnalyticsComputeMetrics(currentOrders), [currentOrders])
+  const prev = useMemo(() => zaakAnalyticsComputeMetrics(previousOrders), [previousOrders])
+
+  const series = useMemo(() => {
+    if (!compareRange) {
+      return zaakAnalyticsSeriesGross(currentOrders, [], interval, range, range)
+    }
+    return zaakAnalyticsSeriesGross(currentOrders, previousOrders, interval, range, compareRange)
+  }, [currentOrders, previousOrders, interval, range, compareRange])
+
+  const dow = useMemo(() => zaakAnalyticsDowTotals(currentOrders), [currentOrders])
+  const hours = useMemo(() => zaakAnalyticsHourTotals(currentOrders), [currentOrders])
+
+  const updatedLabel = useMemo(() => {
+    const now = new Date()
+    return now.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })
+  }, [loading])
+
+  const applyRange = (p: ZaakAnalyticsDatePreset, r: ZaakAnalyticsYmdRange) => {
+    setPreset(p)
+    setRange(r)
+  }
+
+  const kpi = (label: string, value: string, delta: number | null) => (
+    <div className="min-w-[140px] flex-1 border-r border-[#e5e7eb] px-4 py-3 last:border-r-0">
+      <p className="text-xs font-medium text-[#6b7280]">{label}</p>
+      <p className="mt-1 text-xl font-semibold text-[#111827]">{value}</p>
+      {compareMode && delta !== null ? (
+        <p className={`mt-0.5 text-sm ${delta >= 0 ? 'text-[#059669]' : 'text-[#dc2626]'}`}>
+          {formatSalesReportPct(delta)}{' '}
+          <span className="text-[#6b7280]">{t('zaakAnalytics.vsCompare')}</span>
+        </p>
+      ) : null}
+    </div>
+  )
+
+  return (
+    <div className="min-h-full bg-[#f3f4f6] px-2 py-5 sm:px-4">
+      <div className="mx-auto max-w-[min(100%,1400px)]">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#111827]">
+          {t('adminHamburger.items.sm_rpt_zaak_analytics')}
+        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-6 border-b border-[#e5e7eb] pb-2 text-sm font-medium">
+          <button
+            type="button"
+            onClick={() => setTab('standard')}
+            className={tab === 'standard' ? 'border-b-2 border-[#111827] pb-2 text-[#111827]' : 'text-[#6b7280]'}
+          >
+            {t('zaakAnalytics.tabs.standard')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('prev_month_yoy')}
+            className={
+              tab === 'prev_month_yoy' ? 'border-b-2 border-[#111827] pb-2 text-[#111827]' : 'text-[#6b7280]'
+            }
+          >
+            {t('zaakAnalytics.tabs.prevMonthYoy')}
+          </button>
+          <span className="text-[#6b7280]">{t('zaakAnalytics.tabs.more')} ▾</span>
+        </div>
+
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <ZaakAnalyticsFilterPill onClick={() => setPopDate(true)}>
+              {preset === 'custom'
+                ? zaakAnalyticsFormatRangeShort(range)
+                : t(`zaakAnalytics.presets.${preset}`)}
+            </ZaakAnalyticsFilterPill>
+            <ZaakAnalyticsDateRangePopover
+              open={popDate}
+              onClose={() => setPopDate(false)}
+              preset={preset}
+              range={range}
+              onApply={applyRange}
+            />
+          </div>
+
+          <div className="relative">
+            {compareMode ? (
+              <button
+                type="button"
+                onClick={() => setPopCompare(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#c7d2fe] bg-[#eef2ff] px-3 py-1.5 text-sm text-[#4338ca]"
+              >
+                {t(`zaakAnalytics.compare.${compareMode}`)}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setCompareMode(null)
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && setCompareMode(null)}
+                  className="ml-1"
+                  aria-label="clear"
+                >
+                  ×
+                </span>
+                <span className="text-[#6b7280]" aria-hidden>
+                  ▾
+                </span>
+              </button>
+            ) : (
+              <ZaakAnalyticsFilterPill onClick={() => setPopCompare(true)} active>
+                {t('zaakAnalytics.compare.pick')}
+              </ZaakAnalyticsFilterPill>
+            )}
+            <ZaakAnalyticsComparePopover
+              open={popCompare}
+              onClose={() => setPopCompare(false)}
+              mode={compareMode}
+              onApply={setCompareMode}
+            />
+          </div>
+
+          <div className="relative">
+            <ZaakAnalyticsFilterPill onClick={() => setPopInterval(true)}>
+              {t(`zaakAnalytics.interval.${interval}`)}
+            </ZaakAnalyticsFilterPill>
+            <ZaakAnalyticsIntervalPopover
+              open={popInterval}
+              onClose={() => setPopInterval(false)}
+              interval={interval}
+              onApply={setInterval}
+            />
+          </div>
+
+          <ZaakAnalyticsFilterPill onClick={() => {}}>
+            {t('zaakAnalytics.locations.all')}
+          </ZaakAnalyticsFilterPill>
+
+          <div className="relative">
+            <ZaakAnalyticsFilterPill onClick={() => setPopWeekday(true)}>
+              {t('zaakAnalytics.weekday.label')}
+            </ZaakAnalyticsFilterPill>
+            <ZaakAnalyticsWeekdayPopover
+              open={popWeekday}
+              onClose={() => setPopWeekday(false)}
+              selected={weekdays}
+              onApply={setWeekdays}
+            />
+          </div>
+        </div>
+
+        <p className="mt-3 text-sm text-[#6b7280]">{t('zaakAnalytics.locations.caption')}</p>
+
+        <div className="mt-4 flex flex-wrap overflow-hidden rounded-lg border border-[#e5e7eb] bg-white">
+          {kpi(
+            t('zaakAnalytics.kpi.gross'),
+            formatSalesReportEuro(cur.grossSales),
+            compareMode ? zaakAnalyticsPctChange(cur.grossSales, prev.grossSales) : null,
+          )}
+          {kpi(
+            t('zaakAnalytics.kpi.orders'),
+            String(cur.orderCount),
+            compareMode ? zaakAnalyticsPctChange(cur.orderCount, prev.orderCount) : null,
+          )}
+          {kpi(
+            t('zaakAnalytics.kpi.avgOrder'),
+            formatSalesReportEuro(cur.avgOrder),
+            compareMode ? zaakAnalyticsPctChange(cur.avgOrder, prev.avgOrder) : null,
+          )}
+          {kpi(
+            t('zaakAnalytics.kpi.covers'),
+            String(cur.covers),
+            compareMode ? zaakAnalyticsPctChange(cur.covers, prev.covers) : null,
+          )}
+          {kpi(
+            t('zaakAnalytics.kpi.avgCover'),
+            formatSalesReportEuro(cur.avgCover),
+            compareMode ? zaakAnalyticsPctChange(cur.avgCover, prev.avgCover) : null,
+          )}
+          {kpi(
+            t('zaakAnalytics.kpi.ordersNoCovers'),
+            String(cur.ordersWithoutCovers),
+            compareMode
+              ? zaakAnalyticsPctChange(cur.ordersWithoutCovers, prev.ordersWithoutCovers)
+              : null,
+          )}
+        </div>
+
+        <div className="mt-6 rounded-lg border border-[#e5e7eb] bg-white p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-[#111827]">{t('zaakAnalytics.charts.grossTitle')}</h2>
+              <p className="text-sm text-[#6b7280]">
+                {t('zaakAnalytics.charts.updated').replace('{time}', updatedLabel)}
+              </p>
+            </div>
+            <span className="rounded-full border border-[#e5e7eb] px-3 py-1 text-sm">
+              {t('zaakAnalytics.charts.grossTitle')}
+            </span>
+          </div>
+          {compareMode && compareRange ? (
+            <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#6b7280]">
+              <span className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-sm bg-[#1d4ed8]" />
+                {zaakAnalyticsFormatRangeShort(range)} · {formatSalesReportEuro(cur.grossSales)}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-sm bg-[#93c5fd]" />
+                {zaakAnalyticsFormatRangeShort(compareRange)} · {formatSalesReportEuro(prev.grossSales)}
+              </span>
+            </div>
+          ) : null}
+          <div className="mt-4 h-[280px] w-full">
+            {loading ? (
+              <div className="flex h-full items-center justify-center text-sm text-[#6b7280]">
+                {t('zaakAnalytics.loading')}
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `€ ${v}`} />
+                  <Tooltip formatter={(v) => formatSalesReportEuro(Number(v ?? 0))} />
+                  {compareMode ? (
+                    <>
+                      <Bar dataKey="previous" fill="#93c5fd" name={t('zaakAnalytics.charts.compare')} />
+                      <Bar dataKey="current" fill="#1d4ed8" name={t('zaakAnalytics.charts.current')} />
+                      <Legend />
+                    </>
+                  ) : (
+                    <Bar dataKey="current" fill="#1d4ed8" name={t('zaakAnalytics.charts.current')} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <MiniBarChart
+              title={t('zaakAnalytics.charts.byWeekday')}
+              labels={['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']}
+              values={dow}
+            />
+            <MiniBarChart
+              title={t('zaakAnalytics.charts.byHour')}
+              labels={hours.map((_, i) => (i % 3 === 0 ? String(i) : ''))}
+              values={hours}
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <MetricsTable
+            title={t('zaakAnalytics.sections.salesOverview')}
+            range={range}
+            compareRange={compareRange}
+            rows={[
+              ['gross', cur.grossSales, prev.grossSales],
+              ['compensations', cur.compensations, prev.compensations],
+              ['discounts', cur.discounts, prev.discounts],
+              ['sales', cur.sales, prev.sales],
+              ['taxes', cur.taxes, prev.taxes],
+              ['net', cur.netSales, prev.netSales],
+            ]}
+            t={t}
+            compare={!!compareMode}
+          />
+          <MetricsTable
+            title={t('zaakAnalytics.sections.service')}
+            range={range}
+            compareRange={compareRange}
+            rows={[['total', cur.serviceCharges, prev.serviceCharges]]}
+            t={t}
+            compare={!!compareMode}
+          />
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <PaymentsSection cur={cur} prev={prev} range={range} compareRange={compareRange} compare={!!compareMode} t={t} />
+          <EmptySection title={t('zaakAnalytics.sections.refunds')} />
+          <EmptySection title={t('zaakAnalytics.sections.losses')} />
+          <EmptySection title={t('zaakAnalytics.sections.discounts')} />
+          <EmptySection title={t('zaakAnalytics.sections.cancellations')} />
+          <EmptySection title={t('zaakAnalytics.sections.tips')} />
+          <EmptySection title={t('zaakAnalytics.sections.revenueGroups')} subtitle={t('zaakAnalytics.top5')} />
+          <EmptySection title={t('zaakAnalytics.sections.orderProfiles')} subtitle={t('zaakAnalytics.top5')} />
+          <UnpaidSection range={range} compareRange={compareRange} t={t} compare={!!compareMode} />
+          <EmptySection title={t('zaakAnalytics.sections.taxes')} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MiniBarChart({
+  title,
+  labels,
+  values,
+}: {
+  title: string
+  labels: string[]
+  values: number[]
+}) {
+  const data = values.map((v, i) => ({ label: labels[i] || String(i), v }))
+  const max = Math.max(...values, 1)
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-[#111827]">{title}</h3>
+      <div className="mt-2 h-[140px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+            <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+            <YAxis hide domain={[0, max]} />
+            <Bar dataKey="v" fill="#93c5fd" radius={[2, 2, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}
+
+function MetricsTable({
+  title,
+  range,
+  compareRange,
+  rows,
+  t,
+  compare,
+}: {
+  title: string
+  range: ZaakAnalyticsYmdRange
+  compareRange: ZaakAnalyticsYmdRange | null
+  rows: [string, number, number][]
+  t: (k: string) => string
+  compare: boolean
+}) {
+  return (
+    <div className="rounded-lg border border-[#e5e7eb] bg-white p-5">
+      <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[#6b7280]">
+              <th className="pb-2 font-medium" />
+              <th className="pb-2 font-medium">{zaakAnalyticsFormatRangeShort(range)}</th>
+              {compare && compareRange ? (
+                <th className="pb-2 font-medium">{zaakAnalyticsFormatRangeShort(compareRange)}</th>
+              ) : null}
+              {compare ? <th className="pb-2 font-medium">%</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([key, c, p]) => {
+              const pct = zaakAnalyticsPctChange(c, p)
+              return (
+                <tr key={key} className="border-t border-[#f3f4f6]">
+                  <td className="py-2 text-[#111827]">{t(`zaakAnalytics.metrics.${key}`)}</td>
+                  <td className="py-2">{formatSalesReportEuro(c)}</td>
+                  {compare && compareRange ? (
+                    <td className="py-2">{formatSalesReportEuro(p)}</td>
+                  ) : null}
+                  {compare ? (
+                    <td className={`py-2 ${pct !== null && pct < 0 ? 'text-[#dc2626]' : 'text-[#059669]'}`}>
+                      {pct === null ? '—' : formatSalesReportPct(pct)}
+                    </td>
+                  ) : null}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function EmptySection({ title, subtitle }: { title: string; subtitle?: string }) {
+  const { t } = useLanguage()
+  return (
+    <div className="rounded-lg border border-[#e5e7eb] bg-white p-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
+          {subtitle ? <p className="text-sm text-[#6b7280]">{subtitle}</p> : null}
+        </div>
+        <span className="text-[#6366f1]">›</span>
+      </div>
+      <p className="mt-6 text-sm font-medium text-[#111827]">{t('zaakAnalytics.empty.title')}</p>
+      <p className="mt-1 text-sm text-[#6b7280]">{t('zaakAnalytics.empty.hint')}</p>
+    </div>
+  )
+}
+
+function PaymentsSection({
+  cur,
+  prev,
+  range,
+  compareRange,
+  compare,
+  t,
+}: {
+  cur: ZaakAnalyticsPeriodMetrics
+  prev: ZaakAnalyticsPeriodMetrics
+  range: ZaakAnalyticsYmdRange
+  compareRange: ZaakAnalyticsYmdRange | null
+  compare: boolean
+  t: (k: string) => string
+}) {
+  const total = cur.paymentsCash + cur.paymentsCard + cur.paymentsOnline
+  if (total <= 0) {
+    return <EmptySection title={t('zaakAnalytics.sections.payments')} />
+  }
+  return (
+    <MetricsTable
+      title={t('zaakAnalytics.sections.payments')}
+      range={range}
+      compareRange={compareRange}
+      rows={[
+        ['cash', cur.paymentsCash, prev.paymentsCash],
+        ['card', cur.paymentsCard, prev.paymentsCard],
+        ['online', cur.paymentsOnline, prev.paymentsOnline],
+      ]}
+      t={t}
+      compare={compare}
+    />
+  )
+}
+
+function UnpaidSection({
+  range,
+  compareRange,
+  t,
+  compare,
+}: {
+  range: ZaakAnalyticsYmdRange
+  compareRange: ZaakAnalyticsYmdRange | null
+  t: (k: string, vars?: Record<string, string>) => string
+  compare: boolean
+}) {
+  return (
+    <div className="rounded-lg border border-[#e5e7eb] bg-white p-5">
+      <h3 className="text-base font-semibold text-[#111827]">{t('zaakAnalytics.sections.unpaid')}</h3>
+      <table className="mt-4 w-full text-sm">
+        <thead>
+          <tr className="text-left text-[#6b7280]">
+            <th />
+            <th>{zaakAnalyticsFormatRangeShort(range)}</th>
+            {compare && compareRange ? <th>{zaakAnalyticsFormatRangeShort(compareRange)}</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {['startAmount', 'startOrders', 'endAmount', 'endOrders', 'deltaAmount', 'deltaOrders'].map((row) => (
+            <tr key={row} className="border-t border-[#f3f4f6]">
+              <td className="py-2">{t(`zaakAnalytics.unpaid.${row}`)}</td>
+              <td className="py-2">{row.includes('Orders') ? '0' : formatSalesReportEuro(0)}</td>
+              {compare && compareRange ? (
+                <td className="py-2">{row.includes('end') || row.includes('delta') ? '—' : row.includes('Orders') ? '0' : formatSalesReportEuro(0)}</td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

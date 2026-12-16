@@ -5515,6 +5515,7 @@
       "sm_orders_keuken": "Keuken Scherm",
       "sm_online_shop_preview": "Bekijk je Shop",
       "sm_rpt_overzicht": "Verkooprapport maand",
+      "sm_rpt_zaak_analytics": "Zaak analytics",
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_jetons": "Overzicht jetons",
       "sm_rpt_kasboek": "Digitale kasboek",
@@ -5535,6 +5536,134 @@
       "sm_inst_modules": "Modules",
       "sm_inst_bonprinter_windows": "Bonprinter Windows",
       "sm_abonnement": "Licentie"
+    }
+  },
+  "zaakAnalytics": {
+    "loading": "Gegevens laden…",
+    "vsCompare": "t.o.v. vergelijkingsperiode",
+    "top5": "Top 5",
+    "tabs": {
+      "standard": "Standaardweergave",
+      "prevMonthYoy": "Vorige maand t.o.v. vorig jaar",
+      "more": "Meer"
+    },
+    "presets": {
+      "custom": "Aangepast",
+      "last_7_days": "Afgelopen 7 dagen",
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "this_week": "Deze week",
+      "last_week": "Vorige week",
+      "this_month": "Deze maand",
+      "last_month": "Vorige maand",
+      "ytd": "Jaar tot huidige datum"
+    },
+    "compare": {
+      "pick": "Vergelijking",
+      "clear": "Vergelijking wissen",
+      "same_days_prev_week": "Dezelfde dagen vorige week",
+      "same_days_prev_month": "Dezelfde dagen vorige maand",
+      "same_dates_prev_month": "Dezelfde data vorige maand",
+      "same_days_prev_year": "Dezelfde dagen vorig jaar",
+      "same_dates_prev_year": "Dezelfde data vorig jaar"
+    },
+    "interval": {
+      "title": "Bekijken per",
+      "hint": "Selecteer een korter datumbereik voor meer intervalopties.",
+      "hour": "Uur",
+      "day": "Per dag",
+      "week": "Week",
+      "month": "Maand"
+    },
+    "weekday": {
+      "label": "Dag van de week",
+      "clear": "Filters wissen"
+    },
+    "weekdays": {
+      "0": "maandag",
+      "1": "dinsdag",
+      "2": "woensdag",
+      "3": "donderdag",
+      "4": "vrijdag",
+      "5": "zaterdag",
+      "6": "zondag"
+    },
+    "locations": {
+      "all": "Alle locaties (1)",
+      "caption": "Totalen worden weergegeven voor alle locaties"
+    },
+    "actions": {
+      "reset": "Resetten",
+      "cancel": "Annuleren",
+      "apply": "Toepassen"
+    },
+    "months": {
+      "1": "Januari",
+      "2": "Februari",
+      "3": "Maart",
+      "4": "April",
+      "5": "Mei",
+      "6": "Juni",
+      "7": "Juli",
+      "8": "Augustus",
+      "9": "September",
+      "10": "Oktober",
+      "11": "November",
+      "12": "December"
+    },
+    "kpi": {
+      "gross": "Brutoverkopen",
+      "orders": "Bestellingen",
+      "avgOrder": "Brutogemiddelde per bestelling",
+      "covers": "Couverts",
+      "avgCover": "Brutogemiddelde per couvert",
+      "ordersNoCovers": "Bestellingen zonder couverts"
+    },
+    "charts": {
+      "grossTitle": "Brutoverkopen",
+      "updated": "Laatst bijgewerkt: {time}",
+      "current": "Huidige periode",
+      "compare": "Vergelijkingsperiode",
+      "byWeekday": "Totalen voor dag van de week",
+      "byHour": "Totalen voor tijdstip van de dag"
+    },
+    "sections": {
+      "salesOverview": "Verkoopoverzicht",
+      "service": "Servicekosten",
+      "payments": "Betalingen",
+      "refunds": "Terugbetalingen",
+      "losses": "Verliezen",
+      "discounts": "Kortingen",
+      "cancellations": "Annuleringen",
+      "tips": "Verzamelde fooien",
+      "revenueGroups": "Omzetgroepen",
+      "orderProfiles": "Bestelprofielen",
+      "unpaid": "Nog niet betaalde verkopen",
+      "taxes": "Belastingen"
+    },
+    "metrics": {
+      "gross": "Brutoverkopen",
+      "compensations": "Compensaties",
+      "discounts": "Kortingen",
+      "sales": "Verkoop",
+      "taxes": "Belastingen",
+      "net": "Nettoverkopen",
+      "total": "Totaal",
+      "cash": "Contant",
+      "card": "Kaart",
+      "online": "Online"
+    },
+    "unpaid": {
+      "startAmount": "Totale niet-betaalde verkopen bij aanvang van periode",
+      "startOrders": "Niet-betaalde bestellingen bij aanvang van periode",
+      "endAmount": "Totale niet-betaalde verkopen aan einde van periode",
+      "endOrders": "Bestellingen die aan het einde van de periode onbetaald zijn",
+      "deltaAmount": "Wijziging in bedrag",
+      "deltaOrders": "Wijziging in bestellingen"
+    },
+    "empty": {
+      "title": "Geen gegevens gevonden",
+      "hint": "Probeer het datumbereik aan te passen voor meer resultaten."
     }
   },
   "salesReportMonth": {
