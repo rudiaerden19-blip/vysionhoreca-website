@@ -366,9 +366,15 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     <div className="sales-report-page min-h-full bg-[#f3f4f6] px-2 py-5 sm:px-4 sm:py-7 print:bg-white print:px-2 md:-mx-2 md:px-4">
       <div className="mx-auto w-full max-w-[min(100%,1760px)]">
         <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#111827]">
-            {t('salesReport.title')}
-          </h1>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#111827]">
+              {t('salesReport.title')}
+            </h1>
+            <p className="mt-1 text-sm text-[#374151]">
+              <span className="text-[#6b7280]">{t('salesReport.period.reportLabel')}</span>{' '}
+              <span className="font-semibold capitalize text-[#111827]">{selectedPeriodLabel}</span>
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -411,13 +417,13 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
-          <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827]">
-            <span className="text-[#6b7280]">{t('salesReport.period.todayLabel')}</span>
-            <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(businessToday)}</span>
+          <div className="rounded-md border-2 border-[#4f46e5] bg-[#eef2ff] px-3 py-2 text-sm text-[#111827]">
+            <span className="font-medium text-[#3730a3]">{t('salesReport.period.reportLabel')}</span>
+            <span className="ml-2 font-semibold capitalize">{selectedPeriodLabel}</span>
           </div>
           <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827]">
-            <span className="text-[#6b7280]">{t('salesReport.period.selectedRange')}</span>
-            <span className="ml-2 font-medium capitalize">{selectedPeriodLabel}</span>
+            <span className="text-[#6b7280]">{t('salesReport.period.fiscalTodayHint')}</span>
+            <span className="ml-2 font-medium capitalize">{formatSalesReportBelgiumDate(businessToday)}</span>
           </div>
           <input
             type="date"

@@ -5582,6 +5582,8 @@
     },
     "period": {
       "todayLabel": "Vandaag is",
+      "fiscalTodayHint": "Werkdag vandaag",
+      "reportLabel": "Rapport van",
       "pickDate": "Kies datum",
       "today": "Vandaag",
       "week": "Deze week",
