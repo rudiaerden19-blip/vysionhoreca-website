@@ -107,33 +107,33 @@ export function SalesReportMonthSummary({ tenant }: { tenant: string }) {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-sm border border-[#c7d2fe] bg-[#eef2ff] p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-[#312e81]">{t('adminDashboard.thisWeek.title')}</h2>
+        <div className="rounded-sm border border-[#e5e7eb] bg-white p-5 shadow-sm">
+          <h2 className="text-base font-semibold text-[#111827]">{t('adminDashboard.thisWeek.title')}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
-              <p className="text-sm text-[#4f46e5]">{t('adminDashboard.thisWeek.totalOrders')}</p>
+              <p className="text-sm text-[#6b7280]">{t('adminDashboard.thisWeek.totalOrders')}</p>
               {showSkeleton ? (
                 <StatSkeleton />
               ) : (
-                <p className="mt-1 text-2xl font-semibold text-[#1e1b4b]">{stats?.weekOrders ?? 0}</p>
+                <p className="mt-1 text-2xl font-semibold text-[#111827]">{stats?.weekOrders ?? 0}</p>
               )}
             </div>
             <div>
-              <p className="text-sm text-[#4f46e5]">{t('adminDashboard.thisWeek.totalRevenue')}</p>
+              <p className="text-sm text-[#6b7280]">{t('adminDashboard.thisWeek.totalRevenue')}</p>
               {showSkeleton ? (
                 <StatSkeleton />
               ) : (
-                <p className="mt-1 text-2xl font-semibold text-[#1e1b4b]">
+                <p className="mt-1 text-2xl font-semibold text-[#111827]">
                   {formatSalesReportEuro(stats?.weekRevenue ?? 0)}
                 </p>
               )}
             </div>
             <div>
-              <p className="text-sm text-[#4f46e5]">{t('adminDashboard.thisWeek.avgOrder')}</p>
+              <p className="text-sm text-[#6b7280]">{t('adminDashboard.thisWeek.avgOrder')}</p>
               {showSkeleton ? (
                 <StatSkeleton />
               ) : (
-                <p className="mt-1 text-2xl font-semibold text-[#1e1b4b]">
+                <p className="mt-1 text-2xl font-semibold text-[#111827]">
                   {formatSalesReportEuro(
                     (stats?.weekOrders ?? 0) > 0
                       ? (stats?.weekRevenue ?? 0) / (stats?.weekOrders ?? 1)
