@@ -1,5 +1,4 @@
 import {
-  kassaJetonPiecesFromEuroTotal,
   normalizeKassaJetonDenominations,
   type KassaJetonDenominations,
 } from '@/lib/kassa-jeton-math'
@@ -12,22 +11,15 @@ export function salesReportJetonDenominationsFromSettings(
   return normalizeKassaJetonDenominations(blackCents, whiteCents)
 }
 
-/** Jeton-regel: stuks naast euro (bon-total); lege regels weg. */
+/** Verberg lege jeton-regel; stuks komen per bon uit de payment-accumulator. */
 export function enrichSalesReportPaymentSummaryJeton(
   summary: SalesReportPaymentSummary,
-  denoms: KassaJetonDenominations,
+  _denoms?: KassaJetonDenominations,
 ): SalesReportPaymentSummary {
-  const lines = summary.lines
-    .filter((l) => l.key !== 'jeton' || l.orderCount > 0 || l.amountIncl > 0)
-    .map((line) => {
-      if (line.key !== 'jeton') return line
-      return {
-        ...line,
-        jetonPieces:
-          line.amountIncl > 0
-            ? kassaJetonPiecesFromEuroTotal(line.amountIncl, denoms)
-            : 0,
-      }
-    })
-  return { ...summary, lines }
+  return {
+    ...summary,
+    lines: summary.lines.filter(
+      (l) => l.key !== 'jeton' || l.orderCount > 0 || l.amountIncl > 0,
+    ),
+  }
 }

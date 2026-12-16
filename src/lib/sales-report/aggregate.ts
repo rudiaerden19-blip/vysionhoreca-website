@@ -11,6 +11,7 @@ import {
 import type { ZReportVatContext } from '@/lib/z-report-vat-context'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
 import { salesReportOrderInPeriod } from '@/lib/sales-report/fiscal-scope'
+import type { KassaJetonDenominations } from '@/lib/kassa-jeton-math'
 import {
   createSalesReportPaymentAccumulator,
   finalizeSalesReportPaymentSummary,
@@ -43,6 +44,8 @@ type LineBucket = {
   key: string
   label: string
   grossIncl: number
+  profitGrossIncl: number
+  profitQuantity: number
   netExcl: number
   quantity: number
   orderIds: Set<string>
@@ -107,6 +110,8 @@ function emptyBucket(key: string, label: string): LineBucket {
     key,
     label,
     grossIncl: 0,
+    profitGrossIncl: 0,
+    profitQuantity: 0,
     netExcl: 0,
     quantity: 0,
     orderIds: new Set(),
@@ -157,6 +162,7 @@ export function createSalesReportAccumulator(
   query: SalesReportQuery,
   tenantDefaultBtw: number,
   vatCtx: ZReportVatContext | null,
+  jetonDenoms?: KassaJetonDenominations | null,
 ): SalesReportAccumulator {
   const productById = new Map(products.map((p) => [p.id, p]))
   const categoryById = new Map(categories.map((c) => [c.id, c]))
@@ -171,12 +177,15 @@ export function createSalesReportAccumulator(
   const buckets = new Map<string, LineBucket>()
   const orderIdsGlobal = new Set<string>()
   const vatAcc = new Map<number, SalesReportVatSubtotal>()
-  const paymentAcc = createSalesReportPaymentAccumulator()
+  const paymentAcc = createSalesReportPaymentAccumulator(jetonDenoms)
 
   const ingestOrder = (order: Order) => {
     if (!salesReportOrderInPeriod(order, tenantSlug, hours, query)) return
 
     ingestSalesReportPaymentOrder(paymentAcc, order)
+
+    const orderPaidWithJeton =
+      String(order.payment_method || '').toLowerCase() === 'jeton'
 
     const created = String(order.created_at || '')
     const fiscal = resolveTenantFiscalDay(tenantSlug, created, hours)!
@@ -224,6 +233,10 @@ export function createSalesReportAccumulator(
           grain === 'total' ? bucket.label : bucket.label,
         )
       cur.grossIncl = round2(cur.grossIncl + gross)
+      if (!orderPaidWithJeton) {
+        cur.profitGrossIncl = round2(cur.profitGrossIncl + gross)
+        cur.profitQuantity += q
+      }
       cur.netExcl = round2(cur.netExcl + net)
       cur.quantity += q
       cur.orderIds.add(orderId)
@@ -312,6 +325,8 @@ export function createSalesReportAccumulator(
         pctQuantity: scopeQty > 0 ? round2((b.quantity / scopeQty) * 100) : 0,
         salesIncl: b.grossIncl,
         grossIncl: b.grossIncl,
+        profitGrossIncl: b.profitGrossIncl,
+        profitQuantity: b.profitQuantity,
         netExcl: b.netExcl,
         orderCount: b.orderIds.size,
         quantity: b.quantity,

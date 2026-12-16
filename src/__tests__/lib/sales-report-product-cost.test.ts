@@ -50,6 +50,29 @@ describe('sales-report product cost', () => {
     ).toBe(557.2)
   })
 
+  it('winst alleen op niet-jeton bon-bruto en stuks', () => {
+    expect(
+      salesReportProfitForProductRow({
+        label: 'Pils',
+        grossIncl: 100,
+        profitGrossIncl: 40,
+        profitQuantity: 8,
+        purchaseUnitPrice: 2,
+        quantity: 20,
+      }),
+    ).toBe(24)
+    expect(
+      salesReportProfitForProductRow({
+        label: 'Pils',
+        grossIncl: 100,
+        profitGrossIncl: 0,
+        profitQuantity: 0,
+        purchaseUnitPrice: 2,
+        quantity: 20,
+      }),
+    ).toBe(null)
+  })
+
   it('geen winst op jeton-artikelnamen', () => {
     expect(
       salesReportProfitForProductRow({

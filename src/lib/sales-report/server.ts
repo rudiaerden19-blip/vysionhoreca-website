@@ -130,6 +130,11 @@ export async function loadSalesReportPayload(
     return finishPayload(sqlPayload)
   }
 
+  const jetonDenoms = salesReportJetonDenominationsFromSettings(
+    settingsData?.kassa_jeton_black_cents,
+    settingsData?.kassa_jeton_white_cents,
+  )
+
   const acc = createSalesReportAccumulator(
     products,
     categories,
@@ -138,6 +143,7 @@ export async function loadSalesReportPayload(
     query,
     defaultBtw,
     vatCtx,
+    jetonDenoms,
   )
 
   await forEachSalesReportOrders(

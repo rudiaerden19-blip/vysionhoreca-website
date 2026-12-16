@@ -4,13 +4,19 @@ import { enrichSalesReportPaymentSummaryJeton } from '@/lib/sales-report/payment
 const DENOMS = normalizeKassaJetonDenominations(300, 50)
 
 describe('sales-report payment jeton display', () => {
-  it('jeton toont stuks en verbergt lege jeton-regel', () => {
+  it('verbergt lege jeton-regel; stuks niet uit euro-totaal overschrijven', () => {
     const out = enrichSalesReportPaymentSummaryJeton(
       {
         lines: [
           { key: 'cash', label: 'Contant', amountIncl: 10, orderCount: 1 },
           { key: 'jeton', label: 'Jeton', amountIncl: 0, orderCount: 0 },
-          { key: 'jeton', label: 'Jeton', amountIncl: 50, orderCount: 2 },
+          {
+            key: 'jeton',
+            label: 'Jeton',
+            amountIncl: 50,
+            orderCount: 2,
+            jetonPieces: 20,
+          },
         ],
         totalIncl: 60,
         orderCount: 3,
@@ -18,8 +24,6 @@ describe('sales-report payment jeton display', () => {
       DENOMS,
     )
     expect(out.lines.map((l) => l.key)).toEqual(['cash', 'jeton'])
-    const jeton = out.lines.find((l) => l.key === 'jeton')
-    expect(jeton?.jetonPieces).toBe(20)
-    expect(jeton?.orderCount).toBe(2)
+    expect(out.lines.find((l) => l.key === 'jeton')?.jetonPieces).toBe(20)
   })
 })

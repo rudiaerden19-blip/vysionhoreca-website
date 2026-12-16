@@ -1,4 +1,8 @@
 import type { Order } from '@/lib/admin-api-order-helpers'
+import {
+  kassaJetonPiecesFromEuroTotal,
+  type KassaJetonDenominations,
+} from '@/lib/kassa-jeton-math'
 import { salesReportOrderInPeriod } from '@/lib/sales-report/fiscal-scope'
 import type {
   SalesReportPaymentLine,
@@ -58,16 +62,24 @@ function labelForKey(key: string): string {
   return METHOD_LABELS[key] ?? (key ? key.charAt(0).toUpperCase() + key.slice(1) : METHOD_LABELS.unknown)
 }
 
-type Bucket = { amount: number; orderCount: number }
+type Bucket = { amount: number; orderCount: number; jetonPieces: number }
 
 export type SalesReportPaymentAccumulator = {
   buckets: Map<string, Bucket>
   orderCount: number
   totalIncl: number
+  jetonDenoms: KassaJetonDenominations | null
 }
 
-export function createSalesReportPaymentAccumulator(): SalesReportPaymentAccumulator {
-  return { buckets: new Map(), orderCount: 0, totalIncl: 0 }
+export function createSalesReportPaymentAccumulator(
+  jetonDenoms?: KassaJetonDenominations | null,
+): SalesReportPaymentAccumulator {
+  return {
+    buckets: new Map(),
+    orderCount: 0,
+    totalIncl: 0,
+    jetonDenoms: jetonDenoms ?? null,
+  }
 }
 
 function bumpPayment(
@@ -77,7 +89,7 @@ function bumpPayment(
   countOrder: boolean,
 ) {
   if (!(amount > 0)) return
-  const cur = buckets.get(key) ?? { amount: 0, orderCount: 0 }
+  const cur = buckets.get(key) ?? { amount: 0, orderCount: 0, jetonPieces: 0 }
   cur.amount = round2(cur.amount + amount)
   if (countOrder) cur.orderCount += 1
   buckets.set(key, cur)
@@ -105,6 +117,17 @@ export function ingestSalesReportPaymentOrder(
     return
   }
 
+  if (pm === 'jeton') {
+    bumpPayment(acc.buckets, 'jeton', total, true)
+    if (acc.jetonDenoms) {
+      const cur = acc.buckets.get('jeton')
+      if (cur) {
+        cur.jetonPieces += kassaJetonPiecesFromEuroTotal(total, acc.jetonDenoms)
+      }
+    }
+    return
+  }
+
   const key = canonicalPaymentKey(pm)
   bumpPayment(acc.buckets, key, total, true)
 }
@@ -118,6 +141,7 @@ export function finalizeSalesReportPaymentSummary(
       label: labelForKey(key),
       amountIncl: b.amount,
       orderCount: b.orderCount,
+      jetonPieces: key === 'jeton' && b.jetonPieces > 0 ? b.jetonPieces : undefined,
     }))
     .sort((a, b) => {
       const ai = SORT_KEYS.indexOf(a.key)

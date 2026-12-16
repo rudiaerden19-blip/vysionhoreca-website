@@ -48,6 +48,10 @@ export type SalesReportMoneyRow = {
   pctQuantity: number
   salesIncl: number
   grossIncl: number
+  /** Bruto alleen van bonnen niet betaald met jeton (voor winst). */
+  profitGrossIncl?: number
+  /** Verkochte stuks op dezelfde bonnen als profitGrossIncl. */
+  profitQuantity?: number
   netExcl: number
   orderCount: number
   quantity: number

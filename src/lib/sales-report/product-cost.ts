@@ -60,11 +60,31 @@ export function salesReportProfitLineTotal(
 
 export function salesReportProfitForProductRow(
   row: Pick<
-    { label: string; grossIncl: number; purchaseUnitPrice: number | null; quantity: number },
-  'label' | 'grossIncl' | 'purchaseUnitPrice' | 'quantity'
+    {
+      label: string
+      grossIncl: number
+      profitGrossIncl?: number
+      profitQuantity?: number
+      purchaseUnitPrice: number | null
+      quantity: number
+    },
+    | 'label'
+    | 'grossIncl'
+    | 'profitGrossIncl'
+    | 'profitQuantity'
+    | 'purchaseUnitPrice'
+    | 'quantity'
   >,
 ): number | null {
   if (isJetonSaleItemName(row.label)) return null
+  if (row.profitGrossIncl != null && row.profitQuantity != null) {
+    if (!(row.profitQuantity > 0) || !(row.profitGrossIncl > 0)) return null
+    return salesReportProfitLineTotal(
+      row.profitGrossIncl,
+      row.purchaseUnitPrice,
+      row.profitQuantity,
+    )
+  }
   return salesReportProfitLineTotal(
     row.grossIncl,
     row.purchaseUnitPrice,
@@ -74,8 +94,20 @@ export function salesReportProfitForProductRow(
 
 export function sumSalesReportProfitTotal(
   rows: Pick<
-    { label: string; grossIncl: number; purchaseUnitPrice: number | null; quantity: number },
-    'label' | 'grossIncl' | 'purchaseUnitPrice' | 'quantity'
+    {
+      label: string
+      grossIncl: number
+      profitGrossIncl?: number
+      profitQuantity?: number
+      purchaseUnitPrice: number | null
+      quantity: number
+    },
+    | 'label'
+    | 'grossIncl'
+    | 'profitGrossIncl'
+    | 'profitQuantity'
+    | 'purchaseUnitPrice'
+    | 'quantity'
   >[],
 ): number | null {
   let sum = 0
