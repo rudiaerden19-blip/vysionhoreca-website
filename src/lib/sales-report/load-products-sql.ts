@@ -126,10 +126,34 @@ export async function loadSalesReportProductsViaSql(
   const productById = new Map(products.map((p) => [p.id, p]))
   const productLines = Array.isArray(raw.products) ? raw.products : []
 
+  const payLinesPreview = (Array.isArray(raw.payments) ? raw.payments : []).map((p) =>
+    round2(Number(p.amount_incl) || 0),
+  )
+  const paymentTotalPreview = round2(
+    payLinesPreview.reduce((s, n) => s + n, 0),
+  )
+
   const totalGross = round2(Number(raw.total_gross) || 0)
   const totalNet = round2(Number(raw.total_net) || 0)
   const totalQty = Number(raw.total_qty) || 0
   const uniqueOrderCount = Number(raw.order_count) || 0
+
+  if (
+    productLines.length === 0 &&
+    (paymentTotalPreview > 0.01 || uniqueOrderCount > 0)
+  ) {
+    console.warn(
+      'sales_report_products_aggregate: geen productregels met wél betalingen — fallback Node',
+    )
+    return null
+  }
+
+  if (totalGross < 0.01 && paymentTotalPreview > 0.01) {
+    console.warn(
+      'sales_report_products_aggregate: brutoomzet 0 met betalingen — fallback Node',
+    )
+    return null
+  }
 
   const rows = productLines.map((line) => {
     const pid =
