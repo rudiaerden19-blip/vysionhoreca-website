@@ -5512,6 +5512,7 @@
       "sm_rpt_z": "Z-Rapporten (GKS)",
       "sm_rpt_jetons": "Overzicht jetons",
       "sm_rpt_kasboek": "Digitale kasboek",
+      "sm_rpt_verkoop": "Verkooprapport",
       "sm_inst_betaling": "Betaalmethodes",
       "sm_inst_klantscherm": "Klantscherm",
       "sm_inst_boekhouding": "Boekhouding",
@@ -5528,6 +5529,74 @@
       "sm_inst_modules": "Modules",
       "sm_inst_bonprinter_windows": "Bonprinter Windows",
       "sm_abonnement": "Licentie"
+    }
+  },
+  "salesReport": {
+    "title": "Verkooprapport",
+    "loading": "Rapport laden…",
+    "errorLoad": "Kon verkooprapport niet laden.",
+    "close": "Sluiten",
+    "actions": {
+      "export": "Exporteren (CSV)",
+      "print": "Afdrukken",
+      "cancel": "Wijzigingen annuleren",
+      "saveView": "Weergave opslaan"
+    },
+    "views": {
+      "standard": "Standaardweergave",
+      "weekendsYear": "Weekends dit jaar",
+      "weekendsVs": "Weekends t.o.v. vorig jaar",
+      "vsLastYear": "T.o.v. vorig jaar"
+    },
+    "filters": {
+      "all": "Alle filters",
+      "compare": "Vergelijken met",
+      "staff": "POS-gebruikers en -groepen",
+      "shifts": "Shifts",
+      "vatAll": "Alle BTW-tarieven",
+      "vatPrev": "Vorig BTW-tarief",
+      "vatNext": "Volgend BTW-tarief"
+    },
+    "weekdays": {
+      "all": "Dag van de week",
+      "mon": "Maandag",
+      "tue": "Dinsdag",
+      "wed": "Woensdag",
+      "thu": "Donderdag",
+      "fri": "Vrijdag",
+      "sat": "Zaterdag",
+      "sun": "Zondag"
+    },
+    "dimensions": {
+      "revenue_groups": "Omzetgroepen",
+      "statistics_groups": "Statistiekgroepen",
+      "order_profiles": "Bestellingsprofielen",
+      "floor_plans": "Vloerplannen",
+      "configurations": "Configuraties",
+      "devices": "Apparaten",
+      "payments": "Betalingen",
+      "shifts": "Shifts",
+      "products": "Producten"
+    },
+    "cols": {
+      "revenueGroup": "Omzetgroep",
+      "product": "Product",
+      "pctGross": "Verdeling van percentage op basis van brutoverkopen",
+      "pctOrders": "Percentage van bestellingen",
+      "pctSales": "Percentage van verkopen",
+      "sales": "Verkoop",
+      "gross": "Brutoverkopen",
+      "net": "Nettoverkopen",
+      "catalogUnit": "Verkoop per stuk (catalogus)",
+      "avgUnit": "Verkoop per stuk (gemiddeld)",
+      "purchaseUnit": "Aankoop per stuk",
+      "marginUnit": "Marge per stuk",
+      "quantity": "Verkocht",
+      "toggle": "Kolommen"
+    },
+    "vatSubtotals": {
+      "title": "Subtotaal per BTW-tarief",
+      "rate": "Tarief"
     }
   },
   "stockPage": {
