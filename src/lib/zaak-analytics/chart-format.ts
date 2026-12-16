@@ -15,6 +15,16 @@ export function formatChartAxisEuro(value: number): string {
   return `€ ${n < 0 ? '-' : ''}${formatted}`
 }
 
+/** Label boven staaf — volledige euro met centen. */
+export function formatChartBarLabel(value: number): string {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  const fixed = n.toFixed(2)
+  const [intPart, dec] = fixed.split('.')
+  const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `€ ${withDots},${dec}`
+}
+
 export function zaakAnalyticsWeekBucketLabel(startYmd: string, endYmd: string): string {
   const sd = Number(startYmd.slice(8, 10))
   const ed = Number(endYmd.slice(8, 10))

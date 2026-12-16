@@ -1,7 +1,16 @@
 'use client'
 
 import { startTransition, useEffect, useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import {
   ZaakAnalyticsComparePopover,
   ZaakAnalyticsDateRangePopover,
@@ -31,8 +40,20 @@ import {
 } from '@/lib/zaak-analytics/period'
 import {
   formatChartAxisEuro,
+  formatChartBarLabel,
   ZAAK_ANALYTICS_CHART,
 } from '@/lib/zaak-analytics/chart-format'
+
+const barValueLabel = {
+  position: 'top' as const,
+  fontSize: 10,
+  fill: '#374151',
+  fontWeight: 600,
+}
+
+function chartBarLabelFormatter(value: unknown) {
+  return formatChartBarLabel(Number(value))
+}
 import {
   zaakAnalyticsComputeMetrics,
   type ZaakAnalyticsPeriodMetrics,
@@ -451,7 +472,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={series}
-                  margin={{ top: 12, right: 12, left: 4, bottom: 4 }}
+                  margin={{ top: 32, right: 12, left: 4, bottom: 4 }}
                   barCategoryGap={compareMode ? '18%' : '28%'}
                   barGap={2}
                 >
@@ -478,13 +499,25 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
                         fill={ZAAK_ANALYTICS_CHART.barCompare}
                         maxBarSize={10}
                         name={t('zaakAnalytics.charts.compare')}
-                      />
+                      >
+                        <LabelList
+                          dataKey="previous"
+                          formatter={chartBarLabelFormatter}
+                          {...barValueLabel}
+                        />
+                      </Bar>
                       <Bar
                         dataKey="current"
                         fill={ZAAK_ANALYTICS_CHART.barCurrent}
                         maxBarSize={10}
                         name={t('zaakAnalytics.charts.current')}
-                      />
+                      >
+                        <LabelList
+                          dataKey="current"
+                          formatter={chartBarLabelFormatter}
+                          {...barValueLabel}
+                        />
+                      </Bar>
                     </>
                   ) : (
                     <Bar
@@ -493,7 +526,13 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
                       maxBarSize={14}
                       radius={[2, 2, 0, 0]}
                       name={t('zaakAnalytics.charts.current')}
-                    />
+                    >
+                      <LabelList
+                        dataKey="current"
+                        formatter={chartBarLabelFormatter}
+                        {...barValueLabel}
+                      />
+                    </Bar>
                   )}
                 </BarChart>
               </ResponsiveContainer>
@@ -588,7 +627,7 @@ function MiniBarChart({
       <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
       <div className="mt-3 h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+          <BarChart data={data} margin={{ top: 28, right: 8, left: 0, bottom: 4 }}>
             <CartesianGrid vertical={false} stroke={ZAAK_ANALYTICS_CHART.grid} strokeDasharray="0" />
             <XAxis dataKey="label" interval={0} {...chartAxis} />
             <YAxis
@@ -607,7 +646,16 @@ function MiniBarChart({
               fill={ZAAK_ANALYTICS_CHART.barMini}
               maxBarSize={maxBarSize}
               radius={[2, 2, 0, 0]}
-            />
+            >
+              <LabelList
+                dataKey="v"
+                formatter={chartBarLabelFormatter}
+                fontSize={9}
+                fill="#374151"
+                fontWeight={600}
+                position="top"
+              />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
