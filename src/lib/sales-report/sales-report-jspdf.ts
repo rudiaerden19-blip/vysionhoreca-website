@@ -8,11 +8,9 @@ import type { SalesReportMoneyRow, SalesReportPayload } from '@/lib/sales-report
 
 export type SalesReportPdfLabels = {
   product: string
-  sales: string
   gross: string
   net: string
   catalogUnit: string
-  avgUnit: string
   purchaseUnit: string
   purchaseTotal: string
   marginUnit: string
@@ -53,11 +51,9 @@ function buildCols(
 ): Col[] {
   return [
     { title: labels.product, w: 44, align: 'left', cell: (r) => r.label },
-    { title: labels.sales, w: 20, align: 'right', cell: (r) => euroCell(r.salesIncl) },
     { title: labels.gross, w: 20, align: 'right', cell: (r) => euroCell(r.grossIncl) },
     { title: labels.net, w: 20, align: 'right', cell: (r) => euroCell(r.netExcl) },
     { title: labels.catalogUnit, w: 18, align: 'right', cell: (r) => euroCell(r.catalogUnitPrice) },
-    { title: labels.avgUnit, w: 18, align: 'right', cell: (r) => euroCell(r.avgSaleUnitPrice) },
     { title: labels.purchaseUnit, w: 18, align: 'right', cell: (r) => euroCell(r.purchaseUnitPrice) },
     {
       title: labels.purchaseTotal,

@@ -49,11 +49,9 @@ import { useLanguage } from '@/i18n'
 
 type ColumnId =
   | 'label'
-  | 'sales'
   | 'gross'
   | 'net'
   | 'catalogUnit'
-  | 'avgUnit'
   | 'purchaseUnit'
   | 'purchaseTotal'
   | 'marginUnit'
@@ -102,11 +100,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
 
   const [columns, setColumns] = useState<Record<ColumnId, boolean>>({
     label: true,
-    sales: true,
     gross: true,
     net: true,
     catalogUnit: true,
-    avgUnit: true,
     purchaseUnit: true,
     purchaseTotal: true,
     marginUnit: true,
@@ -246,16 +242,12 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       switch (sortKey) {
         case 'label':
           return row.label.toLowerCase()
-        case 'sales':
-          return row.salesIncl
         case 'gross':
           return row.grossIncl
         case 'net':
           return row.netExcl
         case 'catalogUnit':
           return row.catalogUnitPrice ?? -1
-        case 'avgUnit':
-          return row.avgSaleUnitPrice ?? -1
         case 'purchaseUnit':
           return row.purchaseUnitPrice ?? -1
         case 'marginUnit':
@@ -289,11 +281,9 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const pdfLabels = useMemo(
     () => ({
       product: t('salesReport.cols.product'),
-      sales: t('salesReport.cols.sales'),
       gross: t('salesReport.cols.gross'),
       net: t('salesReport.cols.net'),
       catalogUnit: t('salesReport.cols.catalogUnit'),
-      avgUnit: t('salesReport.cols.avgUnit'),
       purchaseUnit: t('salesReport.cols.purchaseUnit'),
       purchaseTotal: t('salesReport.cols.purchaseTotal'),
       marginUnit: t('salesReport.cols.marginUnit'),
@@ -528,14 +518,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         sortable
                         onSort={() => toggleSort('label')}
                       />
-                      {columns.sales ? (
-                        <Th
-                          label={t('salesReport.cols.sales')}
-                          sortable
-                          align="right"
-                          onSort={() => toggleSort('sales')}
-                        />
-                      ) : null}
                       {columns.gross ? (
                         <Th
                           label={t('salesReport.cols.gross')}
@@ -554,9 +536,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                       ) : null}
                       {showProductCols && columns.catalogUnit ? (
                         <Th label={t('salesReport.cols.catalogUnit')} align="right" />
-                      ) : null}
-                      {showProductCols && columns.avgUnit ? (
-                        <Th label={t('salesReport.cols.avgUnit')} align="right" />
                       ) : null}
                       {showProductCols && columns.purchaseUnit ? (
                         <Th label={t('salesReport.cols.purchaseUnit')} align="right" />
@@ -594,9 +573,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                     {sortedRows.map((row) => (
                       <tr key={row.key} className="border-b border-[#f3f4f6] text-[#111827]">
                         <td className="px-4 py-3 font-normal">{row.label}</td>
-                        {columns.sales ? (
-                          <td className="px-4 py-3 text-right">{formatSalesReportEuro(row.salesIncl)}</td>
-                        ) : null}
                         {columns.gross ? (
                           <td className="px-4 py-3 text-right">{formatSalesReportEuro(row.grossIncl)}</td>
                         ) : null}
@@ -607,13 +583,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                           <td className="px-4 py-3 text-right">
                             {row.catalogUnitPrice != null
                               ? formatSalesReportEuro(row.catalogUnitPrice)
-                              : '—'}
-                          </td>
-                        ) : null}
-                        {showProductCols && columns.avgUnit ? (
-                          <td className="px-4 py-3 text-right">
-                            {row.avgSaleUnitPrice != null
-                              ? formatSalesReportEuro(row.avgSaleUnitPrice)
                               : '—'}
                           </td>
                         ) : null}
@@ -672,11 +641,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                     {data?.totals ? (
                       <tr className="border-t border-[#e5e7eb] bg-[#fafafa] font-semibold">
                         <td className="px-4 py-3">{data.totals.label}</td>
-                        {columns.sales ? (
-                          <td className="px-4 py-3 text-right">
-                            {formatSalesReportEuro(data.totals.salesIncl)}
-                          </td>
-                        ) : null}
                         {columns.gross ? (
                           <td className="px-4 py-3 text-right">
                             {formatSalesReportEuro(data.totals.grossIncl)}
@@ -688,7 +652,6 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                           </td>
                         ) : null}
                         {showProductCols && columns.catalogUnit ? <td className="px-4 py-3" /> : null}
-                        {showProductCols && columns.avgUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.purchaseUnit ? <td className="px-4 py-3" /> : null}
                         {showProductCols && columns.purchaseTotal ? (
                           <td className="px-4 py-3 text-right">
@@ -996,11 +959,9 @@ function ColumnMenu({
   onClose: () => void
 }) {
   const entries: { id: ColumnId; label: string; productOnly?: boolean }[] = [
-    { id: 'sales', label: t('salesReport.cols.sales') },
     { id: 'gross', label: t('salesReport.cols.gross') },
     { id: 'net', label: t('salesReport.cols.net') },
     { id: 'catalogUnit', label: t('salesReport.cols.catalogUnit'), productOnly: true },
-    { id: 'avgUnit', label: t('salesReport.cols.avgUnit'), productOnly: true },
     { id: 'purchaseUnit', label: t('salesReport.cols.purchaseUnit'), productOnly: true },
     { id: 'purchaseTotal', label: t('salesReport.cols.purchaseTotal'), productOnly: true },
     { id: 'marginUnit', label: t('salesReport.cols.marginUnit'), productOnly: true },
