@@ -134,7 +134,12 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         setData(json)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('salesReport.errorLoad'))
+      const network =
+        e instanceof TypeError &&
+        (e.message === 'Load failed' || e.message === 'Failed to fetch')
+      setError(
+        network ? t('salesReport.errorLoadNetwork') : e instanceof Error ? e.message : t('salesReport.errorLoad'),
+      )
       setData(null)
     } finally {
       setLoading(false)
@@ -224,43 +229,48 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         : `vysion-verkooprapport-${from}-${to}.csv`
 
     try {
-      if (format === 'pdf') setPdfExporting(true)
+      if (format === 'pdf') {
+        if (loading || !data || data.meta.from !== from || data.meta.to !== to) {
+          setError(t('salesReport.pdfWaitForLoad'))
+          return
+        }
+        setPdfExporting(true)
+      }
 
-      const canUseCachedPdf =
-        format === 'pdf' &&
-        data &&
-        data.meta.from === from &&
-        data.meta.to === to &&
-        !loading
-
-      const res = canUseCachedPdf
-        ? await authFetch('/api/reports/sales/pdf', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              tenantSlug: tenant,
-              dimension,
-              vatFilter,
-              payload: data,
-            }),
-          })
-        : await authFetch(
-            `/api/reports/sales?${new URLSearchParams({
-              tenantSlug: tenant,
-              from,
-              to,
-              dimension,
-              vat: String(vatFilter),
-              timeGrain: 'total',
-              format,
-            }).toString()}`,
-          )
+      const res =
+        format === 'pdf'
+          ? await authFetch('/api/reports/sales/pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                tenantSlug: tenant,
+                dimension,
+                vatFilter,
+                payload: data,
+              }),
+            })
+          : await authFetch(
+              `/api/reports/sales?${new URLSearchParams({
+                tenantSlug: tenant,
+                from,
+                to,
+                dimension,
+                vat: String(vatFilter),
+                timeGrain: 'total',
+                format: 'csv',
+              }).toString()}`,
+            )
 
       if (!res.ok) {
         const errJson = (await res.json().catch(() => null)) as { error?: string } | null
         throw new Error(errJson?.error || t('salesReport.pdfExportFailed'))
       }
-      const blob = await res.blob()
+      let blob: Blob
+      try {
+        blob = await res.blob()
+      } catch {
+        throw new Error(t('salesReport.errorLoadNetwork'))
+      }
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -268,7 +278,16 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('salesReport.pdfExportFailed'))
+      const network =
+        e instanceof TypeError &&
+        (e.message === 'Load failed' || e.message === 'Failed to fetch')
+      setError(
+        network
+          ? t('salesReport.errorLoadNetwork')
+          : e instanceof Error
+            ? e.message
+            : t('salesReport.pdfExportFailed'),
+      )
     } finally {
       if (format === 'pdf') setPdfExporting(false)
     }

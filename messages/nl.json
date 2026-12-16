@@ -5535,9 +5535,11 @@
     "title": "Verkooprapport",
     "loading": "Rapport laden…",
     "errorLoad": "Kon verkooprapport niet laden.",
+    "errorLoadNetwork": "Verbinding verbroken of time-out. Probeer een kortere periode of ververs de pagina.",
     "purchaseSaveError": "Kon aankoopprijs niet opslaan.",
     "pdfExporting": "PDF maken…",
     "pdfExportFailed": "PDF kon niet worden gemaakt. Wacht tot het rapport geladen is en probeer opnieuw.",
+    "pdfWaitForLoad": "Wacht tot het rapport volledig geladen is voordat je PDF maakt.",
     "loadingLongPeriod": "Grote periode laden — even geduld…",
     "close": "Sluiten",
     "actions": {
