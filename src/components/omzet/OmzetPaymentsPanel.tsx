@@ -23,7 +23,7 @@ type PaymentPeriod = 'month' | 'year'
 
 type Props = {
   tenantSlug: string
-  /** Zelfde chrome als verkoopsrapport producten */
+  /** Zelfde chrome als verkooprapport producten */
   appearance?: 'default' | 'salesReport'
 }
 
