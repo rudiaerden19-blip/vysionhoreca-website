@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { fetchAllOrdersInCreatedAtRange } from '@/lib/admin-api-order-operations'
-import { OMZET_OVERVIEW_ORDER_COLS } from '@/lib/omzet-payments-table'
+import { fetchOmzetOverviewOrdersServer } from '@/lib/omzet-overview-server-fetch'
 import { getServerSupabaseClient } from '@/lib/supabase-server'
 import { verifyTenantOrSuperAdmin } from '@/lib/verify-tenant-access'
 
@@ -31,13 +30,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Database niet beschikbaar' }, { status: 503 })
   }
 
-  const orders = await fetchAllOrdersInCreatedAtRange(
+  const orders = await fetchOmzetOverviewOrdersServer(
     client,
     tenantSlug,
     startUTC,
     endUTC,
-    OMZET_OVERVIEW_ORDER_COLS,
-    { concurrentPages: 5 },
+    { concurrentPages: 8 },
   )
 
   return NextResponse.json({ orders })
