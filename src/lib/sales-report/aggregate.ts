@@ -13,6 +13,7 @@ import {
 } from '@/lib/order-vat'
 import type { ZReportVatContext } from '@/lib/z-report-vat-context'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
+import { buildSalesReportPaymentSummary } from '@/lib/sales-report/payments'
 import type {
   SalesReportDimension,
   SalesReportMoneyRow,
@@ -403,10 +404,13 @@ export function buildSalesReport(
     vatCtx,
   )
 
+  const paymentSummary = buildSalesReportPaymentSummary(orders)
+
   return {
     rows,
     totals,
     vatSubtotals,
+    paymentSummary,
     meta: { from: query.from, to: query.to, orderCount: uniqueOrderCount },
   }
 }

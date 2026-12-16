@@ -63,7 +63,7 @@ export async function loadSalesReportPayload(
       tenantSlug,
       start,
       end,
-      'id, total, order_type, status, payment_status, items, created_at, kassa_staff_id',
+      'id, total, order_type, status, payment_status, payment_method, payment_split_cash, payment_split_card, items, created_at, kassa_staff_id',
     ),
     fetchMenuProducts(client, tenantSlug),
     fetchMenuCategories(client, tenantSlug),

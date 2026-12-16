@@ -67,10 +67,24 @@ export type SalesReportVatSubtotal = {
   quantity: number
 }
 
+export type SalesReportPaymentLine = {
+  key: string
+  label: string
+  amountIncl: number
+  orderCount: number
+}
+
+export type SalesReportPaymentSummary = {
+  lines: SalesReportPaymentLine[]
+  totalIncl: number
+  orderCount: number
+}
+
 export type SalesReportPayload = {
   rows: SalesReportMoneyRow[]
   totals: SalesReportTotals
   vatSubtotals: SalesReportVatSubtotal[]
+  paymentSummary: SalesReportPaymentSummary
   meta: {
     from: string
     to: string

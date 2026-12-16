@@ -5607,6 +5607,14 @@
     "vatSubtotals": {
       "title": "Subtotaal per BTW-tarief",
       "rate": "Tarief"
+    },
+    "payments": {
+      "boxLabel": "Betalingen",
+      "title": "Betalingen in deze periode",
+      "method": "Betaalmethode",
+      "receipts": "Bonnen",
+      "amount": "Bedrag",
+      "total": "Totaal"
     }
   },
   "stockPage": {

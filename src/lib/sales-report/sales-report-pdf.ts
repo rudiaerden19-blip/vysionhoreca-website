@@ -119,11 +119,15 @@ function buildColumns(payload: SalesReportPayload, productsMode: boolean): PdfCo
 export function salesReportPdfLayout(
   rowCount: number,
   vatRows: number,
+  paymentRows: number,
   pageHeight: number,
   headerBlock: number,
   margin: number,
 ): { fontSize: number; rowHeight: number; scale: number } {
-  const bottomReserve = margin + (vatRows > 0 ? 18 + vatRows * 12 + 16 : 0)
+  const bottomReserve =
+    margin +
+    (vatRows > 0 ? 18 + vatRows * 12 + 16 : 0) +
+    (paymentRows > 0 ? 18 + paymentRows * 12 + 22 : 0)
   const available = pageHeight - margin - headerBlock - bottomReserve
   let fontSize = 9
   let rowHeight = 15
@@ -147,6 +151,7 @@ export async function renderSalesReportPdf(
   const rows = payload.rows
   const columns = buildColumns(payload, productsMode)
   const vatRows = payload.vatSubtotals.length
+  const paymentRows = payload.paymentSummary.lines.length
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 })
@@ -162,6 +167,7 @@ export async function renderSalesReportPdf(
     const layout = salesReportPdfLayout(
       rows.length,
       vatRows,
+      paymentRows,
       doc.page.height,
       headerBlock,
       margin,
@@ -297,6 +303,44 @@ export async function renderSalesReportPdf(
         }
         y += effRowHeight
       }
+    }
+
+    if (paymentRows > 0) {
+      y += 8
+      doc.fillColor('#374151').font('Helvetica-Bold').fontSize(fontSize + 0.5).text('Betalingen', margin, y, {
+        lineBreak: false,
+      })
+      y += fontSize + 6
+      const payCols = [
+        { title: 'Methode', w: 120 },
+        { title: 'Bonnen', w: 52 },
+        { title: 'Bedrag', w: 90 },
+      ]
+      const payW = payCols.reduce((s, c) => s + c.w, 0)
+      doc.rect(margin, y, payW, effRowHeight).fill('#f3f4f6')
+      let px = margin
+      for (const col of payCols) {
+        drawCell(col.title, px, y, col.w, col.title === 'Methode' ? 'left' : 'right', true, '#374151', effRowHeight)
+        px += col.w
+      }
+      y += effRowHeight
+      for (const line of payload.paymentSummary.lines) {
+        doc.rect(margin, y, payW, effRowHeight).fill('#ffffff')
+        px = margin
+        const cells = [line.label, String(line.orderCount), pdfEuro(line.amountIncl)]
+        for (let i = 0; i < payCols.length; i += 1) {
+          drawCell(cells[i], px, y, payCols[i].w, i === 0 ? 'left' : 'right', false, '#111827', effRowHeight)
+          px += payCols[i].w
+        }
+        y += effRowHeight
+      }
+      doc.rect(margin, y, payW, effRowHeight).fill('#eef2ff')
+      px = margin
+      drawCell('Totaal', px, y, payCols[0].w, 'left', true, '#312e81', effRowHeight)
+      px += payCols[0].w
+      drawCell(String(payload.paymentSummary.orderCount), px, y, payCols[1].w, 'right', true, '#312e81', effRowHeight)
+      px += payCols[1].w
+      drawCell(pdfEuro(payload.paymentSummary.totalIncl), px, y, payCols[2].w, 'right', true, '#312e81', effRowHeight)
     }
 
     doc.end()

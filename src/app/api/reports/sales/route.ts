@@ -65,6 +65,7 @@ export async function GET(request: NextRequest) {
         rows: [],
         totals: null,
         vatSubtotals: [],
+        paymentSummary: { lines: [], totalIncl: 0, orderCount: 0 },
         meta: { from, to, orderCount: 0 },
         comingSoon: true,
       })

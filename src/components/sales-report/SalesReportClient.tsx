@@ -16,7 +16,6 @@ import {
 } from '@/lib/sales-report/period'
 import {
   SALES_REPORT_VAT_STEPS,
-  type SalesReportDimension,
   type SalesReportMoneyRow,
   type SalesReportPayload,
   type SalesReportVatFilter,
@@ -37,18 +36,6 @@ type ColumnId =
 type SortKey = ColumnId
 type SortDir = 'asc' | 'desc'
 
-const DIMENSION_TABS: { id: SalesReportDimension; ready: boolean }[] = [
-  { id: 'products', ready: true },
-  { id: 'statistics_groups', ready: false },
-  { id: 'order_profiles', ready: false },
-  { id: 'floor_plans', ready: false },
-  { id: 'configurations', ready: false },
-  { id: 'devices', ready: false },
-  { id: 'payments', ready: false },
-  { id: 'shifts', ready: false },
-  { id: 'revenue_groups', ready: false },
-]
-
 export function SalesReportClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
   const today = getBelgiumDateString()
@@ -58,7 +45,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     () => salesReportPeriodBounds(periodMode, pickDate),
     [periodMode, pickDate],
   )
-  const [dimension, setDimension] = useState<SalesReportDimension>('products')
+  const dimension = 'products' as const
   const [vatFilter, setVatFilter] = useState<SalesReportVatFilter>('all')
   const [data, setData] = useState<SalesReportPayload | null>(null)
   const [loading, setLoading] = useState(true)
@@ -115,6 +102,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             marginPerUnit: null,
           },
           vatSubtotals: [],
+          paymentSummary: { lines: [], totalIncl: 0, orderCount: 0 },
           meta: { from, to, orderCount: 0 },
         })
       } else {
@@ -333,32 +321,20 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
               ›
             </button>
           </div>
+          {data?.paymentSummary && data.paymentSummary.lines.length > 0 ? (
+            <div className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sm text-[#111827] print:hidden">
+              <span className="text-[#6b7280]">{t('salesReport.payments.boxLabel')}</span>
+              <span className="ml-2 font-semibold">
+                {formatSalesReportEuro(data.paymentSummary.totalIncl)}
+              </span>
+              <span className="ml-2 text-[#6b7280]">
+                · {data.paymentSummary.lines.map((l) => `${l.label} ${formatSalesReportEuro(l.amountIncl)}`).join(' · ')}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-6 rounded-sm border border-[#e5e7eb] bg-white pb-6 shadow-sm print:border-0 print:shadow-none">
-          <div className="flex flex-wrap gap-0 border-b border-[#e5e7eb] px-2 pt-1 print:hidden">
-            {DIMENSION_TABS.map((tab) => {
-              const active = dimension === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  disabled={!tab.ready}
-                  onClick={() => tab.ready && setDimension(tab.id)}
-                  className={`px-4 py-3 text-sm font-medium ${
-                    active
-                      ? 'border-b-2 border-[#4f46e5] text-[#111827]'
-                      : tab.ready
-                        ? 'text-[#6b7280] hover:text-[#111827]'
-                        : 'cursor-not-allowed text-[#9ca3af]'
-                  }`}
-                >
-                  {t(`salesReport.dimensions.${tab.id}`)}
-                </button>
-              )
-            })}
-          </div>
-
           {error ? (
             <p className="px-4 py-8 text-sm text-red-600">{error}</p>
           ) : loading ? (
@@ -370,11 +346,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                   <thead>
                     <tr className="bg-[#f9fafb] text-left text-[#374151]">
                       <Th
-                        label={t(
-                          dimension === 'products'
-                            ? 'salesReport.cols.product'
-                            : 'salesReport.cols.revenueGroup',
-                        )}
+                        label={t('salesReport.cols.product')}
                         sortable
                         onSort={() => toggleSort('label')}
                       />
@@ -532,6 +504,41 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                   t={t}
                   onClose={() => setShowColumnMenu(false)}
                 />
+              ) : null}
+
+              {data?.paymentSummary?.lines?.length ? (
+                <div className="border-t border-[#e5e7eb] px-4 py-4">
+                  <h3 className="mb-2 text-sm font-semibold text-[#111827]">
+                    {t('salesReport.payments.title')}
+                  </h3>
+                  <table className="w-full max-w-lg text-sm">
+                    <thead>
+                      <tr className="text-left text-[#6b7280]">
+                        <th className="pb-1 font-medium">{t('salesReport.payments.method')}</th>
+                        <th className="pb-1 text-right font-medium">{t('salesReport.payments.receipts')}</th>
+                        <th className="pb-1 text-right font-medium">{t('salesReport.payments.amount')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.paymentSummary.lines.map((line) => (
+                        <tr key={line.key} className="border-t border-[#f3f4f6]">
+                          <td className="py-2">{line.label}</td>
+                          <td className="py-2 text-right tabular-nums">{line.orderCount}</td>
+                          <td className="py-2 text-right tabular-nums">
+                            {formatSalesReportEuro(line.amountIncl)}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="border-t border-[#e5e7eb] font-semibold text-[#111827]">
+                        <td className="py-2">{t('salesReport.payments.total')}</td>
+                        <td className="py-2 text-right tabular-nums">{data.paymentSummary.orderCount}</td>
+                        <td className="py-2 text-right tabular-nums">
+                          {formatSalesReportEuro(data.paymentSummary.totalIncl)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               ) : null}
 
               {data?.vatSubtotals?.length ? (
