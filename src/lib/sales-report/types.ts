@@ -38,6 +38,8 @@ export type SalesReportQuery = {
 
 export type SalesReportMoneyRow = {
   key: string
+  /** menu_products.id bij dimensie producten; anders null. */
+  productId: string | null
   /** YYYY-MM-DD of YYYY-MM bij dag/maand-weergave. */
   periodKey: string | null
   label: string

@@ -88,6 +88,25 @@ export async function loadSalesReportPayload(
   )
 }
 
+export async function updateSalesReportProductCostPrice(
+  client: SupabaseClient,
+  tenantSlug: string,
+  productId: string,
+  costPrice: number | null,
+): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await client
+    .from('menu_products')
+    .update({ cost_price: costPrice })
+    .eq('id', productId)
+    .eq('tenant_slug', tenantSlug)
+    .select('id')
+    .maybeSingle()
+
+  if (error) return { ok: false, error: error.message }
+  if (!data) return { ok: false, error: 'Product niet gevonden voor deze zaak' }
+  return { ok: true }
+}
+
 export function salesReportCsv(payload: SalesReportPayload, dimension: string): string {
   const header = [
     'Periode',

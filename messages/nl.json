@@ -5535,6 +5535,7 @@
     "title": "Verkooprapport",
     "loading": "Rapport laden…",
     "errorLoad": "Kon verkooprapport niet laden.",
+    "purchaseSaveError": "Kon aankoopprijs niet opslaan.",
     "close": "Sluiten",
     "actions": {
       "export": "Exporteren (CSV)",
@@ -5597,6 +5598,7 @@
       "catalogUnit": "Verkoop per stuk (catalogus)",
       "avgUnit": "Verkoop per stuk (gemiddeld)",
       "purchaseUnit": "Aankoop per stuk",
+      "purchasePlaceholder": "0,00",
       "marginUnit": "Marge per stuk",
       "quantity": "Verkocht",
       "toggle": "Kolommen"

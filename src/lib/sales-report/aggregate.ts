@@ -351,6 +351,7 @@ export function buildSalesReport(
 
       return {
         key: b.key,
+        productId: pid,
         periodKey: row.periodKey,
         label,
         pctGrossShare: scopeGross > 0 ? round2((b.grossIncl / scopeGross) * 100) : 0,
@@ -376,6 +377,7 @@ export function buildSalesReport(
 
   const totals: SalesReportMoneyRow = {
     key: 'total',
+    productId: null,
     periodKey: null,
     label: 'Totaal',
     pctGrossShare: totalGross > 0 ? 100 : 0,

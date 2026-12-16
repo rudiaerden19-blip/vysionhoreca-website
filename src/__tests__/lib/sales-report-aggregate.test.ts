@@ -34,6 +34,7 @@ describe('sales-report aggregate', () => {
     )
     expect(payload.rows).toHaveLength(1)
     expect(payload.rows[0].label).toBe('Warme Dranken')
+    expect(payload.rows[0].productId).toBeNull()
     expect(payload.rows[0].quantity).toBe(2)
     expect(payload.totals.grossIncl).toBe(12)
   })

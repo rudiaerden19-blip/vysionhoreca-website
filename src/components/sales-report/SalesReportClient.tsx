@@ -5,6 +5,11 @@ import { authFetch } from '@/lib/auth-headers'
 import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
 import { formatSalesReportEuro, formatSalesReportPct } from '@/lib/sales-report/format'
 import {
+  formatMenuProductCostDraft,
+  parseMenuProductCostPrice,
+  salesReportMarginPerUnit,
+} from '@/lib/sales-report/product-cost'
+import {
   formatSalesReportBelgiumDate,
   salesReportPeriodBounds,
   type SalesReportPeriodMode,
@@ -99,6 +104,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           rows: [],
           totals: {
             key: 'total',
+            productId: null,
             periodKey: null,
             label: 'Totaal',
             pctGrossShare: 0,
@@ -143,6 +149,20 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
     const next = order[(idx + dir + order.length) % order.length]
     setVatFilter(next)
   }
+
+  const patchProductCost = useCallback((productId: string, purchase: number | null, margin: number | null) => {
+    setData((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        rows: prev.rows.map((r) =>
+          r.productId === productId
+            ? { ...r, purchaseUnitPrice: purchase, marginPerUnit: margin }
+            : r,
+        ),
+      }
+    })
+  }, [])
 
   const sortedRows = useMemo(() => {
     if (!data?.rows.length) return []
@@ -477,9 +497,19 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
                         ) : null}
                         {showProductCols && columns.purchaseUnit ? (
                           <td className="px-4 py-3 text-right">
-                            {row.purchaseUnitPrice != null
-                              ? formatSalesReportEuro(row.purchaseUnitPrice)
-                              : '—'}
+                            {row.productId && dimension === 'products' ? (
+                              <PurchasePriceCell
+                                tenant={tenant}
+                                productId={row.productId}
+                                value={row.purchaseUnitPrice}
+                                avgSaleUnitPrice={row.avgSaleUnitPrice}
+                                onSaved={patchProductCost}
+                              />
+                            ) : row.purchaseUnitPrice != null ? (
+                              formatSalesReportEuro(row.purchaseUnitPrice)
+                            ) : (
+                              '—'
+                            )}
                           </td>
                         ) : null}
                         {showProductCols && columns.marginUnit ? (
@@ -585,6 +615,88 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function PurchasePriceCell({
+  tenant,
+  productId,
+  value,
+  avgSaleUnitPrice,
+  onSaved,
+}: {
+  tenant: string
+  productId: string
+  value: number | null
+  avgSaleUnitPrice: number | null
+  onSaved: (productId: string, purchase: number | null, margin: number | null) => void
+}) {
+  const { t } = useLanguage()
+  const [draft, setDraft] = useState(() => formatMenuProductCostDraft(value))
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setDraft(formatMenuProductCostDraft(value))
+  }, [productId, value])
+
+  const commit = async () => {
+    const parsed = parseMenuProductCostPrice(draft)
+    if (parsed === 'invalid') {
+      setDraft(formatMenuProductCostDraft(value))
+      return
+    }
+    const same =
+      (parsed == null && value == null) ||
+      (parsed != null && value != null && Math.abs(parsed - value) < 0.005)
+    if (same) {
+      setDraft(formatMenuProductCostDraft(value))
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await authFetch('/api/reports/sales/product-cost', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenantSlug: tenant,
+          productId,
+          costPrice: parsed,
+        }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(json.error || t('salesReport.purchaseSaveError'))
+      const margin = salesReportMarginPerUnit(avgSaleUnitPrice, parsed)
+      onSaved(productId, parsed, margin)
+    } catch {
+      setDraft(formatMenuProductCostDraft(value))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const printLabel =
+    value != null ? formatSalesReportEuro(value) : '—'
+
+  return (
+    <>
+      <span className="hidden print:inline">{printLabel}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        className="w-[5.5rem] rounded border border-[#e5e7eb] bg-white px-2 py-1 text-right text-sm tabular-nums outline-none focus:border-[#4f46e5] focus:ring-1 focus:ring-[#4f46e5] print:hidden disabled:opacity-60"
+        placeholder={t('salesReport.cols.purchasePlaceholder')}
+        aria-label={t('salesReport.cols.purchaseUnit')}
+        value={draft}
+        disabled={saving}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.currentTarget.blur()
+          }
+        }}
+      />
+    </>
   )
 }
 
