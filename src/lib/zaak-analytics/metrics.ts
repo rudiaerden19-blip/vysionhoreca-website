@@ -19,6 +19,7 @@ import {
   zaakAnalyticsOrderInYmdRange,
 } from '@/lib/zaak-analytics/period'
 import {
+  zaakAnalyticsFiscalDayForOrder,
   zaakAnalyticsFiscalWeekdayMon0,
   zaakAnalyticsOrderInFiscalRange,
 } from '@/lib/zaak-analytics/fiscal-scope'
@@ -145,11 +146,33 @@ function hourBucket(hm: string): number {
   return Number(hm.slice(0, 2)) || 0
 }
 
-function sumOrdersBetween(list: Order[], startYmd: string, endYmd: string): number {
+type FiscalCtx = { tenantSlug: string; hours: TenantHourRow[] }
+
+function orderFiscalYmd(
+  o: Order,
+  fiscal?: FiscalCtx,
+): string | null {
+  if (fiscal) {
+    return zaakAnalyticsFiscalDayForOrder(
+      fiscal.tenantSlug,
+      String(o.created_at || ''),
+      fiscal.hours,
+    )
+  }
+  return getBelgiumDateString(new Date(o.created_at || ''))
+}
+
+function sumOrdersBetween(
+  list: Order[],
+  startYmd: string,
+  endYmd: string,
+  fiscal?: FiscalCtx,
+): number {
   let total = 0
   for (const o of list) {
-    const ymd = getBelgiumDateString(new Date(o.created_at || ''))
-    if (ymd >= startYmd && ymd <= endYmd) total += Number(o.total) || 0
+    const ymd = orderFiscalYmd(o, fiscal)
+    if (!ymd || ymd < startYmd || ymd > endYmd) continue
+    total += Number(o.total) || 0
   }
   return round2(total)
 }
@@ -159,6 +182,7 @@ function seriesByWeek(
   previous: Order[],
   range: ZaakAnalyticsYmdRange,
   compareRange: ZaakAnalyticsYmdRange,
+  fiscal?: FiscalCtx,
 ): ZaakAnalyticsChartPoint[] {
   const points: ZaakAnalyticsChartPoint[] = []
   let d = range.startYmd
@@ -179,8 +203,8 @@ function seriesByWeek(
     points.push({
       key: d,
       label: zaakAnalyticsWeekBucketLabel(d, weekEnd),
-      current: sumOrdersBetween(current, d, weekEnd),
-      previous: sumOrdersBetween(previous, p, pEnd),
+      current: sumOrdersBetween(current, d, weekEnd, fiscal),
+      previous: sumOrdersBetween(previous, p, pEnd, fiscal),
     })
     if (weekEnd >= range.endYmd) break
     d = addDaysToBelgiumYMD(weekEnd, 1)
@@ -194,6 +218,7 @@ function seriesByMonth(
   previous: Order[],
   range: ZaakAnalyticsYmdRange,
   compareRange: ZaakAnalyticsYmdRange,
+  fiscal?: FiscalCtx,
 ): ZaakAnalyticsChartPoint[] {
   const months: string[] = []
   let ym = range.startYmd.slice(0, 7)
@@ -220,8 +245,8 @@ function seriesByMonth(
     const sumMonth = (list: Order[], prefix: string, r: ZaakAnalyticsYmdRange) => {
       let t = 0
       for (const o of list) {
-        const ymd = getBelgiumDateString(new Date(o.created_at || ''))
-        if (!ymd.startsWith(prefix)) continue
+        const ymd = orderFiscalYmd(o, fiscal)
+        if (!ymd || !ymd.startsWith(prefix)) continue
         if (ymd < r.startYmd || ymd > r.endYmd) continue
         t += Number(o.total) || 0
       }
@@ -253,6 +278,7 @@ export function zaakAnalyticsSeriesGross(
   interval: ZaakAnalyticsInterval,
   range: ZaakAnalyticsYmdRange,
   compareRange: ZaakAnalyticsYmdRange,
+  fiscal?: FiscalCtx,
 ): ZaakAnalyticsChartPoint[] {
   if (interval === 'hour') {
     const cur = new Array(24).fill(0) as number[]
@@ -276,10 +302,10 @@ export function zaakAnalyticsSeriesGross(
   const effective = zaakAnalyticsEffectiveChartInterval(interval, range)
 
   if (effective === 'week') {
-    return seriesByWeek(current, previous, range, compareRange)
+    return seriesByWeek(current, previous, range, compareRange, fiscal)
   }
   if (effective === 'month') {
-    return seriesByMonth(current, previous, range, compareRange)
+    return seriesByMonth(current, previous, range, compareRange, fiscal)
   }
 
   if (effective === 'day') {
@@ -290,8 +316,8 @@ export function zaakAnalyticsSeriesGross(
       points.push({
         key: d,
         label: String(Number(d.slice(8, 10))),
-        current: sumOrdersBetween(current, d, d),
-        previous: sumOrdersBetween(previous, p, p),
+        current: sumOrdersBetween(current, d, d, fiscal),
+        previous: sumOrdersBetween(previous, p, p, fiscal),
       })
       if (d === range.endYmd) break
       d = addDaysToBelgiumYMD(d, 1)
@@ -303,10 +329,14 @@ export function zaakAnalyticsSeriesGross(
   return []
 }
 
-export function zaakAnalyticsDowTotals(orders: Order[]): number[] {
+export function zaakAnalyticsDowTotals(orders: Order[], fiscal?: FiscalCtx): number[] {
   const buckets = new Array(7).fill(0) as number[]
   for (const o of orders) {
-    const wd = getBelgiumWeekdayMon0(new Date(o.created_at || ''))
+    const ymd = orderFiscalYmd(o, fiscal)
+    if (!ymd) continue
+    const wd = fiscal
+      ? zaakAnalyticsFiscalWeekdayMon0(ymd)
+      : getBelgiumWeekdayMon0(new Date(o.created_at || ''))
     buckets[wd] += Number(o.total) || 0
   }
   return buckets.map(round2)

@@ -106,9 +106,15 @@ export function zaakAnalyticsComparisonRange(
 
 export function zaakAnalyticsResolvePreset(
   preset: ZaakAnalyticsDatePreset,
-  now = new Date(),
+  opts?: { businessTodayYmd?: string; now?: Date },
 ): ZaakAnalyticsYmdRange {
-  const today = getBelgiumDateString(now)
+  const today =
+    opts?.businessTodayYmd?.trim() ||
+    getBelgiumDateString(opts?.now ?? new Date())
+  const weekdayMon0ForYmd = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number)
+    return getBelgiumWeekdayMon0(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
+  }
   if (preset === 'today') return { startYmd: today, endYmd: today }
   if (preset === 'yesterday') {
     const y = addDaysToBelgiumYMD(today, -1)
@@ -118,11 +124,11 @@ export function zaakAnalyticsResolvePreset(
     return { startYmd: addDaysToBelgiumYMD(today, -6), endYmd: today }
   }
   if (preset === 'this_week') {
-    const wd = getBelgiumWeekdayMon0(now)
+    const wd = weekdayMon0ForYmd(today)
     return { startYmd: addDaysToBelgiumYMD(today, -wd), endYmd: today }
   }
   if (preset === 'last_week') {
-    const wd = getBelgiumWeekdayMon0(now)
+    const wd = weekdayMon0ForYmd(today)
     const thisMon = addDaysToBelgiumYMD(today, -wd)
     const lastSun = addDaysToBelgiumYMD(thisMon, -1)
     const lastMon = addDaysToBelgiumYMD(lastSun, -6)

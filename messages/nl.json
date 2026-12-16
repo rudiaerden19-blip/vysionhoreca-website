@@ -5620,7 +5620,7 @@
       "avgCover": "Brutogemiddelde per couvert",
       "ordersNoCovers": "Bestellingen zonder couverts"
     },
-    "fiscalPeriodNote": "Fiscale kassadagen: open tot sluiting (zelfde als Z-rapport en verkooprapport).",
+    "fiscalPeriodNote": "Elke dag = shift open tot sluit; verkoop na middernacht telt nog op die kassadag (zelfde als Z-rapport).",
     "charts": {
       "grossTitle": "Brutoverkopen",
       "updated": "Laatst bijgewerkt: {time}",

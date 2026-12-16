@@ -5,7 +5,7 @@ import {
 
 describe('zaak-analytics-period', () => {
   it('last_7_days ends on today', () => {
-    const r = zaakAnalyticsResolvePreset('last_7_days', new Date('2026-12-16T12:00:00Z'))
+    const r = zaakAnalyticsResolvePreset('last_7_days', { businessTodayYmd: '2026-12-16' })
     expect(r.endYmd).toBe('2026-12-16')
     expect(r.startYmd).toBe('2026-12-10')
   })

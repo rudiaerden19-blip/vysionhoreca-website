@@ -19,6 +19,9 @@ import {
   ZaakAnalyticsWeekdayPopover,
 } from '@/components/zaak-analytics/ZaakAnalyticsPopovers'
 import { useLanguage } from '@/i18n'
+import { getBelgiumDateString } from '@/lib/belgium-date-bounds'
+import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
+import { getCurrentBusinessDay } from '@/lib/tenant-business-day'
 import { fetchZaakAnalyticsBundle } from '@/lib/zaak-analytics/fetch-bundle'
 import { fetchZaakAnalyticsRevenueGroups } from '@/lib/zaak-analytics/fetch-revenue-groups'
 import type { ZaakAnalyticsServerBundle } from '@/lib/zaak-analytics/server-bundle'
@@ -76,10 +79,12 @@ type ViewTab = 'standard' | 'prev_month_yoy' | 'more'
 
 export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   const { t } = useLanguage()
+  const calendarToday = getBelgiumDateString()
+  const [businessToday, setBusinessToday] = useState(calendarToday)
   const [tab, setTab] = useState<ViewTab>('standard')
   const [preset, setPreset] = useState<ZaakAnalyticsDatePreset>('last_7_days')
   const [range, setRange] = useState<ZaakAnalyticsYmdRange>(() =>
-    zaakAnalyticsResolvePreset('last_7_days'),
+    zaakAnalyticsResolvePreset('last_7_days', { businessTodayYmd: calendarToday }),
   )
   const [compareMode, setCompareMode] = useState<ZaakAnalyticsCompareMode | null>(
     'same_days_prev_year',
@@ -101,13 +106,29 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
   }, [range, compareMode])
 
   useEffect(() => {
+    let cancelled = false
+    void getOpeningHoursForFiscalReports(tenant).then((hours) => {
+      if (cancelled) return
+      setBusinessToday(getCurrentBusinessDay(new Date(), hours))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [tenant])
+
+  useEffect(() => {
+    if (preset === 'custom') return
+    setRange(zaakAnalyticsResolvePreset(preset, { businessTodayYmd: businessToday }))
+  }, [preset, businessToday])
+
+  useEffect(() => {
     if (tab === 'prev_month_yoy') {
-      const r = zaakAnalyticsResolvePreset('last_month')
+      const r = zaakAnalyticsResolvePreset('last_month', { businessTodayYmd: businessToday })
       setPreset('last_month')
       setRange(r)
       setCompareMode('same_dates_prev_year')
     }
-  }, [tab])
+  }, [tab, businessToday])
 
   const weekdayFilter = weekdays.length > 0 && weekdays.length < 7 ? weekdays : null
   const weekdaySingle =
@@ -224,6 +245,7 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
               onClose={() => setPopDate(false)}
               preset={preset}
               range={range}
+              businessTodayYmd={businessToday}
               onApply={applyRange}
             />
           </div>

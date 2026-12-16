@@ -198,12 +198,14 @@ export function ZaakAnalyticsDateRangePopover({
   onClose,
   preset,
   range,
+  businessTodayYmd,
   onApply,
 }: {
   open: boolean
   onClose: () => void
   preset: ZaakAnalyticsDatePreset
   range: ZaakAnalyticsYmdRange
+  businessTodayYmd: string
   onApply: (preset: ZaakAnalyticsDatePreset, range: ZaakAnalyticsYmdRange) => void
 }) {
   const { t } = useLanguage()
@@ -261,7 +263,7 @@ export function ZaakAnalyticsDateRangePopover({
                   type="button"
                   onClick={() => {
                     setDraftPreset(p)
-                    const r = zaakAnalyticsResolvePreset(p)
+                    const r = zaakAnalyticsResolvePreset(p, { businessTodayYmd })
                     setDraft({ start: r.startYmd, end: r.endYmd })
                   }}
                   className={`w-full rounded-md px-3 py-2 text-left ${

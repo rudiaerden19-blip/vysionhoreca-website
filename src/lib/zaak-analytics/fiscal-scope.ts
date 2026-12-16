@@ -7,7 +7,10 @@ import { resolveTenantFiscalDay } from '@/lib/lagoon-fiscal-day'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
 import type { ZaakAnalyticsYmdRange } from '@/lib/zaak-analytics/period'
 
-/** Fiscale kassadag (open → sluit), zelfde als Z-rapport / verkooprapport. */
+/**
+ * Zaak analytics: altijd fiscale kassadag (open → sluit, ook na middernacht = zelfde dag).
+ * Zelfde regels als Z-rapport, verkooprapport en omzet — geen kalendermiddernacht.
+ */
 export function zaakAnalyticsFiscalDayForOrder(
   tenantSlug: string,
   createdAt: string,
