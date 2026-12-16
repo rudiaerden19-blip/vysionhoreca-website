@@ -72,6 +72,8 @@ export type SalesReportPaymentLine = {
   label: string
   amountIncl: number
   orderCount: number
+  /** Alleen betaalwijze jeton: fysieke stuks (niet euro in UI). */
+  jetonPieces?: number
 }
 
 export type SalesReportPaymentSummary = {

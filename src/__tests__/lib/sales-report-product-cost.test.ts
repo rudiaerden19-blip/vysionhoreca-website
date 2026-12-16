@@ -2,7 +2,10 @@ import {
   parseMenuProductCostPrice,
   salesReportMarginLineTotal,
   salesReportMarginPerUnit,
+  salesReportProfitForProductRow,
+  salesReportProfitLineTotal,
   salesReportPurchaseLineTotal,
+  sumSalesReportProfitTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 
@@ -34,5 +37,33 @@ describe('sales-report product cost', () => {
         { purchaseUnitPrice: null, marginPerUnit: null, quantity: 5 },
       ]),
     ).toEqual({ purchaseTotal: 246, marginTotal: 492 })
+  })
+
+  it('berekent winst (bruto − aankoop × stuks)', () => {
+    expect(salesReportProfitLineTotal(1000, 1.8, 246)).toBe(557.2)
+    expect(salesReportProfitLineTotal(100, null, 10)).toBe(null)
+    expect(
+      sumSalesReportProfitTotal([
+        { label: 'Frieten', grossIncl: 1000, purchaseUnitPrice: 1.8, quantity: 246 },
+        { label: 'Cola', grossIncl: 50, purchaseUnitPrice: null, quantity: 2 },
+      ]),
+    ).toBe(557.2)
+  })
+
+  it('geen winst op jeton-artikelnamen', () => {
+    expect(
+      salesReportProfitForProductRow({
+        label: '5 jetons',
+        grossIncl: 100,
+        purchaseUnitPrice: 1,
+        quantity: 10,
+      }),
+    ).toBe(null)
+    expect(
+      sumSalesReportProfitTotal([
+        { label: '5 jetons', grossIncl: 100, purchaseUnitPrice: 1, quantity: 10 },
+        { label: 'Pils', grossIncl: 50, purchaseUnitPrice: 1, quantity: 5 },
+      ]),
+    ).toBe(45)
   })
 })

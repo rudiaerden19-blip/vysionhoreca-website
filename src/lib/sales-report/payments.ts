@@ -22,6 +22,7 @@ const METHOD_LABELS: Record<string, string> = {
   ideal: 'iDEAL',
   paypal: 'PayPal',
   online: 'Online betaling',
+  jeton: 'Jeton',
   unknown: 'Onbekend',
 }
 
@@ -36,6 +37,7 @@ const SORT_KEYS = [
   'ideal',
   'paypal',
   'online',
+  'jeton',
   'unknown',
 ]
 

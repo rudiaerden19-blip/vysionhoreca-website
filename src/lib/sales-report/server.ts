@@ -12,10 +12,16 @@ import {
 import type { SalesReportPayload, SalesReportQuery } from '@/lib/sales-report/types'
 import {
   salesReportMarginLineTotal,
+  salesReportProfitForProductRow,
   salesReportPurchaseLineTotal,
+  sumSalesReportProfitTotal,
   sumSalesReportPurchaseAndMarginTotals,
 } from '@/lib/sales-report/product-cost'
 import { loadSalesReportProductsViaSql } from '@/lib/sales-report/load-products-sql'
+import {
+  enrichSalesReportPaymentSummaryJeton,
+  salesReportJetonDenominationsFromSettings,
+} from '@/lib/sales-report/payment-jeton-display'
 
 /** PostgREST-pagina’s parallel; zelfde resultaat als sequentieel. */
 const SALES_REPORT_ORDER_PAGE_CONCURRENCY = 8
@@ -70,7 +76,9 @@ export async function loadSalesReportPayload(
     fetchMenuCategories(client, tenantSlug),
     client
       .from('tenant_settings')
-      .select('btw_percentage, business_name')
+      .select(
+        'btw_percentage, business_name, kassa_jeton_black_cents, kassa_jeton_white_cents',
+      )
       .eq('tenant_slug', tenantSlug)
       .maybeSingle(),
     fetchZReportVatContextFromSupabase(client, tenantSlug),
@@ -85,6 +93,29 @@ export async function loadSalesReportPayload(
     6,
   )
 
+  const settingsData = settings.data as {
+    business_name?: string
+    kassa_jeton_black_cents?: number
+    kassa_jeton_white_cents?: number
+  } | null
+
+  const finishPayload = (payload: SalesReportPayload): SalesReportPayload => {
+    const denoms = salesReportJetonDenominationsFromSettings(
+      settingsData?.kassa_jeton_black_cents,
+      settingsData?.kassa_jeton_white_cents,
+    )
+    const enriched = {
+      ...payload,
+      paymentSummary: enrichSalesReportPaymentSummaryJeton(
+        payload.paymentSummary,
+        denoms,
+      ),
+    }
+    const businessName = settingsData?.business_name?.trim()
+    if (!businessName) return enriched
+    return { ...enriched, meta: { ...enriched.meta, businessName } }
+  }
+
   const sqlPayload = await loadSalesReportProductsViaSql(
     client,
     tenantSlug,
@@ -96,13 +127,7 @@ export async function loadSalesReportPayload(
     defaultBtw,
   )
   if (sqlPayload) {
-    const settingsRow = settings.data as { business_name?: string } | null
-    const businessName = settingsRow?.business_name?.trim()
-    if (!businessName) return sqlPayload
-    return {
-      ...sqlPayload,
-      meta: { ...sqlPayload.meta, businessName },
-    }
+    return finishPayload(sqlPayload)
   }
 
   const acc = createSalesReportAccumulator(
@@ -124,14 +149,7 @@ export async function loadSalesReportPayload(
     { concurrentPages: SALES_REPORT_ORDER_PAGE_CONCURRENCY },
   )
 
-  const payload = acc.finalize()
-  const settingsRow = settings.data as { business_name?: string } | null
-  const businessName = settingsRow?.business_name?.trim()
-  if (!businessName) return payload
-  return {
-    ...payload,
-    meta: { ...payload.meta, businessName },
-  }
+  return finishPayload(acc.finalize())
 }
 
 export async function updateSalesReportProductCostPrice(
@@ -167,9 +185,11 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
     'Aankoop totaal',
     'Marge/stuk',
     'Marge totaal',
+    'Winst',
   ]
   const lines = [header.join(';')]
   const marginPurchaseSums = sumSalesReportPurchaseAndMarginTotals(payload.rows)
+  const profitSum = sumSalesReportProfitTotal(payload.rows)
   for (const row of [...payload.rows, payload.totals]) {
     const isTotalsRow = row === payload.totals
     const purchaseLineTotal = isTotalsRow
@@ -178,6 +198,9 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
     const marginLineTotal = isTotalsRow
       ? marginPurchaseSums.marginTotal
       : salesReportMarginLineTotal(row.marginPerUnit, row.quantity)
+    const profitLineTotal = isTotalsRow
+      ? profitSum
+      : salesReportProfitForProductRow(row)
     lines.push(
       [
         row.periodKey ?? '',
@@ -192,6 +215,7 @@ export function salesReportCsv(payload: SalesReportPayload, dimension: string): 
         purchaseLineTotal != null ? purchaseLineTotal.toFixed(2).replace('.', ',') : '',
         row.marginPerUnit != null ? row.marginPerUnit.toFixed(2).replace('.', ',') : '',
         marginLineTotal != null ? marginLineTotal.toFixed(2).replace('.', ',') : '',
+        profitLineTotal != null ? profitLineTotal.toFixed(2).replace('.', ',') : '',
       ].join(';'),
     )
   }

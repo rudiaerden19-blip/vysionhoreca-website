@@ -5638,6 +5638,7 @@
       "purchasePlaceholder": "0,00",
       "marginUnit": "Marge per stuk",
       "marginTotal": "Marge totaal",
+      "profit": "Winst",
       "quantity": "Verkocht",
       "toggle": "Kolommen"
     },
@@ -5651,6 +5652,7 @@
       "method": "Betaalmethode",
       "receipts": "Bonnen",
       "amount": "Bedrag",
+      "amountJetonHint": "stuks bij Jeton",
       "total": "Totaal"
     }
   },

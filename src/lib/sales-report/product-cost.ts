@@ -1,3 +1,5 @@
+import { isJetonSaleItemName } from '@/lib/kassa-jeton-overview'
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100
 }
@@ -43,6 +45,49 @@ export function salesReportMarginLineTotal(
 ): number | null {
   if (marginPerUnit == null || !(quantity > 0)) return null
   return round2(marginPerUnit * quantity)
+}
+
+/** Winst = brutoverkopen − (aankoop per stuk × verkocht). */
+export function salesReportProfitLineTotal(
+  grossIncl: number,
+  purchaseUnitPrice: number | null,
+  quantity: number,
+): number | null {
+  const purchase = salesReportPurchaseLineTotal(purchaseUnitPrice, quantity)
+  if (purchase == null) return null
+  return round2(grossIncl - purchase)
+}
+
+export function salesReportProfitForProductRow(
+  row: Pick<
+    { label: string; grossIncl: number; purchaseUnitPrice: number | null; quantity: number },
+  'label' | 'grossIncl' | 'purchaseUnitPrice' | 'quantity'
+  >,
+): number | null {
+  if (isJetonSaleItemName(row.label)) return null
+  return salesReportProfitLineTotal(
+    row.grossIncl,
+    row.purchaseUnitPrice,
+    row.quantity,
+  )
+}
+
+export function sumSalesReportProfitTotal(
+  rows: Pick<
+    { label: string; grossIncl: number; purchaseUnitPrice: number | null; quantity: number },
+    'label' | 'grossIncl' | 'purchaseUnitPrice' | 'quantity'
+  >[],
+): number | null {
+  let sum = 0
+  let any = false
+  for (const row of rows) {
+    const p = salesReportProfitForProductRow(row)
+    if (p != null) {
+      sum += p
+      any = true
+    }
+  }
+  return any ? round2(sum) : null
 }
 
 export function sumSalesReportPurchaseAndMarginTotals(
