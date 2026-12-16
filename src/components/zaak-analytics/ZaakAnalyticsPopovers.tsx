@@ -198,8 +198,10 @@ export function ZaakAnalyticsDateRangePopover({
   const apply = () => {
     if (!draft.start) return
     const endYmd = draft.end || draft.start
-    onApply(draftPreset, { startYmd: draft.start, endYmd })
+    const nextPreset = draftPreset
+    const nextRange = { startYmd: draft.start, endYmd }
     onClose()
+    queueMicrotask(() => onApply(nextPreset, nextRange))
   }
 
   return (

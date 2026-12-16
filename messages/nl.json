@@ -5540,6 +5540,7 @@
   },
   "zaakAnalytics": {
     "loading": "Gegevens laden…",
+    "loadingLong": "Grote periode laden — even geduld…",
     "vsCompare": "t.o.v. vergelijkingsperiode",
     "top5": "Top 5",
     "tabs": {

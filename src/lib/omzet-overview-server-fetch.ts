@@ -80,6 +80,35 @@ async function forEachOmzetRpcPages(
   }
 }
 
+/** Server: pagina’s verwerken zonder alle bonnen in één array (geheugen + latency). */
+export async function streamOmzetOverviewOrdersServer(
+  client: SupabaseClient,
+  tenantSlug: string,
+  startUTC: string,
+  endUTC: string,
+  onPage: (chunk: Record<string, unknown>[]) => void | Promise<void>,
+  options?: ForEachOrdersInCreatedAtRangeOptions,
+): Promise<void> {
+  const concurrent = Math.max(1, Math.min(8, options?.concurrentPages ?? 8))
+  if (await omzetOrdersPageRpcReady(client)) {
+    try {
+      await forEachOmzetRpcPages(client, tenantSlug, startUTC, endUTC, onPage, concurrent)
+      return
+    } catch (e) {
+      console.error('sales_report_omzet_orders_page stream fallback:', e)
+    }
+  }
+  await forEachOrdersInCreatedAtRange(
+    client,
+    tenantSlug,
+    startUTC,
+    endUTC,
+    OMZET_OVERVIEW_ORDER_COLS,
+    onPage,
+    { concurrentPages: concurrent },
+  )
+}
+
 /** Server: compacte omzet-bonnen (geen items-json), RPC indien gemigreerd. */
 export async function fetchOmzetOverviewOrdersServer(
   client: SupabaseClient,
