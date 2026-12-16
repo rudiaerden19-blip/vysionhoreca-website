@@ -210,7 +210,6 @@ export function ZaakAnalyticsClient({ tenant }: { tenant: string }) {
           >
             {t('zaakAnalytics.tabs.prevMonthYoy')}
           </button>
-          <span className="text-[#6b7280]">{t('zaakAnalytics.tabs.more')} ▾</span>
         </div>
 
         <div className="relative mt-4 flex flex-wrap items-center gap-2">
