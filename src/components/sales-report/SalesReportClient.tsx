@@ -225,8 +225,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
   const showQuantityCol = dimension === 'products'
 
   return (
-    <div className="sales-report-page min-h-full bg-[#f3f4f6] px-4 py-5 sm:px-8 sm:py-7 print:bg-white print:px-2">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="sales-report-page min-h-full bg-[#f3f4f6] px-2 py-5 sm:px-4 sm:py-7 print:bg-white print:px-2 md:-mx-2 md:px-4">
+      <div className="mx-auto w-full max-w-[min(100%,1760px)]">
         <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
           <h1 className="text-2xl font-semibold tracking-tight text-[#111827]">
             {t('salesReport.title')}
@@ -316,7 +316,7 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
           </div>
         </div>
 
-        <div className="mt-6 rounded-sm border border-[#e5e7eb] bg-white shadow-sm print:border-0 print:shadow-none">
+        <div className="mt-6 rounded-sm border border-[#e5e7eb] bg-white pb-6 shadow-sm print:border-0 print:shadow-none">
           <div className="flex flex-wrap gap-0 border-b border-[#e5e7eb] px-2 pt-1 print:hidden">
             {DIMENSION_TABS.map((tab) => {
               const active = dimension === tab.id
@@ -346,8 +346,8 @@ export function SalesReportClient({ tenant }: { tenant: string }) {
             <p className="px-4 py-12 text-sm text-[#6b7280]">{t('salesReport.loading')}</p>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[960px] border-collapse text-sm">
+              <div className="overflow-x-auto pb-2">
+                <table className="w-full min-w-[1320px] border-collapse text-sm">
                   <thead>
                     <tr className="bg-[#f9fafb] text-left text-[#374151]">
                       <Th
