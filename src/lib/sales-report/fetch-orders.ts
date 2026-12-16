@@ -11,11 +11,19 @@ const SLIM_MAX_OFFSET_PAGES = 500
 const FALLBACK_ORDER_COLUMNS =
   'id, total, order_type, status, payment_status, payment_method, payment_split_cash, payment_split_card, items, created_at, kassa_staff_id'
 
-type SlimRpcRow = { row?: Record<string, unknown> } | Record<string, unknown>
+type SlimRpcRow =
+  | { row?: Record<string, unknown>; order_row?: Record<string, unknown> }
+  | Record<string, unknown>
 
 function slimRowToOrder(raw: SlimRpcRow): Order {
-  if (raw && typeof raw === 'object' && 'row' in raw && raw.row && typeof raw.row === 'object') {
-    return raw.row as unknown as Order
+  if (raw && typeof raw === 'object') {
+    const nested =
+      'order_row' in raw && raw.order_row && typeof raw.order_row === 'object'
+        ? raw.order_row
+        : 'row' in raw && raw.row && typeof raw.row === 'object'
+          ? raw.row
+          : null
+    if (nested) return nested as unknown as Order
   }
   return raw as unknown as Order
 }

@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.sales_report_orders_slim_page(
   p_limit int DEFAULT 1000,
   p_offset int DEFAULT 0
 )
-RETURNS TABLE (row jsonb)
+RETURNS TABLE (order_row jsonb)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
@@ -53,7 +53,7 @@ AS $$
       ),
       '[]'::jsonb
     )
-  ) AS row
+  ) AS order_row
   FROM orders o
   WHERE o.tenant_slug = p_tenant_slug
     AND o.created_at >= p_start
