@@ -8,6 +8,7 @@ import { getOmzetPaymentsFetchUtcRange } from '@/lib/omzet-payments-table'
 import {
   fetchRangeUtcForFiscalDays,
   listFiscalDaysEndingAt,
+  OMZET_DASHBOARD_QUICK_FISCAL_DAYS,
   OMZET_DASHBOARD_STATS_FISCAL_DAYS,
 } from '@/lib/revenue-fiscal-stats'
 import { getCurrentFiscalReportDate } from '@/lib/omzet-dashboard-stats'
@@ -15,18 +16,21 @@ import type { TenantHourRow } from '@/lib/tenant-business-day'
 
 export type SalesReportMonthPaymentPeriod = 'month' | 'year'
 
-/** Eén Supabase-venster voor kaarten én betalingentabel (geen dubbele fetch). */
+/** Snelle fetch (kaarten) + aparte fetch (betalingentabel / maandtotaal). */
 export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
   const [paymentPeriod, setPaymentPeriod] = useState<SalesReportMonthPaymentPeriod>('month')
   const [selectedMonth, setSelectedMonth] = useState(() => new Date())
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear())
-  const [orders, setOrders] = useState<Order[]>([])
+  const [quickOrders, setQuickOrders] = useState<Order[]>([])
+  const [quickReady, setQuickReady] = useState(false)
+  const [panelOrders, setPanelOrders] = useState<Order[]>([])
+  const [panelLoading, setPanelLoading] = useState(true)
   const [openingHours, setOpeningHours] = useState<TenantHourRow[]>([])
   const [hoursReady, setHoursReady] = useState(false)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
+    setHoursReady(false)
     void getOpeningHoursForFiscalReports(tenant).then((hours) => {
       if (!cancelled) {
         setOpeningHours(hours)
@@ -37,6 +41,39 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
       cancelled = true
     }
   }, [tenant])
+
+  useEffect(() => {
+    if (!enabled || !hoursReady) return
+    let cancelled = false
+    setQuickReady(false)
+
+    const fiscalToday = getCurrentFiscalReportDate(new Date(), openingHours)
+    const quickDays = listFiscalDaysEndingAt(fiscalToday, OMZET_DASHBOARD_QUICK_FISCAL_DAYS)
+    const { startUTC, endUTC } = fetchRangeUtcForFiscalDays(quickDays, openingHours)
+
+    void (async () => {
+      try {
+        const rows = (await fetchTenantOrdersForOmzetOverview(
+          tenant,
+          startUTC,
+          endUTC,
+        )) as unknown as Order[]
+        if (!cancelled) {
+          setQuickOrders(rows)
+          setQuickReady(true)
+        }
+      } catch {
+        if (!cancelled) {
+          setQuickOrders([])
+          setQuickReady(true)
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [tenant, enabled, hoursReady, openingHours])
 
   useEffect(() => {
     if (!enabled || !hoursReady) return
@@ -60,20 +97,21 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
     const endUTC =
       dashboardRange.endUTC > panelRange.endUTC ? dashboardRange.endUTC : panelRange.endUTC
 
-    async function load() {
-      setLoading(true)
+    setPanelLoading(true)
+
+    void (async () => {
       try {
         const rows = (await fetchTenantOrdersForOmzetOverview(
           tenant,
           startUTC,
           endUTC,
         )) as unknown as Order[]
-        if (!cancelled) setOrders(rows)
+        if (!cancelled) setPanelOrders(rows)
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setPanelLoading(false)
       }
-    }
-    void load()
+    })()
+
     return () => {
       cancelled = true
     }
@@ -87,11 +125,21 @@ export function useSalesReportMonthOrders(tenant: string, enabled: boolean) {
     selectedYear,
   ])
 
+  const monthStatsOrders =
+    panelOrders.length > 0
+      ? panelOrders
+      : quickOrders.length > 0
+        ? quickOrders
+        : panelOrders
+
   return {
-    orders,
+    quickOrders,
+    quickReady,
+    panelOrders,
+    panelLoading,
+    monthStatsOrders,
     openingHours,
     hoursReady,
-    loading,
     paymentPeriod,
     setPaymentPeriod,
     selectedMonth,

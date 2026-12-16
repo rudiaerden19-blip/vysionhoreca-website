@@ -23,6 +23,14 @@ import type { TenantHourRow } from '@/lib/tenant-business-day'
 export type OmzetDashboardSharedOrders = {
   orders: Order[]
   hours: TenantHourRow[]
+  hoursReady: boolean
+  quickReady: boolean
+  monthStatsReady: boolean
+}
+
+export type OmzetPaymentsPanelSharedOrders = {
+  orders: Order[]
+  hours: TenantHourRow[]
   ordersLoading: boolean
   hoursReady: boolean
 }
@@ -42,7 +50,7 @@ export function useOmzetDashboardSummary(
     let cancelled = false
 
     async function load() {
-      const cached = sharedOrders == null ? readOmzetDashboardCache(tenant) : null
+      const cached = readOmzetDashboardCache(tenant)
       if (cached) {
         setStats(cached.stats)
         setLoading(false)
@@ -108,25 +116,38 @@ export function useOmzetDashboardSummary(
 
       if (useShared) {
         if (!sharedOrders.hoursReady) return
+        const includeMonth = sharedOrders.monthStatsReady
         const built = buildOmzetDashboardFromOrders(
           sharedOrders.orders,
           hours,
           today,
           fiscalToday,
           reviews,
-          true,
+          includeMonth,
           resolveFiscalDay,
         )
-        setStats(built.stats)
-        setLoading(sharedOrders.ordersLoading)
-        setMonthReady(!sharedOrders.ordersLoading)
-        if (!sharedOrders.ordersLoading) {
-          writeOmzetDashboardCache(tenant, {
-            fiscalDay: fiscalToday,
-            stats: built.stats,
-            recentOrders: built.recentOrders,
-          })
-        }
+        setStats((prev) => {
+          const monthFromCache = cached?.stats
+          const next = {
+            ...built.stats,
+            monthOrders: includeMonth
+              ? built.stats.monthOrders
+              : (prev?.monthOrders ?? monthFromCache?.monthOrders ?? 0),
+            monthRevenue: includeMonth
+              ? built.stats.monthRevenue
+              : (prev?.monthRevenue ?? monthFromCache?.monthRevenue ?? 0),
+          }
+          if (includeMonth) {
+            writeOmzetDashboardCache(tenant, {
+              fiscalDay: fiscalToday,
+              stats: next,
+              recentOrders: built.recentOrders,
+            })
+          }
+          return next
+        })
+        setLoading(!sharedOrders.quickReady)
+        setMonthReady(includeMonth)
         return
       }
 

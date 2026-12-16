@@ -16,7 +16,7 @@ type OmzetDashboardCachePayload = {
   fetchedAt: number
 }
 
-const TTL_MS = 2 * 60 * 1000
+const TTL_MS = 5 * 60 * 1000
 
 function cacheStorageKey(tenantSlug: string): string {
   return `vysion_omzet_dashboard_${tenantSlug}`

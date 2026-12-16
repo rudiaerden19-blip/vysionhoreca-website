@@ -14,21 +14,44 @@ export function SalesReportMonthClient({ tenant }: { tenant: string }) {
   const loadOrders = tenantShouldLoadOrderDashboardData(moduleAccess)
   const monthOrders = useSalesReportMonthOrders(tenant, loadOrders)
 
-  const sharedOrders = useMemo(
+  const summaryShared = useMemo(
     () =>
       loadOrders
         ? {
-            orders: monthOrders.orders,
+            orders: monthOrders.monthStatsOrders,
             hours: monthOrders.openingHours,
-            ordersLoading: monthOrders.loading,
+            hoursReady: monthOrders.hoursReady,
+            quickReady: monthOrders.quickReady,
+            monthStatsReady: !monthOrders.panelLoading,
+          }
+        : null,
+    [
+      loadOrders,
+      monthOrders.monthStatsOrders,
+      monthOrders.openingHours,
+      monthOrders.hoursReady,
+      monthOrders.quickReady,
+      monthOrders.panelLoading,
+      monthOrders.panelOrders.length,
+    ],
+  )
+
+  const panelShared = useMemo(
+    () =>
+      loadOrders
+        ? {
+            orders: monthOrders.panelOrders,
+            hours: monthOrders.openingHours,
+            ordersLoading: monthOrders.panelLoading && monthOrders.panelOrders.length === 0,
             hoursReady: monthOrders.hoursReady,
           }
         : null,
     [
       loadOrders,
-      monthOrders.orders,
+      monthOrders.panelOrders,
       monthOrders.openingHours,
-      monthOrders.loading,
+      monthOrders.panelLoading,
+      monthOrders.panelOrders.length,
       monthOrders.hoursReady,
     ],
   )
@@ -42,14 +65,14 @@ export function SalesReportMonthClient({ tenant }: { tenant: string }) {
           </h1>
         </div>
 
-        <SalesReportMonthSummary tenant={tenant} sharedOrders={sharedOrders} />
+        <SalesReportMonthSummary tenant={tenant} sharedOrders={summaryShared} />
 
         {loadOrders ? (
           <div className="mt-4 rounded-sm border border-[#e5e7eb] bg-white shadow-sm print:border-0 print:shadow-none">
             <OmzetPaymentsPanel
               tenantSlug={tenant}
               appearance="salesReport"
-              sharedOrders={sharedOrders}
+              sharedOrders={panelShared}
               paymentPeriod={monthOrders.paymentPeriod}
               onPaymentPeriodChange={monthOrders.setPaymentPeriod}
               selectedMonth={monthOrders.selectedMonth}

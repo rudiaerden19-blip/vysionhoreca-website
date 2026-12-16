@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { fetchTenantOrdersForOmzetOverview } from '@/lib/admin-api'
 import type { Order } from '@/lib/admin-api-order-helpers'
 import type { SalesReportMonthPaymentPeriod } from '@/components/sales-report/use-sales-report-month-orders'
-import type { OmzetDashboardSharedOrders } from '@/components/sales-report/use-omzet-dashboard-summary'
+import type { OmzetPaymentsPanelSharedOrders } from '@/components/sales-report/use-omzet-dashboard-summary'
 import { getOpeningHoursForFiscalReports } from '@/lib/lagoon-fiscal-day'
 import type { TenantHourRow } from '@/lib/tenant-business-day'
 import {
@@ -28,7 +28,7 @@ type Props = {
   /** Zelfde chrome als verkooprapport producten */
   appearance?: 'salesReport' | 'default'
   /** Verkooprapport maand: geen eigen order-fetch */
-  sharedOrders?: OmzetDashboardSharedOrders | null
+  sharedOrders?: OmzetPaymentsPanelSharedOrders | null
   paymentPeriod?: SalesReportMonthPaymentPeriod
   onPaymentPeriodChange?: (p: SalesReportMonthPaymentPeriod) => void
   selectedMonth?: Date
@@ -77,7 +77,9 @@ export function OmzetPaymentsPanel({
   const usesShared = sharedOrders != null
   const orders = usesShared ? sharedOrders.orders : ordersLocal
   const openingHours = usesShared ? sharedOrders.hours : openingHoursLocal
-  const loading = usesShared ? sharedOrders.ordersLoading || !sharedOrders.hoursReady : loadingLocal
+  const loading = usesShared
+    ? (sharedOrders.ordersLoading || !sharedOrders.hoursReady) && orders.length === 0
+    : loadingLocal
 
   useEffect(() => {
     if (usesShared) return
